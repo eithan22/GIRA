@@ -15,6 +15,7 @@ import {
 } from '../planificacionFormato.js';
 import '../personal.css';
 import SelectorHora from '../components/SelectorHora.jsx';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../planificacion.css';
 
 const FORM_VACIO = { empleadoId: '', cargoId: '', fecha: '', horaInicio: '', horaFin: '', notas: '' };
@@ -165,6 +166,8 @@ export default function PlanificadorPage() {
           <p>Revisa la cobertura de cada franja y cargo, y asigna, modifica o cancela los turnos de la semana.</p>
         </div>
       </div>
+
+      <PestanasModulo moduloId="personal" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
       {error && <p className="notice-error" role="alert">{error}</p>}

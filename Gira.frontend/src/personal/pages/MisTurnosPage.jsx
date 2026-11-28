@@ -8,6 +8,7 @@ import {
   sumarDias,
 } from '../planificacionFormato.js';
 import { nombreDia } from '../miPersonalFormato.js';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
 import '../planificacion.css';
 
@@ -52,6 +53,8 @@ export default function MisTurnosPage() {
           <p>Estos son tus turnos de la semana. Si tienes dudas, consulta con tu supervisor.</p>
         </div>
       </div>
+
+      <PestanasModulo moduloId="mi-trabajo" />
 
       {mensaje && <p className="inline-error" role="alert">{mensaje}</p>}
 

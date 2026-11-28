@@ -10,6 +10,7 @@ import {
   textoDiferencia,
 } from '../planificacionFormato.js';
 import '../personal.css';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../planificacion.css';
 
 // Panel de sugerencias de personal (GI-365, RF-PER-09 y RF-PER-10). Aceptar o rechazar no cambia turnos (RN-PER-06).
@@ -56,6 +57,8 @@ export default function SugerenciasPage() {
           <p>Compara el personal requerido con el planificado según la afluencia predicha. Aceptar o rechazar no cambia los turnos: para cambiarlos, usa el planificador.</p>
         </div>
       </div>
+
+      <PestanasModulo moduloId="personal" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
 

@@ -10,6 +10,7 @@ import {
   aEnvioSolicitudPropia,
   validarSolicitudPropia,
 } from '../miPersonalFormato.js';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
 import '../planificacion.css';
 
@@ -66,6 +67,8 @@ export default function MisAusenciasPage() {
           <p>Pide vacaciones, permisos o licencias y revisa en qué estado está cada solicitud.</p>
         </div>
       </div>
+
+      <PestanasModulo moduloId="mi-trabajo" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
 

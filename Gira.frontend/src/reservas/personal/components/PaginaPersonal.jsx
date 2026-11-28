@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { PANTALLAS, TEXTO_PROXIMAMENTE } from '../reservasPersonalTextos.js';
 import EstadoPagina from './EstadoPagina.jsx';
-import NavegacionReservas from './NavegacionReservas.jsx';
+import PestanasModulo from '../../../navegacion/PestanasModulo.jsx';
 // El CSS de Eithan se importa desde JS (no con @import dentro de mi CSS) y ANTES que el del personal:
 // así, con carga diferida, el empaquetador lo comparte con las pantallas públicas y no lo duplica.
 import '../../styles/index.css';
@@ -36,7 +36,7 @@ export default function PaginaPersonal({ clave, fase, tituloRef: tituloExterno, 
   return (
     <div className="reservas-raiz reservas-personal">
       <section className="reservas-personal-pagina">
-        <NavegacionReservas />
+        <PestanasModulo moduloId="reservas" />
         <header className="reservas-personal-encabezado">
           <span className="reservas-personal-eyebrow">{pantalla.eyebrow}</span>
           <h1 ref={tituloRef} tabIndex={-1} className="reservas-personal-titulo">{pantalla.titulo}</h1>

@@ -1,25 +1,14 @@
 import { useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
-import { useAuth } from '../../security/AuthContext.jsx';
 import Icon from '../../security/components/Icon.jsx';
-import { ROLES_ATENDER, ROLES_CONSULTAR, ROLES_GESTIONAR, tieneRol } from '../inventarioFormato.js';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../inventario.css';
 
-// Las pestañas se ocultan según el rol solo por comodidad: la protección real son las rutas y el backend.
-const PESTANAS = [
-  { to: '/inventario/insumos', texto: 'Insumos', roles: ROLES_CONSULTAR },
-  { to: '/inventario/platos', texto: 'Platos y recetas', roles: ROLES_CONSULTAR },
-  { to: '/inventario/movimientos', texto: 'Movimientos', roles: ROLES_CONSULTAR },
-  { to: '/inventario/kardex', texto: 'Kardex', roles: ROLES_ATENDER },
-  { to: '/inventario/alertas', texto: 'Alertas', roles: ROLES_ATENDER },
-  { to: '/inventario/proyeccion', texto: 'Proyección', roles: ROLES_ATENDER },
-  { to: '/inventario/catalogos', texto: 'Catálogos', roles: ROLES_GESTIONAR },
-];
-
-/** Esqueleto de las pantallas de Inventario: título, pestañas y contenido. */
+/**
+ * Esqueleto de las pantallas de Inventario: título, pestañas y contenido. Las pestañas (sus
+ * etiquetas y sus roles) salen de navegacion/modulos.js, que es la única fuente de verdad de la
+ * navegación; aquí solo se conservan las clases inv-tab* del módulo.
+ */
 export default function PaginaInventario({ titulo, descripcion, accion, children }) {
-  const { user } = useAuth();
-
   useEffect(() => { document.title = `${titulo} · GIRA`; }, [titulo]);
 
   return (
@@ -28,11 +17,7 @@ export default function PaginaInventario({ titulo, descripcion, accion, children
         <div><span className="eyebrow">INVENTARIO INTELIGENTE</span><h1>{titulo}</h1><p>{descripcion}</p></div>
         {accion}
       </div>
-      <nav className="inv-tabs" aria-label="Secciones de inventario">
-        {PESTANAS.filter((p) => tieneRol(user, p.roles)).map((p) => (
-          <NavLink key={p.to} to={p.to} className={({ isActive }) => `inv-tab${isActive ? ' active' : ''}`}>{p.texto}</NavLink>
-        ))}
-      </nav>
+      <PestanasModulo moduloId="inventario" />
       {children}
     </section>
   );
