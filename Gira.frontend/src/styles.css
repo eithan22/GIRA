@@ -491,3 +491,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .users-table td:first-child { flex: 1 1 100%; }
   .users-table td:last-child { margin-left: auto; }
 }
+
+/* Navegación por módulos (menú lateral agrupado y pestañas internas). Solo clases nuevas: no se
+   cambia ninguna regla existente ni se introduce ningún color que no estuviera ya en este archivo. */
+
+/* Segunda sección del menú («Mi trabajo»), separada con un divisor del mismo color que el borde
+   del pie del menú. En celular hereda el comportamiento de .side-nav (oculta hasta abrir el menú). */
+.side-nav-secundario { margin-top: 16px; padding-top: 16px; border-top: 1px solid #273248; }
+
+/* El módulo activo no se distingue solo por el color: también va en negrita y con aria-current. */
+.nav-link.active { font-weight: 700; }
+
+/* Pestañas de módulo con los botones del sistema (.button .button-small). El <nav> aporta la
+   distribución, que antes no tenía, y el objetivo táctil llega a 48 px. */
+.pestanas-modulo { margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 6px; }
+.pestanas-modulo .button { min-height: 48px; padding: 0 16px; }
+/* Subrayado en la pestaña activa: el estado no depende solo del color de fondo. */
+.pestanas-modulo [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }

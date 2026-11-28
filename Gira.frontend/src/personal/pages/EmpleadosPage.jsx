@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { personalService } from '../personalService.js';
 import { aEnvioEmpleado, etiquetaEstado, mensajeDeError, validarEmpleado } from '../personalFormato.js';
 import '../personal.css';
-import PersonalTabs from '../components/PersonalTabs.jsx';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 
 const FORM_VACIO = {
   nombre: '', apellido: '', cedula: '', telefono: '', email: '',
@@ -100,7 +100,7 @@ export default function EmpleadosPage() {
         </div>
       </div>
 
-      <PersonalTabs />
+      <PestanasModulo moduloId="personal" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
 

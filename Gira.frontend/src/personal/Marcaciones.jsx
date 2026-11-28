@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../security/authService.js';
 import './personal.css';
 import { formatearHoras } from './personalFormato.js';
+import PestanasModulo from '../navegacion/PestanasModulo.jsx';
 
 const ruta = '/api/personal/marcaciones';
 
@@ -88,6 +89,8 @@ export default function Marcaciones() {
           <p>Marca tu entrada al llegar y tu salida al terminar, como en el ponche.</p>
         </div>
       </div>
+
+      <PestanasModulo moduloId="mi-trabajo" />
 
       <div className="ponche-reloj" aria-label="Hora actual">
         <span className="ponche-hora">{horaActual}</span>

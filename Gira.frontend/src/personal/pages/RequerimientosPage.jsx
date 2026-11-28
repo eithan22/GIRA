@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { personalService } from '../personalService.js';
 import { aEnvioRequerimiento, mensajeDeError, validarRequerimiento } from '../personalFormato.js';
-import PersonalTabs from '../components/PersonalTabs.jsx';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
 
 // Requerimiento de personal por cargo (GI-366, RF-PER-08): ver y editar comensales por empleado y mínimo por franja.
@@ -68,7 +68,7 @@ export default function RequerimientosPage() {
         </div>
       </div>
 
-      <PersonalTabs />
+      <PestanasModulo moduloId="personal" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
 

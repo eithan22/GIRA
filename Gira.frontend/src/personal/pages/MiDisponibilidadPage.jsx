@@ -11,6 +11,7 @@ import {
   validarDisponibilidad,
 } from '../miPersonalFormato.js';
 import { horaCorta } from '../planificacionFormato.js';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
 import SelectorHora from '../components/SelectorHora.jsx';
 import '../planificacion.css';
@@ -98,6 +99,8 @@ export default function MiDisponibilidadPage() {
           <p>Indica en qué horas de la semana puedes trabajar. Solo se te asignan turnos dentro de estos bloques.</p>
         </div>
       </div>
+
+      <PestanasModulo moduloId="mi-trabajo" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
       {error && <p className="notice-error" role="alert">{error}</p>}

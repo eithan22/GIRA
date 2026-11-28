@@ -9,7 +9,7 @@ import {
   mensajeDeError,
   validarAusencia,
 } from '../personalFormato.js';
-import PersonalTabs from '../components/PersonalTabs.jsx';
+import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
 
 const FORM_VACIO = { empleadoId: '', fechaDesde: '', fechaHasta: '', tipo: String(TIPO_AUSENCIA.VACACIONES), motivo: '' };
@@ -87,7 +87,7 @@ export default function AusenciasPage() {
         </div>
       </div>
 
-      <PersonalTabs />
+      <PestanasModulo moduloId="personal" />
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
 
