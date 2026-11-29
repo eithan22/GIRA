@@ -250,9 +250,12 @@ public class ReservaServiceIntegrationTests : IClassFixture<ReservaServiceIntegr
         try
         {
             var inicio = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
+            // El sufijo es una letra (A, B, C…), no el índice: el nombre del cliente no admite dígitos.
             var tareas = scopes.Select((scope, i) => Task.Run(() =>
                 scope.ServiceProvider.GetRequiredService<IReservaService>().CrearAsync(
-                    new CrearReservaRequest($"Prueba Carrera {i}", telefono, inicio.AddDays(i), FranjaAlmuerzoId, capacidad), default)));
+                    new CrearReservaRequest(
+                        $"Prueba Carrera {(char)('A' + i)}", telefono, inicio.AddDays(i), FranjaAlmuerzoId, capacidad),
+                    default)));
 
             var resultados = await Task.WhenAll(tareas);
 

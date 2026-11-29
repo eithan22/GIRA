@@ -9,9 +9,10 @@ namespace GIRA.Application.DTOs.Reservas;
 /// personal autenticado debe mandar Telefono o Presencial (GI-222/GI-235).
 /// </summary>
 /// <param name="ZonaId">
-/// Zona preferida (GI-4xx); null = sin preferencia. Solo la usa el canal web (<see cref="OrigenReserva.Web"/>); el
-/// canal del personal usa la asignación automática de siempre y rechaza este campo con ZONA_NO_APLICA_PERSONAL si
-/// llega con un valor.
+/// Zona preferida (GI-4xx); null = sin preferencia. La usan por igual el canal web
+/// (<see cref="OrigenReserva.Web"/>) y el canal del personal (<see cref="OrigenReserva.Telefono"/> y
+/// <see cref="OrigenReserva.Presencial"/>): con zona, la mesa se busca solo entre las de esa zona y, si no
+/// queda ninguna libre, la respuesta es 409 con el código ZONA_SIN_MESAS.
 /// </param>
 public record CrearReservaRequest(
     string Nombre, string Telefono, DateOnly Fecha, Guid FranjaHorariaId, int Personas,

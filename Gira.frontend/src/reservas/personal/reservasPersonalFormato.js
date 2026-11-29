@@ -1,17 +1,15 @@
-import { POLITICAS_POR_DEFECTO, formatearDuracionMinutos } from '../reservasFormato.js';
-import {
-  AYUDA_TELEFONO_CODIGO_PAIS,
-  MENSAJE_NOMBRE_MUY_LARGO,
-  MENSAJE_NOMBRE_OBLIGATORIO,
-} from '../reservasTextos.js';
+import { soloDigitos, validarTelefonoCliente } from '../camposCliente.js';
+import { POLITICAS_POR_DEFECTO, formatearDuracionMinutos, validarPersonasCliente } from '../reservasFormato.js';
 import {
   MENSAJE_BUSQUEDA_INCOMPLETA,
   MENSAJE_BUSQUEDA_INVALIDA,
   MENSAJE_TELEFONO_INVALIDO,
   OPCION_SIN_MESA,
+  mensajeMaxPersonasPersonal,
   TEXTO_ORIGEN_PRESENCIAL,
   TEXTO_ORIGEN_TELEFONO,
   TEXTO_VISITA_SIN_HORA,
+  etiquetaZonaFiltro,
   textoPersonas,
 } from './reservasPersonalTextos.js';
 
@@ -21,7 +19,6 @@ import {
 // argumento y valor de retorno.
 
 const ZONA_SANTO_DOMINGO = 'America/Santo_Domingo';
-const PREFIJOS_VALIDOS = ['809', '829', '849'];
 
 // Nombres EXACTOS del enum EstadoReserva del backend (ListarReservasRequestValidator
 // los acepta sin distinguir mayúsculas y rechaza números y textos con espacios).
@@ -69,25 +66,18 @@ export function esFechaIso(texto) {
   return sumarDias(texto, 0) === texto;
 }
 
-/** Deja solo los dígitos: espacios, guiones y paréntesis no viajan al servidor. */
-export function soloDigitos(texto) {
-  return String(texto ?? '').replace(/\D/g, '');
-}
+// La limpieza a dígitos vive en ../camposCliente.js (un solo lugar para las dos pantallas); se reexporta
+// porque media docena de funciones de este archivo y de los componentes del personal ya la importan de aquí.
+export { soloDigitos };
 
 /**
- * Valida un teléfono para buscar. Mismas reglas y mismos textos que el backend
- * (ListarReservasRequestValidator): 10 dígitos, prefijo 809/829/849, sin código de país.
- * Devuelve { valido, digitos, mensaje }; `mensaje` es '' cuando es válido.
+ * Valida un teléfono con la regla compartida (../camposCliente.js): 10 dígitos, prefijo 809/829/849 y el
+ * aviso propio cuando llega con el código de país. Para el campo «Código o teléfono» de la agenda, donde
+ * «vacío» no es un campo obligatorio sino otra cosa que buscar, el texto del valor vacío es el del
+ * teléfono inválido. Devuelve { valido, digitos, mensaje }; `mensaje` es '' cuando es válido.
  */
 export function validarTelefono(texto) {
-  const digitos = soloDigitos(texto);
-  if (digitos.length === 11 && digitos.startsWith('1')) {
-    return { valido: false, digitos, mensaje: AYUDA_TELEFONO_CODIGO_PAIS };
-  }
-  if (digitos.length !== 10 || !PREFIJOS_VALIDOS.includes(digitos.slice(0, 3))) {
-    return { valido: false, digitos, mensaje: MENSAJE_TELEFONO_INVALIDO };
-  }
-  return { valido: true, digitos, mensaje: '' };
+  return validarTelefonoCliente(texto, { mensajeVacio: MENSAJE_TELEFONO_INVALIDO });
 }
 
 // Solo dígitos ASCII (0-9), espacios, guiones y paréntesis, con un "+" opcional al inicio: lo que alguien teclea o
@@ -121,6 +111,16 @@ export function clasificarBusqueda(texto) {
   return telefono.valido
     ? { tipo: 'telefono', digitos: telefono.digitos, mensaje: '' }
     : { tipo: 'invalida', digitos, mensaje: telefono.mensaje };
+}
+
+/**
+ * ¿Hay una búsqueda por código en curso o con resultado? `resultado` es useAgendaReservas().resultadoCodigo
+ * ({ estado: 'idle' | 'cargando' | 'encontrada' | 'noEncontrada' | 'limite' | 'error' }). Mientras está
+ * activa, la agenda muestra SOLO ese resultado: la lista del día y su conteo se ocultan.
+ */
+export function busquedaCodigoActiva(resultado) {
+  const estado = resultado?.estado;
+  return Boolean(estado) && estado !== 'idle';
 }
 
 /** "8095550199" -> "809 555 0199"; cualquier otra cosa se devuelve tal cual. */
@@ -237,24 +237,39 @@ export function origenAApi(origen) {
   return ORIGEN_API[origen];
 }
 
-export const MAXIMO_NOMBRE = 150;
 export const PERSONAS_POR_DEFECTO = '2';
 
-/** Nombre del cliente: obligatorio y de hasta 150 caracteres ya recortado (igual que el backend). */
-export function validarNombreCliente(texto) {
-  const limpio = String(texto ?? '').trim();
-  if (!limpio) return { valido: false, nombre: '', mensaje: MENSAJE_NOMBRE_OBLIGATORIO };
-  if (limpio.length > MAXIMO_NOMBRE) return { valido: false, nombre: limpio, mensaje: MENSAJE_NOMBRE_MUY_LARGO };
-  return { valido: true, nombre: limpio, mensaje: '' };
-}
+// El nombre del cliente se valida con el módulo compartido ../camposCliente.js: la misma regla y el mismo
+// mensaje que el flujo público. «Nueva reserva» lo importa de ahí, no de este archivo.
 
-/** Personas: entero de 1 en adelante. Sin tope en el cliente: el tope lo dice el servidor. */
+/**
+ * Personas: entero de 1 en adelante, sin tope. La usan la consulta de disponibilidad y el check-in, que no
+ * dependen del tamaño máximo de grupo; para el formulario de «Nueva reserva» está validarPersonasPersonal.
+ */
 export function validarPersonas(texto) {
   const limpio = String(texto ?? '').trim();
   if (!/^\d+$/.test(limpio)) return { valido: false, valor: null, mensaje: 'Escribe un número entero de personas.' };
   const valor = Number(limpio);
   if (valor < 1) return { valido: false, valor, mensaje: 'Debe haber al menos 1 persona.' };
   return { valido: true, valor, mensaje: '' };
+}
+
+/**
+ * Personas de «Nueva reserva» del personal: el mismo helper del flujo público (validarPersonasCliente) con el
+ * tope configurado (`maxPersonas` de los parámetros operativos), para avisar ANTES de enviar y no después con
+ * el 400 del servidor. El mensaje del tope es el del personal, no el del cliente (que invita a llamar al
+ * restaurante). El tope efectivo del servidor puede ser menor si ninguna mesa activa alcanza: eso solo lo
+ * sabe el servidor y su error se muestra tal cual.
+ */
+export function validarPersonasPersonal(texto, maxPersonas = POLITICAS_POR_DEFECTO.maxPersonas) {
+  const resultado = validarPersonasCliente(texto, maxPersonas);
+  if (resultado.valido) return { valido: true, valor: resultado.valor, mensaje: '' };
+  const mensajes = {
+    formato: 'Escribe un número entero de personas.',
+    minimo: 'Debe haber al menos 1 persona.',
+    maximo: mensajeMaxPersonasPersonal(maxPersonas),
+  };
+  return { valido: false, valor: resultado.valor, mensaje: mensajes[resultado.error] };
 }
 
 /**
@@ -274,12 +289,20 @@ export function fechaEnRango(fecha, hoy, dias = POLITICAS_POR_DEFECTO.antelacion
 /**
  * Franjas activas con su disponibilidad: `disponible` es true/false si hay lista de disponibles, o
  * null si no se pudo confirmar (por ejemplo, un 429). Con null la franja sigue siendo elegible.
+ * `zonasDisponibles` viaja igual que en el flujo público (GET .../disponibilidad-personal ya la manda
+ * por franja): solo las zonas con mesa libre de capacidad suficiente en esa franja; [] si no se pudo
+ * confirmar la disponibilidad o la franja no aparece en la lista.
  */
 export function franjasConEstado(franjas, disponibles) {
   const activas = (franjas ?? []).filter((franja) => franja.activa);
-  if (!Array.isArray(disponibles)) return activas.map((franja) => ({ ...franja, disponible: null }));
-  const ids = new Set(disponibles.map((franja) => franja.id));
-  return activas.map((franja) => ({ ...franja, disponible: ids.has(franja.id) }));
+  if (!Array.isArray(disponibles)) {
+    return activas.map((franja) => ({ ...franja, disponible: null, zonasDisponibles: [] }));
+  }
+  const porId = new Map(disponibles.map((franja) => [franja.id, franja]));
+  return activas.map((franja) => {
+    const encontrada = porId.get(franja.id);
+    return { ...franja, disponible: Boolean(encontrada), zonasDisponibles: encontrada?.zonasDisponibles ?? [] };
+  });
 }
 
 /**
@@ -333,9 +356,10 @@ export function armarModificacion({ fecha, franjaId, personas, mesaId }) {
 
 /**
  * Cuerpo del POST /api/reservas del personal. El origen sale de ORIGEN_API (número, nunca Web) y el
- * teléfono viaja solo con dígitos, en el cuerpo y nunca en la URL.
+ * teléfono viaja solo con dígitos, en el cuerpo y nunca en la URL. `zonaId` es la misma zona preferida
+ * opcional que usa el canal web (null = sin preferencia): el backend la trata igual en los dos canales.
  */
-export function armarCuerpoCrearReserva({ nombre, telefono, fecha, franjaHorariaId, personas, origen }) {
+export function armarCuerpoCrearReserva({ nombre, telefono, fecha, franjaHorariaId, personas, origen, zonaId = null }) {
   return {
     nombre: String(nombre ?? '').trim(),
     telefono: soloDigitos(telefono),
@@ -343,6 +367,7 @@ export function armarCuerpoCrearReserva({ nombre, telefono, fecha, franjaHoraria
     franjaHorariaId,
     personas: Number(personas),
     origen: origenAApi(origen),
+    zonaId: zonaId || null,
   };
 }
 
@@ -468,6 +493,21 @@ export function estadoFranjasVisita(estado, cantidadFranjas) {
   if (estado === 'cargando') return 'cargando';
   if (estado === 'error') return 'error';
   return 'vacias';
+}
+
+/**
+ * Qué muestra el formulario de visita, en orden de prioridad: 'cargando', 'error' o 'vacias' (lo que diga
+ * estadoFranjasVisita), 'cerrado' (SOLO el aviso de restaurante cerrado: con el restaurante cerrado no se
+ * registra ninguna visita, así que el formulario no se dibuja debajo), 'sinFranjaEmpezada' o 'formulario'.
+ * `restauranteCerrado` sale de estadoRestauranteAhora (null = horario sin cargar, no bloquea nada) y
+ * `hayFranjaVigente` es que exista la franja que el servidor acepta (franjaDefectoVisita).
+ */
+export function vistaFormularioVisita({ franjasEstado, cantidadFranjas, restauranteCerrado, hayFranjaVigente }) {
+  const franjas = estadoFranjasVisita(franjasEstado, cantidadFranjas);
+  if (franjas !== 'listas') return franjas;
+  if (restauranteCerrado) return 'cerrado';
+  if (!hayFranjaVigente) return 'sinFranjaEmpezada';
+  return 'formulario';
 }
 
 /** Franja preseleccionada para una visita: la actual o, si no hay, la última ya empezada. */
@@ -675,16 +715,40 @@ export function filaDesdeMesa(mapa, zona, mesa) {
 // Lo que no se puede conocer aquí (nombre o número repetido, solapamiento, reservas futuras) lo
 // decide el servidor y su 409 se muestra tal cual.
 
-export const MAXIMO_NOMBRE_ZONA = 100;
-export const MAXIMO_NOMBRE_FRANJA = 50;
+export const MAXIMO_NOMBRE_ZONA = 40;
+export const MAXIMO_NOMBRE_FRANJA = 30;
+export const MINIMO_NOMBRE_SALON = 2;
 export const CAPACIDAD_MAXIMA_MESA = 50;
 export const TAMANO_PAGINA_SALON = 20;
 export const TAMANO_LISTA_SELECTORES = 100;
 
-function validarTextoNombre(texto, { vacio, maximo, largo }) {
+// Nombre de una zona o de una franja: letras Unicode (con sus marcas), números, espacios y guion, con al
+// menos una letra. Sin espacios al inicio o al final ni espacios dobles. Misma idea que el nombre del
+// cliente (../camposCliente.js), con su propio juego de caracteres y sus propios límites.
+const NO_PERMITIDO_SALON = /[^\p{L}\p{M}\p{Nd} -]/gu;
+const FORMATO_NOMBRE_SALON = /^[\p{L}\p{M}\p{Nd}]+(?:[ -][\p{L}\p{M}\p{Nd}]+)*$/u;
+const TIENE_LETRA = /\p{L}/u;
+
+/**
+ * Lo que se deja escribir en el nombre de una zona o una franja: descarta los caracteres no permitidos,
+ * nunca deja dos espacios seguidos ni un espacio al inicio y corta en `maximo`.
+ */
+export function limpiarNombreSalon(texto, maximo) {
+  return String(texto ?? '')
+    .replace(NO_PERMITIDO_SALON, '')
+    .replace(/ {2,}/g, ' ')
+    .replace(/^ +/, '')
+    .slice(0, maximo);
+}
+
+function validarTextoNombre(texto, { vacio, maximo, largo, corto, formato }) {
   const limpio = String(texto ?? '').trim();
   if (!limpio) return { valido: false, valor: '', mensaje: vacio };
   if (limpio.length > maximo) return { valido: false, valor: limpio, mensaje: largo };
+  if (!FORMATO_NOMBRE_SALON.test(limpio) || !TIENE_LETRA.test(limpio)) {
+    return { valido: false, valor: limpio, mensaje: formato };
+  }
+  if (limpio.length < MINIMO_NOMBRE_SALON) return { valido: false, valor: limpio, mensaje: corto };
   return { valido: true, valor: limpio, mensaje: '' };
 }
 
@@ -693,6 +757,8 @@ export function validarNombreZona(texto) {
     vacio: 'El nombre de la zona es obligatorio.',
     maximo: MAXIMO_NOMBRE_ZONA,
     largo: `El nombre de la zona no puede superar los ${MAXIMO_NOMBRE_ZONA} caracteres.`,
+    corto: `El nombre de la zona debe tener al menos ${MINIMO_NOMBRE_SALON} caracteres.`,
+    formato: 'El nombre de la zona solo puede tener letras, números, espacios y guion, con al menos una letra.',
   });
 }
 
@@ -701,6 +767,8 @@ export function validarNombreFranja(texto) {
     vacio: 'El nombre de la franja es obligatorio.',
     maximo: MAXIMO_NOMBRE_FRANJA,
     largo: `El nombre de la franja no puede superar los ${MAXIMO_NOMBRE_FRANJA} caracteres.`,
+    corto: `El nombre de la franja debe tener al menos ${MINIMO_NOMBRE_SALON} caracteres.`,
+    formato: 'El nombre de la franja solo puede tener letras, números, espacios y guion, con al menos una letra.',
   });
 }
 
@@ -776,12 +844,56 @@ export function activaDeFiltro(filtro) {
   return undefined;
 }
 
-/** Zonas que se ofrecen al crear o editar una mesa: las activas más la actual (aunque esté inactiva). */
+/**
+ * Zonas para mostrar: las activas primero y las inactivas al final, cada grupo por nombre. El estado nunca
+ * se comunica solo con el orden ni con el color: quien las dibuja añade además la palabra «inactiva».
+ */
+export function ordenarZonasPorEstado(zonas) {
+  return [...(zonas ?? [])].sort(
+    (a, b) => Number(Boolean(b.activa)) - Number(Boolean(a.activa))
+      || String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'),
+  );
+}
+
+/**
+ * Filtra una lista de zonas YA cargada (useZonasSalon o el mapa de ocupación) con el valor de
+ * FiltroEstadoSalon: 'todas' | 'activas' | 'inactivas'. Siempre devuelve las activas primero y las
+ * inactivas al final.
+ */
+export function filtrarZonasPorEstado(zonas, filtro = 'todas') {
+  const activa = activaDeFiltro(filtro);
+  const lista = activa === undefined
+    ? (zonas ?? [])
+    : (zonas ?? []).filter((zona) => Boolean(zona.activa) === activa);
+  return ordenarZonasPorEstado(lista);
+}
+
+/**
+ * Opciones del selector de zona de un FILTRO (por ejemplo el filtro «Zona» de la pestaña Mesas): las
+ * inactivas SÍ se pueden elegir — sirven para ver las mesas de una zona ya inactiva —, van al final y
+ * llevan «(inactiva)» en el texto.
+ */
+export function opcionesFiltroZona(zonas, filtro = 'todas') {
+  return filtrarZonasPorEstado(zonas, filtro).map((zona) => ({
+    id: zona.id,
+    nombre: zona.nombre,
+    activa: Boolean(zona.activa),
+    etiqueta: etiquetaZonaFiltro(zona),
+  }));
+}
+
+/**
+ * Zonas que se ofrecen al ASIGNAR la zona de una mesa: todas, con las activas primero y las inactivas al
+ * final y `deshabilitada` (a una mesa no se le asigna una zona inactiva). Al editar una mesa cuya zona ya
+ * está inactiva, esa zona sigue en la lista marcada como `actual`: es el valor guardado y no se pierde ni
+ * se fuerza a cambiarlo, aunque tampoco se pueda volver a elegir.
+ */
 export function zonasParaMesa(zonas, zonaActualId = '') {
-  return [...(zonas ?? [])]
-    .filter((zona) => zona.activa || zona.id === zonaActualId)
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-    .map((zona) => ({ ...zona, actual: zona.id === zonaActualId }));
+  return ordenarZonasPorEstado(zonas).map((zona) => ({
+    ...zona,
+    actual: zona.id === zonaActualId,
+    deshabilitada: !zona.activa,
+  }));
 }
 
 /** Una mesa activa cuya zona está inactiva (no se ofrece mientras la zona siga inactiva). */

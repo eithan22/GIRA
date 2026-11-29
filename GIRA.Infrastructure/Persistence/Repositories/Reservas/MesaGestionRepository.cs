@@ -49,8 +49,15 @@ public class MesaGestionRepository : IMesaGestionRepository
         }
 
         var total = await consulta.CountAsync(cancellationToken);
-        var items = await consulta
-            .OrderBy(m => m.Numero).ThenBy(m => m.Id)
+
+        // Sin filtro de estado, las activas van primero (igual que Zonas y Franjas). Con filtro todas
+        // comparten el mismo valor de Activa, así que ordenar por él no aporta nada. El Id desempata
+        // para que el orden sea estable entre páginas.
+        var ordenada = activa.HasValue
+            ? consulta.OrderBy(m => m.Numero).ThenBy(m => m.Id)
+            : consulta.OrderByDescending(m => m.Activa).ThenBy(m => m.Numero).ThenBy(m => m.Id);
+
+        var items = await ordenada
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

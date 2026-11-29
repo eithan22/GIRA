@@ -43,8 +43,9 @@ export const ESTADOS_RESERVA_PERSONAL = {
 
 // --- Agenda (Lote 2, GI-394) ---
 
-// Mismo texto que ListarReservasRequestValidator.cs: el cliente nunca dice algo distinto al servidor.
-export const MENSAJE_TELEFONO_INVALIDO = 'El teléfono debe tener 10 dígitos y empezar con 809, 829 o 849.';
+// El mensaje de teléfono inválido se define una sola vez, en reservasTextos.js (mismo texto que el backend):
+// lo comparten el flujo público, «Nueva reserva» y la búsqueda de la agenda.
+export { MENSAJE_TELEFONO_INVALIDO } from '../reservasTextos.js';
 
 export const TEXTO_BUSQUEDA_TODAS_LAS_FECHAS = 'La búsqueda por teléfono muestra todas las fechas.';
 export const TEXTO_SIN_RESULTADOS_TELEFONO = 'No encontramos reservas para ese teléfono.';
@@ -60,6 +61,8 @@ export const TEXTO_RESERVA_ENCONTRADA_ANUNCIO = 'Reserva encontrada.';
 // Al teclear un teléfono se pasa por 8 dígitos y se dispara una búsqueda por código: el texto lo explica.
 export const TEXTO_CODIGO_NO_ENCONTRADO = 'No hay ninguna reserva con ese código. Si estás escribiendo un teléfono, sigue hasta los 10 dígitos.';
 export const TEXTO_ERROR_CODIGO = 'No pudimos buscar la reserva. Intenta de nuevo.';
+// Quita la búsqueda por código y devuelve la agenda del día (y el foco al campo de búsqueda).
+export const TEXTO_VOLVER_A_AGENDA = 'Volver a la agenda';
 // Texto propio para el 429: nunca se muestra el mensaje neutro del servidor, y el campo sigue editable.
 export const TEXTO_BUSQUEDA_LIMITE = 'Hiciste muchas búsquedas seguidas. Espera un momento e inténtalo de nuevo.';
 export const TEXTO_FRANJAS_NO_DISPONIBLES = 'No pudimos cargar las franjas; el filtro por franja no está disponible.';
@@ -139,6 +142,30 @@ export const mensajeFechaFueraDeRango = (dias) => `Elige una fecha desde hoy has
 export const MENSAJE_FRANJA_OBLIGATORIA = 'Elige una franja con disponibilidad.';
 
 export const TEXTO_MESA_AUTOMATICA_CREAR = 'La mesa se asigna automáticamente: la de menor capacidad que alcance.';
+
+/**
+ * Tope de personas en «Nueva reserva», con voz de personal: dice el valor configurado (el efectivo puede ser
+ * menor si ninguna mesa activa alcanza, y eso lo decide el servidor) y qué hacer con un grupo más grande, con
+ * la misma salida que da el servidor al personal. Nunca invita a «llamar al restaurante» como al cliente.
+ */
+export const mensajeMaxPersonasPersonal = (maxPersonas) =>
+  `El máximo configurado es de ${textoPersonas(maxPersonas)} por reserva. `
+  + 'Los grupos más grandes se atienden por teléfono, fuera del sistema.';
+
+/**
+ * Nota informativa del límite de reservas vigentes por teléfono (parámetro configurado). Es un dato, no un
+ * error: se muestra siempre, antes de enviar.
+ */
+export const notaLimiteVigentesPersonal = (maximo) =>
+  `Hasta ${maximo === 1 ? '1 reserva vigente' : `${maximo} reservas vigentes`} por teléfono.`;
+
+/**
+ * Qué hacer cuando el servidor rechaza la reserva por ese límite (409 con código LIMITE_VIGENTES). Acompaña
+ * al mensaje del servidor, que no se reescribe. Texto propio del personal: quien registra la reserva SÍ
+ * puede ver y cancelar esas reservas desde la agenda.
+ */
+export const AYUDA_LIMITE_VIGENTES_PERSONAL =
+  'Busca ese teléfono en la agenda para ver sus reservas vigentes y cancelar una si corresponde.';
 export const TEXTO_CREAR_RESERVA = 'Crear reserva';
 export const TEXTO_CREANDO = 'Creando…';
 export const TEXTO_CANCELAR_FORMULARIO = 'Cancelar';
@@ -243,6 +270,8 @@ export const AYUDA_ACTUALIZAR_CADA_60 = 'Solo con esta pestaña visible; se paus
 export const TEXTO_ACTUALIZACION_DETENIDA = 'La actualización automática se detuvo por un problema de sesión o de permisos.';
 export const TEXTO_SIN_FRANJAS_MAPA = 'No hay franjas configuradas.';
 export const TEXTO_SIN_ZONAS = 'No hay zonas ni mesas configuradas.';
+export const TEXTO_SIN_ZONAS_CON_FILTRO = 'No hay zonas con ese estado en este mapa.';
+export const ETIQUETA_ESTADO_ZONAS = 'Estado de las zonas';
 export const TEXTO_ZONA_SIN_MESAS = 'Esta zona no tiene mesas.';
 export const TEXTO_ZONA_INACTIVA = 'Zona inactiva';
 export const TEXTO_VISITA_NO_DISPONIBLE = 'Las visitas sin reserva se registran solo hoy, con el restaurante abierto y desde que empieza la primera franja.';
@@ -352,6 +381,25 @@ export const TEXTO_FILTRO_ZONA_TODAS = 'Todas las zonas';
 export const TEXTO_ACTIVA = 'Activa';
 export const TEXTO_INACTIVA = 'Inactiva';
 export const TEXTO_ZONA_INACTIVA_ETIQUETA = 'Zona inactiva';
+// Para pegarlo dentro de la etiqueta de una opción: «Terraza (inactiva)». El estado se dice con texto,
+// nunca solo con el color o con la posición en la lista.
+export const TEXTO_INACTIVA_OPCION = 'inactiva';
+
+/** Opción de un filtro de zona: «Terraza» o «Terraza (inactiva)». Las inactivas sí se pueden elegir. */
+export function etiquetaZonaFiltro({ nombre, activa }) {
+  return activa ? nombre : `${nombre} (${TEXTO_INACTIVA_OPCION})`;
+}
+
+/**
+ * Opción del selector de zona de una mesa: «Terraza», «Terraza (inactiva)» o, si es la zona actual de la
+ * mesa que se edita, «Terraza (inactiva, actual)».
+ */
+export function etiquetaZonaMesa({ nombre, activa, actual }) {
+  if (activa) return nombre;
+  return actual
+    ? `${nombre} (${TEXTO_INACTIVA_OPCION}, ${TEXTO_ZONA_ACTUAL})`
+    : `${nombre} (${TEXTO_INACTIVA_OPCION})`;
+}
 export const TEXTO_EDITAR = 'Editar';
 export const TEXTO_DESACTIVAR = 'Desactivar';
 export const TEXTO_REACTIVAR = 'Reactivar';
@@ -370,7 +418,8 @@ export const ETIQUETA_ZONA = 'Zona';
 export const ETIQUETA_HORA_INICIO = 'Hora de inicio';
 export const ETIQUETA_HORA_FIN = 'Hora de fin';
 export const TEXTO_ZONA_ACTUAL = 'actual';
-export const AYUDA_ZONA_MESA = 'Se ofrecen las zonas activas y, al editar, la zona actual de la mesa.';
+export const AYUDA_ZONA_MESA = 'Las zonas inactivas aparecen al final y no se pueden elegir. Si la mesa ya está en una zona inactiva, '
+  + 'esa zona se conserva como la actual.';
 
 export function textoSinElementos(plural, conFiltros) {
   return conFiltros ? `No hay ${plural} con esos filtros.` : `Todavía no hay ${plural} configuradas.`;

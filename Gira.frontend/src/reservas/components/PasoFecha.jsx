@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { reservasService, esPeticionCancelada, extraerMensajeError, codigoDeError, CODIGOS_ERROR } from '../reservasService.js';
 import {
   cantidadChipsPersonas,
-  diaCerradoEnFranjas,
   estadoFranjaCliente,
   franjaSigueDisponible,
   generarDiasChip,
   obtenerLimiteFechas,
   usaCampoNumericoPersonas,
   validarPersonasCliente,
+  vistaFranjasPaso1,
 } from '../reservasFormato.js';
 import { usePoliticasReserva } from '../hooks/usePoliticasReserva.js';
 import {
@@ -197,8 +197,9 @@ export default function PasoFecha({ valor, aviso, onCambiar, onContinuar }) {
     }
   }
 
-  const sinResultados = !cargando && !error && franjas.length === 0;
-  const diaCerrado = diaCerradoEnFranjas(franjas);
+  // Con el día cerrado se muestra SOLO el aviso: la grilla con las franjas marcadas «No disponible» repetía
+  // el mismo motivo cuatro veces y se contradecía con el aviso.
+  const vista = vistaFranjasPaso1({ cargando, hayError: Boolean(error), franjas });
   // Con el campo numérico, un valor inválido no cambia `personas`: se bloquea Continuar para no avanzar con el anterior.
   const personasValidas = !campoNumerico || validacionPersonas.valido;
 
@@ -311,7 +312,7 @@ export default function PasoFecha({ valor, aviso, onCambiar, onContinuar }) {
 
       <h2 id="reservas-h-franja" className="reservas-seccion-titulo">Elige tu franja</h2>
 
-      {cargando && (
+      {vista === 'cargando' && (
         <div className="reservas-cargando" role="status" aria-live="polite">
           {TEXTO_CARGANDO_DISPONIBILIDAD}
           <span className="reservas-cargando-puntos" aria-hidden="true">
@@ -322,19 +323,19 @@ export default function PasoFecha({ valor, aviso, onCambiar, onContinuar }) {
         </div>
       )}
 
-      {!cargando && error && (
+      {vista === 'error' && (
         <Aviso tipo={error.tipo === '429' ? 'advertencia' : 'error'} rol={error.tipo === '429' ? 'alert' : undefined}>
           {error.mensaje}
         </Aviso>
       )}
 
-      {aviso && <Aviso tipo="advertencia" rol="alert">{aviso}</Aviso>}
+      {vista === 'diaCerrado' && <Aviso tipo="neutro">{AVISO_DIA_CERRADO}</Aviso>}
 
-      {sinResultados && <Aviso tipo="neutro">{textoSinDisponibilidad(politicas)}</Aviso>}
+      {vista !== 'diaCerrado' && aviso && <Aviso tipo="advertencia" rol="alert">{aviso}</Aviso>}
 
-      {!cargando && !error && diaCerrado && <Aviso tipo="neutro">{AVISO_DIA_CERRADO}</Aviso>}
+      {vista === 'sinResultados' && <Aviso tipo="neutro">{textoSinDisponibilidad(politicas)}</Aviso>}
 
-      {!cargando && !error && franjas.length > 0 && (
+      {vista === 'franjas' && (
         <div className="reservas-franjas" role="group" aria-labelledby="reservas-h-franja">
           {franjas.map((f) => {
             const nocturna = f.horaInicio >= HORA_INICIO_NOCHE;
@@ -384,7 +385,7 @@ export default function PasoFecha({ valor, aviso, onCambiar, onContinuar }) {
         </div>
       )}
 
-      {!cargando && !error && franja && (
+      {vista === 'franjas' && franja && (
         <SelectorZona franja={franja} zonaId={zonaId} onElegir={(id) => onCambiar({ zonaId: id })} />
       )}
 

@@ -23,8 +23,9 @@ function etiquetaFranja(franja) {
  * busca el código y con un teléfono válido (10 dígitos) busca por teléfono, solos 300 ms después de la última
  * tecla; Enter o «Buscar» buscan de inmediato. Los demás filtros se aplican al cambiar. El campo no lleva `name` y
  * usa autoComplete="off": lo escrito vive solo en el estado de la página (ni storage, ni URL, ni consola).
+ * `campoBusquedaRef` deja a la página devolver el foco al campo (por ejemplo, al volver a la agenda).
  */
-export default function FiltrosAgenda({ agenda }) {
+export default function FiltrosAgenda({ agenda, campoBusquedaRef }) {
   const {
     aplicados, busqueda, clasificacion, franjas, franjasFallaron,
     cambiarFecha, cambiarEstado, cambiarFranja, escribirBusqueda, buscarAhora, limpiar,
@@ -116,6 +117,7 @@ export default function FiltrosAgenda({ agenda }) {
           <label className="reservas-campo-etiqueta" htmlFor="agenda-busqueda">{ETIQUETA_BUSQUEDA}</label>
           <input
             id="agenda-busqueda"
+            ref={campoBusquedaRef}
             form="agenda-form-busqueda"
             type="tel"
             inputMode="tel"

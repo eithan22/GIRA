@@ -12,7 +12,7 @@ import ResultadoBusquedaCodigo from '../components/ResultadoBusquedaCodigo.jsx';
 import SeccionVisitasHoy from '../components/SeccionVisitasHoy.jsx';
 import { useAgendaReservas } from '../hooks/useAgendaReservas.js';
 import { useVisitasHoy } from '../hooks/useVisitasHoy.js';
-import { TAMANO_PAGINA } from '../reservasPersonalFormato.js';
+import { TAMANO_PAGINA, busquedaCodigoActiva } from '../reservasPersonalFormato.js';
 import {
   ETIQUETA_ACTUALIZADO,
   TEXTO_BOTON_VISITA_SIN_RESERVA,
@@ -24,7 +24,9 @@ import {
 
 /**
  * Ruta /reservas/agenda: agenda del día con filtros, campo único «Código o teléfono» (GI-401) y acciones en un
- * panel lateral (Lote 2, GI-394), más «Nueva reserva» y «Modificar» (Lote 3, GI-395). GI-402: «Visita sin reserva»
+ * panel lateral (Lote 2, GI-394), más «Nueva reserva» y «Modificar» (Lote 3, GI-395). Mientras hay una búsqueda
+ * por código activa se muestra solo su resultado (la lista del día y su conteo se ocultan) y «Volver a la
+ * agenda» la quita y devuelve el foco al campo de búsqueda; la búsqueda por teléfono no cambia. GI-402: «Visita sin reserva»
  * abre el panel de registro y debajo de la lista va la sección «Visitas sin reserva de hoy» (siempre de HOY, no
  * depende de la fecha ni de los filtros de la agenda); se recarga al montar, tras registrar y con «Actualizar».
  */
@@ -41,11 +43,14 @@ export default function AgendaPersonal() {
   const tituloRef = useRef(null);
   const resultadosRef = useRef(null);
   const seccionRef = useRef(null);
+  const campoBusquedaRef = useRef(null);
   const focoPaginaRef = useRef(false);
   const pendienteResaltarRef = useRef(null); // número de cargas al pedir «Ver en la agenda»
 
   const porTelefono = aplicados.telefono !== '';
   const conFiltros = aplicados.estado !== '' || aplicados.franjaId !== '';
+  // Con una búsqueda por código activa se muestra SOLO su resultado: la lista del día y su conteo se ocultan.
+  const buscandoCodigo = busquedaCodigoActiva(agenda.resultadoCodigo);
   const fechaLarga = formatearFechaLarga(aplicados.fecha);
   const mostrandoCarga = fase === 'cargando' || (fase === 'error' && recargando);
 
@@ -112,12 +117,20 @@ export default function AgendaPersonal() {
     setCreando(false);
   }
 
+  // Vuelve a la agenda del día: quita la búsqueda y devuelve el foco al campo de búsqueda.
+  function volverAAgenda() {
+    agenda.volverAAgenda();
+    campoBusquedaRef.current?.focus();
+  }
+
   // Con la lista vacía solo se anuncia el aviso «No hay reservas…», no también el conteo (sería doble).
-  const conteo = fase === 'listo' && items.length > 0 ? textoConteo(total, porTelefono, fechaLarga) : '';
+  const conteo = !buscandoCodigo && fase === 'listo' && items.length > 0
+    ? textoConteo(total, porTelefono, fechaLarga)
+    : '';
 
   return (
     <PaginaPersonal clave="agenda" tituloRef={tituloRef}>
-      <FiltrosAgenda agenda={agenda} />
+      <FiltrosAgenda agenda={agenda} campoBusquedaRef={campoBusquedaRef} />
 
       <div className="reservas-personal-resumen">
         <p className="reservas-personal-conteo" role="status" aria-live="polite">{conteo}</p>
@@ -144,46 +157,51 @@ export default function AgendaPersonal() {
         </div>
       </div>
 
-      {/* GI-401: la reserva encontrada por código va encima de la lista y no depende de la fecha ni de los filtros;
-          las acciones del panel actualizan esta fila y también la lista del día (agenda.reemplazarFila). */}
+      {/* GI-401: la búsqueda por código no depende de la fecha ni de los filtros. Mientras está activa, su
+          resultado reemplaza a la lista del día (y a su conteo); «Volver a la agenda» la quita. Su región
+          aria-live está siempre en el DOM, en cualquiera de los estados. Las acciones del panel actualizan
+          esta fila y también la lista del día (agenda.reemplazarFila). */}
       <ResultadoBusquedaCodigo
         resultado={agenda.resultadoCodigo}
         onVer={abrirDetalle}
         onReintentar={agenda.reintentarCodigo}
+        onVolver={volverAAgenda}
       />
 
-      <section aria-labelledby="agenda-resultados" ref={seccionRef}>
-        <h2 id="agenda-resultados" ref={resultadosRef} tabIndex={-1} className="reservas-personal-subtitulo">Reservas</h2>
+      {!buscandoCodigo && (
+        <section aria-labelledby="agenda-resultados" ref={seccionRef}>
+          <h2 id="agenda-resultados" ref={resultadosRef} tabIndex={-1} className="reservas-personal-subtitulo">Reservas</h2>
 
-        {mostrandoCarga && (items.length === 0 || fase === 'error') && <EstadoPagina estado="cargando" />}
-        {fase === 'error' && !recargando && (
-          <EstadoPagina estado="error" mensaje={errorLista} onReintentar={agenda.actualizar} />
-        )}
-        {fase === 'listo' && items.length === 0 && (
-          <EstadoPagina
-            estado="vacio"
-            mensaje={porTelefono ? TEXTO_SIN_RESULTADOS_TELEFONO : textoSinReservas(fechaLarga, conFiltros)}
-          />
-        )}
-        {fase !== 'error' && items.length > 0 && (
-          <>
-            <ListaReservas
-              items={items}
-              mostrarFecha={porTelefono}
-              ocupada={recargando}
-              resaltarCodigo={resaltado}
-              onVer={abrirDetalle}
+          {mostrandoCarga && (items.length === 0 || fase === 'error') && <EstadoPagina estado="cargando" />}
+          {fase === 'error' && !recargando && (
+            <EstadoPagina estado="error" mensaje={errorLista} onReintentar={agenda.actualizar} />
+          )}
+          {fase === 'listo' && items.length === 0 && (
+            <EstadoPagina
+              estado="vacio"
+              mensaje={porTelefono ? TEXTO_SIN_RESULTADOS_TELEFONO : textoSinReservas(fechaLarga, conFiltros)}
             />
-            <PaginacionPersonal
-              page={aplicados.page}
-              total={total}
-              pageSize={TAMANO_PAGINA}
-              deshabilitada={recargando}
-              onIr={irAPagina}
-            />
-          </>
-        )}
-      </section>
+          )}
+          {fase !== 'error' && items.length > 0 && (
+            <>
+              <ListaReservas
+                items={items}
+                mostrarFecha={porTelefono}
+                ocupada={recargando}
+                resaltarCodigo={resaltado}
+                onVer={abrirDetalle}
+              />
+              <PaginacionPersonal
+                page={aplicados.page}
+                total={total}
+                pageSize={TAMANO_PAGINA}
+                deshabilitada={recargando}
+                onIr={irAPagina}
+              />
+            </>
+          )}
+        </section>
+      )}
 
       {/* GI-402: visitas sin reserva de HOY, debajo de la agenda para no empujarla hacia abajo. */}
       <SeccionVisitasHoy

@@ -11,8 +11,9 @@ import {
 } from '../reservasPersonalTextos.js';
 
 /**
- * Confirmación de una reserva recién creada: código, cliente, fecha, franja, personas, origen y
- * mesa. La mesa no viene en la respuesta del POST, así que `mesa` llega aparte ({estado, datos}).
+ * Confirmación de una reserva recién creada: código, cliente, fecha, franja, zona (si se eligió una),
+ * personas, origen y mesa. La mesa no viene en la respuesta del POST, así que `mesa` llega aparte
+ * ({estado, datos}).
  */
 export default function ReservaCreada({ reserva, origen, mesa, onVerEnAgenda, onCrearOtra }) {
   const exitoRef = useRef(null);
@@ -51,6 +52,12 @@ export default function ReservaCreada({ reserva, origen, mesa, onVerEnAgenda, on
           <dt>Franja</dt>
           <dd>{reserva.franjaNombre} · {formatearHora(reserva.franjaHoraInicio)}–{formatearHora(reserva.franjaHoraFin)}</dd>
         </div>
+        {reserva.zonaNombre && (
+          <div className="reservas-personal-dato">
+            <dt>Zona</dt>
+            <dd>{reserva.zonaNombre}</dd>
+          </div>
+        )}
         <div className="reservas-personal-dato">
           <dt>Personas</dt>
           <dd>{reserva.personas}</dd>

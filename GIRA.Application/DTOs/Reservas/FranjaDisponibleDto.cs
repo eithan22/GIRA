@@ -11,8 +11,8 @@ namespace GIRA.Application.DTOs.Reservas;
 /// <param name="HoraInicio">Hora de inicio (hora local).</param>
 /// <param name="HoraFin">Hora de fin (hora local).</param>
 /// <param name="ZonasDisponibles">
-/// Zonas activas con al menos una mesa libre de capacidad suficiente en esta franja (GI-4xx, cliente). Vacía
-/// si la franja no está disponible, o para el personal (que no elige zona por este DTO).
+/// Zonas activas con al menos una mesa libre de capacidad suficiente en esta franja (GI-4xx), con el mismo
+/// contenido y orden (por nombre) para el cliente y para el personal. Vacía si la franja no está disponible.
 /// </param>
 /// <param name="Disponible">Si la franja se puede elegir.</param>
 /// <param name="MotivoNoDisponible">Por qué no se puede elegir; null si está disponible.</param>

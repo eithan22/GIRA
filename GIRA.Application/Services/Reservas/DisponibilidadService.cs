@@ -175,7 +175,8 @@ public class DisponibilidadService : IDisponibilidadService
     }
 
     // Personal (GI-403): sin la antelación mínima; solo se excluyen las franjas terminadas y, como antes, un día
-    // cerrado o la falta de mesas dan una lista vacía.
+    // cerrado o la falta de mesas dan una lista vacía. Cada franja ofrecida lleva sus zonas disponibles, con el
+    // mismo contenido y orden que en el canal web (GI-4xx), porque el personal también puede elegir zona.
     private async Task<OperationResult<IReadOnlyList<FranjaDisponibleDto>>> ConsultarPersonalAsync(
         ConsultarDisponibilidadRequest request, ParametrosReserva parametros, IReadOnlyList<Mesa> mesas,
         IReadOnlyList<FranjaHoraria> franjas, CancellationToken cancellationToken)
@@ -194,6 +195,9 @@ public class DisponibilidadService : IDisponibilidadService
         var ocupadas = await _reservaRepository.ListarVigentesPorFechaAsync(request.Fecha, cancellationToken);
         // Igual que para el cliente: una visita sin reserva ocupa su mesa en su franja.
         var visitasPorFranja = await _visitaRepository.ListarMesasConVisitaPorFechaAsync(request.Fecha, cancellationToken);
+        // Igual que para el cliente: ListarActivasAsync ya excluyó las mesas de zona inactiva, solo faltan los nombres.
+        var zonaNombres = await _zonaRepository.ObtenerNombresAsync(
+            mesasConCapacidad.Select(m => m.ZonaId).Distinct().ToList(), cancellationToken);
         var ahoraLocal = _timeProvider.AhoraLocal();
         var disponibles = new List<FranjaDisponibleDto>();
 
@@ -206,13 +210,14 @@ public class DisponibilidadService : IDisponibilidadService
             }
 
             var mesasConVisita = visitasPorFranja.GetValueOrDefault(franja.Id) ?? SinVisitas;
-            var hayMesaLibre = mesasConCapacidad.Any(mesa =>
-                !mesasConVisita.Contains(mesa.Id)
-                && !ocupadas.Any(reserva => reserva.MesaId == mesa.Id && reserva.FranjaHorariaId == franja.Id));
+            // Las zonas con mesa libre se calculan con la misma función que el canal web (GI-4xx): si no queda
+            // ninguna, tampoco hay mesa libre, así que la lista vacía es justo el caso de franja no ofrecida.
+            var zonasDisponibles = ZonasConMesaLibre(mesasConCapacidad, franja.Id, ocupadas, mesasConVisita, zonaNombres);
 
-            if (hayMesaLibre)
+            if (zonasDisponibles.Count > 0)
             {
-                disponibles.Add(new FranjaDisponibleDto(franja.Id, franja.Nombre, franja.HoraInicio, franja.HoraFin, SinZonas));
+                disponibles.Add(new FranjaDisponibleDto(
+                    franja.Id, franja.Nombre, franja.HoraInicio, franja.HoraFin, zonasDisponibles));
             }
         }
 

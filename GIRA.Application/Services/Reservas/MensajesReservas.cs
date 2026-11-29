@@ -40,11 +40,11 @@ internal static class MensajesReservas
     public const string CreacionEnCursoParaElTelefono =
         "Hay otra reserva de este teléfono registrándose en este momento. Inténtalo de nuevo en unos segundos.";
 
-    /// <summary>Largo máximo del nombre del cliente en una reserva.</summary>
-    public const int MaximoNombreCliente = 150;
-
-    /// <summary>El nombre del cliente supera <see cref="MaximoNombreCliente"/> caracteres (validación de crear reserva).</summary>
-    public static readonly string NombreClienteMuyLargo = $"El nombre no puede superar los {MaximoNombreCliente} caracteres.";
+    /// <summary>
+    /// Largo máximo del nombre del cliente en una reserva. El resto de la regla (caracteres permitidos y
+    /// largo mínimo) vive en <c>ReglasNombre</c>, que es quien redacta el mensaje de error.
+    /// </summary>
+    public const int MaximoNombreCliente = 60;
 
     /// <summary>La franja de hoy ya terminó o la fecha ya pasó (motivo de disponibilidad para el cliente).</summary>
     public const string FranjaYaPaso = "Esta franja ya pasó.";
@@ -148,9 +148,6 @@ internal static class MensajesReservas
     /// <summary>La zona elegida (GI-4xx) ya no tiene mesas disponibles en esa franja.</summary>
     public static string ZonaSinMesas(string nombreZona) =>
         $"La zona {nombreZona} ya no tiene mesas disponibles en esa franja. Elige otra zona o \"sin preferencia\".";
-
-    /// <summary>El canal del personal envió ZonaId (C3): ese canal no usa zona, la mesa la asigna el sistema.</summary>
-    public const string ZonaNoAplicaPersonal = "El canal del personal no usa zona; la mesa la asigna el sistema.";
 
     /// <summary>Falta la mesa al registrar una visita sin reserva (GI-166): es obligatoria, decisión del líder.</summary>
     public const string VisitaMesaObligatoria = "Elige la mesa donde se sentó el grupo.";

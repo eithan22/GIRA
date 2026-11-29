@@ -27,6 +27,7 @@ public class CanalesReservaEndpointsTests : IAsyncLifetime
     private readonly FabricaConReloj _factory = new();
     private HttpClient _cliente = null!;
     private Guid _franjaId;
+    private Guid _zonaId;
 
     private sealed class FabricaConReloj : GiraApiFactory
     {
@@ -58,6 +59,7 @@ public class CanalesReservaEndpointsTests : IAsyncLifetime
         contexto.FranjasHorarias.Add(franja);
         await contexto.SaveChangesAsync();
         _franjaId = franja.Id;
+        _zonaId = zona.Id;
     }
 
     public async Task DisposeAsync()
@@ -200,6 +202,47 @@ public class CanalesReservaEndpointsTests : IAsyncLifetime
         var respuesta = await _cliente.PostAsJsonAsync("/api/reservas", request);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task DisponibilidadPersonal_ConRol_LlevaLasZonasDisponiblesDeCadaFranja()
+    {
+        _cliente.UsarToken(GenerarToken(Roles.Mesero));
+
+        var respuesta = await _cliente.GetAsync(UrlPersonal);
+
+        var franjas = await respuesta.Content.ReadFromJsonAsync<List<FranjaDisponibleDto>>();
+        var franja = Assert.Single(franjas!, f => f.Id == _franjaId);
+        var zona = Assert.Single(franja.ZonasDisponibles);
+        Assert.Equal(_zonaId, zona.Id);
+        Assert.Equal("Zona Canales", zona.Nombre);
+    }
+
+    [Fact]
+    public async Task Crear_Personal_ConZonaId_CreaLaReservaEnEsaZona()
+    {
+        _cliente.UsarToken(GenerarToken(Roles.Mesero));
+        var request = new CrearReservaRequest(
+            "Cliente Canales", "8091120004", Hoy, _franjaId, 2, OrigenReserva.Presencial, _zonaId);
+
+        var respuesta = await _cliente.PostAsJsonAsync("/api/reservas", request);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var dto = await respuesta.Content.ReadFromJsonAsync<ReservaCreadaDto>();
+        Assert.Equal("Zona Canales", dto!.ZonaNombre);
+    }
+
+    [Fact]
+    public async Task Crear_Personal_ConUnaZonaQueNoExiste_Devuelve400()
+    {
+        _cliente.UsarToken(GenerarToken(Roles.Mesero));
+        var request = new CrearReservaRequest(
+            "Cliente Canales", "8091120005", Hoy, _franjaId, 2, OrigenReserva.Presencial, Guid.NewGuid());
+
+        var respuesta = await _cliente.PostAsJsonAsync("/api/reservas", request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("La zona indicada no existe o no está activa.", await respuesta.Content.ReadAsStringAsync());
     }
 
     [Fact]

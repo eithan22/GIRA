@@ -2,7 +2,6 @@ using FluentValidation;
 using GIRA.Application.Common;
 using GIRA.Application.DTOs.Reservas;
 using GIRA.Application.Interfaces.Services.Reservas;
-using GIRA.Application.Services.Reservas;
 
 namespace GIRA.Application.Validations.Reservas;
 
@@ -17,10 +16,7 @@ public class CrearReservaRequestValidator : AbstractValidator<CrearReservaReques
     /// <summary>Crea el validador con los límites de tiempo del restaurante.</summary>
     public CrearReservaRequestValidator(IParametrosReservaService parametros, TimeProvider timeProvider)
     {
-        RuleFor(r => r.Nombre)
-            .NotEmpty().WithMessage("El nombre es obligatorio.")
-            .MaximumLength(MensajesReservas.MaximoNombreCliente)
-            .WithMessage(MensajesReservas.NombreClienteMuyLargo);
+        RuleFor(r => r.Nombre).NombreDeCliente();
 
         RuleFor(r => r.Telefono)
             .Cascade(CascadeMode.Stop)

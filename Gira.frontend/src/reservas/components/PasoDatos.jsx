@@ -3,41 +3,32 @@ import { Link } from 'react-router-dom';
 import { CODIGOS_ERROR, codigoDeError, extraerMensajeError } from '../reservasService.js';
 import {
   AYUDA_TELEFONO_FORMATO,
-  AYUDA_TELEFONO_CORTA,
-  AYUDA_TELEFONO_CODIGO_PAIS,
-  MENSAJE_NOMBRE_OBLIGATORIO,
-  MENSAJE_NOMBRE_MUY_LARGO,
-  MENSAJE_TELEFONO_OBLIGATORIO,
   MENSAJE_ERROR_GENERICO,
   textoLimiteVigentesDatos,
 } from '../reservasTextos.js';
+import {
+  MAXIMO_NOMBRE_CLIENTE,
+  limpiarNombreCliente,
+  limpiarTelefonoCliente,
+  validarNombreCliente,
+  validarTelefonoCliente,
+} from '../camposCliente.js';
 import { usePoliticasReserva } from '../hooks/usePoliticasReserva.js';
 import Aviso from './Aviso.jsx';
 
-// Mismos límites que CrearReservaRequestValidator.cs / TelefonoRd.cs en el
-// backend: nombre hasta 150 caracteres, teléfono de 10 dígitos que empiece con
-// 809/829/849. El input deja escribir (o pegar) hasta 11 dígitos — nunca 10 —
-// para no recortar en silencio un "+1 809 555 1234" pegado y mandar otro
-// número sin que el cliente se dé cuenta; el propio validarTelefono es quien
-// detecta el caso de 11 dígitos y pide corregirlo, sin tocar lo que escribió.
-const MAX_LARGO_NOMBRE = 150;
-const PATRON_TELEFONO = /^(809|829|849)\d{7}$/;
+// Nombre y teléfono se validan con el módulo compartido camposCliente.js: la misma regla, la misma limpieza
+// y los mismos mensajes que «Nueva reserva» del personal, y los campos descartan mientras se escribe lo que
+// la regla no acepta. El teléfono deja escribir (o pegar) hasta 11 dígitos — nunca 10 — para no recortar en
+// silencio un "+1 809 555 1234" pegado y mandar otro número sin que el cliente se dé cuenta: es
+// validarTelefonoCliente quien detecta ese caso y pide corregirlo, sin tocar lo que escribió.
 const DURACION_BLOQUEO_429_MS = 10_000;
 
 function validarNombre(nombre) {
-  if (!nombre.trim()) return MENSAJE_NOMBRE_OBLIGATORIO;
-  if (nombre.length > MAX_LARGO_NOMBRE) return MENSAJE_NOMBRE_MUY_LARGO;
-  return '';
+  return validarNombreCliente(nombre).mensaje;
 }
 
-// Orden exacto pedido: a) 11 dígitos con 1 inicial -> código de país;
-// b) menos de 10 -> incompleto; c) 10 que no empiezan en 809/829/849 -> formato.
-function validarTelefono(digitos) {
-  if (!digitos) return MENSAJE_TELEFONO_OBLIGATORIO;
-  if (digitos.length === 11 && digitos.startsWith('1')) return AYUDA_TELEFONO_CODIGO_PAIS;
-  if (digitos.length < 10) return AYUDA_TELEFONO_CORTA;
-  if (digitos.length === 10 && PATRON_TELEFONO.test(digitos)) return '';
-  return AYUDA_TELEFONO_FORMATO;
+function validarTelefono(telefono) {
+  return validarTelefonoCliente(telefono).mensaje;
 }
 
 /** Paso 2 del wizard de /reservar: nombre y teléfono, y el envío final. */
@@ -132,12 +123,12 @@ export default function PasoDatos({ valor, onCambiar, onAtras, onConfirmar, envi
               id="reservas-nombre"
               type="text"
               autoComplete="name"
-              maxLength={MAX_LARGO_NOMBRE}
+              maxLength={MAXIMO_NOMBRE_CLIENTE}
               className="reservas-input reservas-input--con-icono"
               value={nombre}
               aria-invalid={Boolean(errorNombre)}
               aria-describedby="reservas-ayuda-nombre"
-              onChange={(evento) => onCambiar({ nombre: evento.target.value })}
+              onChange={(evento) => onCambiar({ nombre: limpiarNombreCliente(evento.target.value) })}
               onBlur={() => setTocado((t) => ({ ...t, nombre: true }))}
             />
           </div>
@@ -168,7 +159,7 @@ export default function PasoDatos({ valor, onCambiar, onAtras, onConfirmar, envi
               value={telefono}
               aria-invalid={Boolean(errorTelefono)}
               aria-describedby="reservas-ayuda-telefono"
-              onChange={(evento) => onCambiar({ telefono: evento.target.value.replace(/\D/g, '').slice(0, 11) })}
+              onChange={(evento) => onCambiar({ telefono: limpiarTelefonoCliente(evento.target.value) })}
               onBlur={() => setTocado((t) => ({ ...t, telefono: true }))}
             />
           </div>

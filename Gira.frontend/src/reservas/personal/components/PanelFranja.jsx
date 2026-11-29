@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
-import { normalizarHora, validarHorarioFranja, validarNombreFranja } from '../reservasPersonalFormato.js';
+import {
+  MAXIMO_NOMBRE_FRANJA,
+  limpiarNombreSalon,
+  normalizarHora,
+  validarHorarioFranja,
+  validarNombreFranja,
+} from '../reservasPersonalFormato.js';
 import { mensajeDeError, reservasPersonalService } from '../reservasPersonalService.js';
 import { ETIQUETA_HORA_FIN, ETIQUETA_HORA_INICIO, ETIQUETA_NOMBRE } from '../reservasPersonalTextos.js';
 import PanelFormularioSalon from './PanelFormularioSalon.jsx';
@@ -8,10 +14,10 @@ import PanelFormularioSalon from './PanelFormularioSalon.jsx';
 const aHoraInput = (hora) => (hora ? hora.slice(0, 5) : '');
 
 /**
- * Crear o editar una franja (POST /api/franjas, PUT /api/franjas/{id}). Valida en el cliente solo lo
- * que el backend: nombre obligatorio y de hasta 50 caracteres, y fin posterior al inicio. Las horas se
- * normalizan a "HH:mm:ss". Nombre repetido, solapamiento y cambiar el horario con reservas futuras:
- * 409 del servidor, mostrado tal cual.
+ * Crear o editar una franja (POST /api/franjas, PUT /api/franjas/{id}). Nombre obligatorio, de 2 a 30
+ * caracteres, con letras, números, espacios y guion y al menos una letra (el campo descarta mientras se
+ * escribe lo que no se puede usar), y fin posterior al inicio. Las horas se normalizan a "HH:mm:ss".
+ * Nombre repetido, solapamiento y cambiar el horario con reservas futuras: 409 del servidor, tal cual.
  */
 export default function PanelFranja({ item, origenRef, fallbackFocoRef, onCerrar, onGuardada }) {
   const inicial = { nombre: item?.nombre ?? '', inicio: aHoraInput(item?.horaInicio), fin: aHoraInput(item?.horaFin) };
@@ -78,9 +84,10 @@ export default function PanelFranja({ item, origenRef, fallbackFocoRef, onCerrar
           ref={nombreRef}
           type="text"
           autoComplete="off"
+          maxLength={MAXIMO_NOMBRE_FRANJA}
           className="reservas-input"
           value={nombre}
-          onChange={(evento) => setNombre(evento.target.value)}
+          onChange={(evento) => setNombre(limpiarNombreSalon(evento.target.value, MAXIMO_NOMBRE_FRANJA))}
           aria-invalid={intentado && !vNombre.valido ? 'true' : undefined}
           aria-describedby={intentado && !vNombre.valido ? 'franja-nombre-error' : undefined}
         />

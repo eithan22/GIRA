@@ -167,6 +167,13 @@ export function useAgendaReservas() {
 
   const reintentarCodigo = useCallback(() => setVersionCodigo((v) => v + 1), []);
 
+  // «Volver a la agenda»: quita solo la búsqueda (el campo y el código buscado) y deja la fecha y los
+  // filtros como estaban. El efecto de la búsqueda automática se encarga de quitar también el teléfono.
+  const volverAAgenda = useCallback(() => {
+    setBusqueda('');
+    setCodigoAplicado('');
+  }, []);
+
   const limpiar = useCallback(() => {
     setBusqueda('');
     setCodigoAplicado('');
@@ -217,6 +224,7 @@ export function useAgendaReservas() {
     escribirBusqueda,
     buscarAhora,
     reintentarCodigo,
+    volverAAgenda,
     limpiar,
     actualizar,
     reemplazarFila,

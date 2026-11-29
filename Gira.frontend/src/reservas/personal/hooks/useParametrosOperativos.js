@@ -14,8 +14,21 @@ function aEnteros(dto) {
   return {
     antelacionMinimaMinutos: entero(p.antelacionMinimaMinutos, POLITICAS_POR_DEFECTO.antelacionMinimaMinutos, 0),
     antelacionMaximaDias: entero(p.antelacionMaximaDias, POLITICAS_POR_DEFECTO.antelacionMaximaDias, 1),
+    // El tamaño máximo de grupo y el límite de vigentes por teléfono llegan en el mismo DTO
+    // (ParametrosEditablesDto) y los usa «Nueva reserva» para avisar antes de enviar.
+    maxPersonas: entero(p.maxPersonasPorReserva, POLITICAS_POR_DEFECTO.maxPersonas, 1),
+    maxReservasVigentesPorTelefono: entero(
+      p.maxReservasVigentesPorTelefono, POLITICAS_POR_DEFECTO.maxReservasVigentesPorTelefono, 1,
+    ),
   };
 }
+
+const VALORES_POR_DEFECTO = Object.freeze({
+  antelacionMinimaMinutos: POLITICAS_POR_DEFECTO.antelacionMinimaMinutos,
+  antelacionMaximaDias: POLITICAS_POR_DEFECTO.antelacionMaximaDias,
+  maxPersonas: POLITICAS_POR_DEFECTO.maxPersonas,
+  maxReservasVigentesPorTelefono: POLITICAS_POR_DEFECTO.maxReservasVigentesPorTelefono,
+});
 
 function cargar() {
   if (guardados && Date.now() - guardados.momento < VIGENCIA_MS) return Promise.resolve(guardados.valores);
@@ -38,15 +51,13 @@ export function invalidarParametrosOperativos() {
 }
 
 /**
- * Antelación mínima (minutos) y máxima (días) que usa el personal en Agenda (GI-403): salen de
+ * Parámetros que usa el personal en Agenda: antelación mínima (minutos) y máxima (días) (GI-403), tamaño
+ * máximo de grupo y máximo de reservas vigentes por teléfono. Salen de
  * GET /api/configuracion/reservas/parametros (OperarReservas). Mientras cargan, o si falla la petición,
  * valen POLITICAS_POR_DEFECTO. Informativo: el servidor decide cada reserva.
  */
 export function useParametrosOperativos() {
-  const [valores, setValores] = useState(() => guardados?.valores ?? {
-    antelacionMinimaMinutos: POLITICAS_POR_DEFECTO.antelacionMinimaMinutos,
-    antelacionMaximaDias: POLITICAS_POR_DEFECTO.antelacionMaximaDias,
-  });
+  const [valores, setValores] = useState(() => guardados?.valores ?? VALORES_POR_DEFECTO);
 
   useEffect(() => {
     let activo = true;

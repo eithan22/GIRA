@@ -20,7 +20,10 @@ import {
   descripcionVisita,
   esConflictoReasignar,
   estadoFranjasVisita,
+  limpiarNombreSalon,
   listaIncompleta,
+  MAXIMO_NOMBRE_FRANJA,
+  MAXIMO_NOMBRE_ZONA,
   mesaConZonaInactiva,
   mesasParaVisita,
   motivoMesaNoDisponibleVisita,
@@ -73,7 +76,6 @@ import {
   textoSinMesasVisita,
   textoUltimaFranja,
   validarMotivo,
-  validarNombreCliente,
   validarPersonas,
   validarPersonasReales,
   validarPersonasVisita,
@@ -275,23 +277,28 @@ test('armarCuerpoCrearReserva: origen numérico, teléfono solo dígitos, nombre
   });
   assert.deepEqual(cuerpo, {
     nombre: 'Ana Pérez', telefono: '8095550199', fecha: '2026-11-14',
-    franjaHorariaId: 'abc', personas: 4, origen: 1,
+    franjaHorariaId: 'abc', personas: 4, origen: 1, zonaId: null,
   });
   assert.equal(typeof cuerpo.origen, 'number');
   assert.equal(armarCuerpoCrearReserva({ ...cuerpo, origen: 'Presencial', personas: 2 }).origen, 2);
+});
+
+test('armarCuerpoCrearReserva: con zonaId lo manda; sin él (u Object vacío) manda null', () => {
+  const base = {
+    nombre: 'Ana', telefono: '8095550199', fecha: '2026-11-14', franjaHorariaId: 'abc', personas: 2, origen: 'Telefono',
+  };
+  assert.equal(armarCuerpoCrearReserva({ ...base, zonaId: 'z-terraza' }).zonaId, 'z-terraza');
+  assert.equal(armarCuerpoCrearReserva({ ...base, zonaId: null }).zonaId, null);
+  assert.equal(armarCuerpoCrearReserva({ ...base, zonaId: '' }).zonaId, null);
+  assert.equal(armarCuerpoCrearReserva(base).zonaId, null);
 });
 
 test('armarCuerpoCrearReserva nunca envía Web', () => {
   assert.throws(() => armarCuerpoCrearReserva({ nombre: 'A', telefono: '8095550199', fecha: '2026-11-14', franjaHorariaId: 'x', personas: 2, origen: 'Web' }));
 });
 
-test('validarNombreCliente: obligatorio, recortado y de hasta 150 caracteres', () => {
-  assert.equal(validarNombreCliente('   ').valido, false);
-  assert.equal(validarNombreCliente('   ').mensaje, 'El nombre es obligatorio.');
-  assert.equal(validarNombreCliente('  Ana ').nombre, 'Ana');
-  assert.equal(validarNombreCliente('a'.repeat(150)).valido, true);
-  assert.equal(validarNombreCliente('a'.repeat(151)).mensaje, 'El nombre no puede superar 150 caracteres.');
-});
+// El nombre del cliente se valida con el módulo compartido ../camposCliente.js: su tabla de casos válidos
+// e inválidos está en camposCliente.test.js, junto con la comprobación de que lo usan las dos pantallas.
 
 test('validarPersonas: entero desde 1 y sin tope en el cliente', () => {
   assert.equal(validarPersonas('4').valor, 4);
@@ -326,6 +333,16 @@ test('franjasConEstado: sin lista de disponibles (por ejemplo tras un 429) queda
   assert.deepEqual(franjasConEstado(FRANJAS, null).map((f) => f.disponible), [null, null]);
   assert.deepEqual(franjasConEstado(FRANJAS, undefined).map((f) => f.disponible), [null, null]);
   assert.deepEqual(franjasConEstado(FRANJAS, []).map((f) => f.disponible), [false, false]);
+});
+
+test('franjasConEstado: lleva las zonasDisponibles de cada franja, igual que el flujo público', () => {
+  const zonasA = [{ id: 'z1', nombre: 'Terraza' }];
+  const r = franjasConEstado(FRANJAS, [{ id: 'a', zonasDisponibles: zonasA }, { id: 'b' }]);
+  assert.deepEqual(r[0].zonasDisponibles, zonasA);
+  assert.deepEqual(r[1].zonasDisponibles, []); // disponible, pero sin el campo (o con una sola zona): []
+  // Sin confirmar, o la franja no viene en la lista: tampoco hay zonas que ofrecer.
+  assert.deepEqual(franjasConEstado(FRANJAS, null)[0].zonasDisponibles, []);
+  assert.deepEqual(franjasConEstado(FRANJAS, [])[0].zonasDisponibles, []);
 });
 
 const MAPA = {
@@ -661,17 +678,40 @@ test('filaDesdeMesa: fila parcial con lo que trae el mapa y sin código, teléfo
 
 // --- Lote 5 (GI-397) ---
 
-test('validarNombreZona: obligatorio y hasta 100 caracteres, con los textos del servidor', () => {
+test('validarNombreZona: obligatorio, de 2 a 40 caracteres y con letras, números, espacios y guion', () => {
   assert.equal(validarNombreZona('   ').mensaje, 'El nombre de la zona es obligatorio.');
   assert.equal(validarNombreZona('  Patio ').valor, 'Patio');
-  assert.equal(validarNombreZona('a'.repeat(100)).valido, true);
-  assert.equal(validarNombreZona('a'.repeat(101)).mensaje, 'El nombre de la zona no puede superar los 100 caracteres.');
+  assert.equal(validarNombreZona('Salón 2').valido, true);
+  assert.equal(validarNombreZona('Terraza-Norte').valido, true);
+  assert.equal(validarNombreZona('a'.repeat(40)).valido, true);
+  assert.equal(validarNombreZona('a'.repeat(41)).mensaje, 'El nombre de la zona no puede superar los 40 caracteres.');
+  assert.equal(validarNombreZona('P').mensaje, 'El nombre de la zona debe tener al menos 2 caracteres.');
+  const formato = 'El nombre de la zona solo puede tener letras, números, espacios y guion, con al menos una letra.';
+  for (const malo of ['12', 'Patio!', 'Patio_', 'Patio  Norte', 'Zona 🙂', "D'Angelo"]) {
+    assert.equal(validarNombreZona(malo).mensaje, formato, malo);
+  }
 });
 
-test('validarNombreFranja: obligatorio y hasta 50 caracteres', () => {
+test('validarNombreFranja: obligatorio, de 2 a 30 caracteres y con el mismo juego de caracteres', () => {
   assert.equal(validarNombreFranja('').mensaje, 'El nombre de la franja es obligatorio.');
-  assert.equal(validarNombreFranja('a'.repeat(50)).valido, true);
-  assert.equal(validarNombreFranja('a'.repeat(51)).mensaje, 'El nombre de la franja no puede superar los 50 caracteres.');
+  assert.equal(validarNombreFranja('Cena 2').valido, true);
+  assert.equal(validarNombreFranja('a'.repeat(30)).valido, true);
+  assert.equal(validarNombreFranja('a'.repeat(31)).mensaje, 'El nombre de la franja no puede superar los 30 caracteres.');
+  assert.equal(validarNombreFranja('C').mensaje, 'El nombre de la franja debe tener al menos 2 caracteres.');
+  assert.equal(
+    validarNombreFranja('Cena+').mensaje,
+    'El nombre de la franja solo puede tener letras, números, espacios y guion, con al menos una letra.',
+  );
+});
+
+test('limpiarNombreSalon descarta lo no permitido, los espacios dobles y lo que pasa del máximo', () => {
+  assert.equal(limpiarNombreSalon('Patio 123', MAXIMO_NOMBRE_ZONA), 'Patio 123');
+  assert.equal(limpiarNombreSalon('Patio!@# Norte', MAXIMO_NOMBRE_ZONA), 'Patio Norte');
+  assert.equal(limpiarNombreSalon('  Terraza   Sur', MAXIMO_NOMBRE_ZONA), 'Terraza Sur');
+  assert.equal(limpiarNombreSalon('Zona 🙂', MAXIMO_NOMBRE_ZONA), 'Zona ');
+  assert.equal(limpiarNombreSalon('a'.repeat(50), MAXIMO_NOMBRE_ZONA).length, MAXIMO_NOMBRE_ZONA);
+  assert.equal(limpiarNombreSalon('a'.repeat(50), MAXIMO_NOMBRE_FRANJA).length, MAXIMO_NOMBRE_FRANJA);
+  assert.equal(limpiarNombreSalon(null, MAXIMO_NOMBRE_ZONA), '');
 });
 
 test('validarNumeroMesa: entero de 1 en adelante', () => {
@@ -744,11 +784,13 @@ const ZONAS_L5 = [
   { id: 'z3', nombre: 'Barra', activa: true },
 ];
 
-test('zonasParaMesa: activas más la actual aunque esté inactiva, ordenadas por nombre', () => {
-  assert.deepEqual(zonasParaMesa(ZONAS_L5).map((z) => z.id), ['z3', 'z2']);
+test('zonasParaMesa: activas primero, inactivas al final y deshabilitadas (la actual sigue en la lista)', () => {
+  assert.deepEqual(zonasParaMesa(ZONAS_L5).map((z) => z.id), ['z3', 'z2', 'z1']);
+  assert.deepEqual(zonasParaMesa(ZONAS_L5).map((z) => z.deshabilitada), [false, false, true]);
   const conActual = zonasParaMesa(ZONAS_L5, 'z1');
-  assert.deepEqual(conActual.map((z) => z.id), ['z3', 'z1', 'z2']);
+  assert.deepEqual(conActual.map((z) => z.id), ['z3', 'z2', 'z1']);
   assert.equal(conActual.find((z) => z.id === 'z1').actual, true);
+  assert.equal(conActual.find((z) => z.id === 'z1').deshabilitada, true);
   assert.equal(conActual.find((z) => z.id === 'z2').actual, false);
   assert.deepEqual(zonasParaMesa(undefined), []);
 });
