@@ -167,7 +167,10 @@ En `/reservar` el cliente puede elegir **una zona** (por ejemplo Salón o Terraz
   (menor capacidad de todo el salón). `POST /api/reservas` acepta `zonaId` opcional; una zona inexistente o inactiva
   se rechaza con 400. **El canal del personal (`Telefono`/`Presencial`) usa la misma regla que el web**: con `zonaId`
   la mesa sale de esa zona y, si no queda ninguna libre, la respuesta es 409 con `ZONA_SIN_MESAS`; sin `zonaId` se
-  conserva la asignación automática de siempre.
+  conserva la asignación automática de siempre. **El frontend de «Nueva reserva» del personal (Agenda → Nueva
+  reserva) ya ofrece el mismo selector de zona que `/reservar`**, con la misma condición (2 o más zonas con mesa
+  libre en la franja elegida), la misma limpieza al cambiar de franja o al llenarse la zona elegida, y la zona visible
+  en la confirmación: no es una pantalla aparte, reutiliza el componente y la lógica del flujo público.
 - **Zona llena al confirmar.** Si la zona elegida se llenó mientras el cliente completaba sus datos, la respuesta es
   409 con código `ZONA_SIN_MESAS` («La zona X ya no tiene mesas disponibles en esa franja. Elige otra zona o "sin
   preferencia".»). Nunca se asigna en silencio una mesa de otra zona. El frontend decide por el código: vuelve al
@@ -179,6 +182,45 @@ En `/reservar` el cliente puede elegir **una zona** (por ejemplo Salón o Terraz
 - **Carrera por la última mesa.** Si dos solicitudes simultáneas se disputan la última mesa de una zona, una se
   confirma y la otra recibe **409 sin código** con el texto genérico «Esa mesa ya fue tomada, intenta otra franja.»
   (la zona podría tener todavía otras mesas libres, así que no se usa `ZONA_SIN_MESAS` en ese caso).
+
+## Búsqueda por código en la agenda del personal (GI-401)
+
+La Agenda del personal tiene un campo de búsqueda que acepta el **código de 8 dígitos** de la reserva (o el
+**teléfono del cliente, 10 dígitos**, que se resuelve por su cuenta sin pasar por esta búsqueda).
+
+- **Resultado único, no un filtro de la lista.** Mientras la búsqueda por código está activa, reemplaza por completo
+  la lista del día (y su conteo): la Agenda muestra **solo** esa reserva, en cualquiera de sus estados (buscando,
+  encontrada, no encontrada, límite de peticiones o error). No depende de la fecha ni de los filtros de la lista.
+- **«Volver a la agenda».** Quita la búsqueda y devuelve la lista del día tal como estaba, con el foco otra vez en el
+  campo de búsqueda. Los errores y el límite de peticiones no bloquean el campo: su texto es propio y se puede
+  reintentar sin volver a la agenda primero.
+- **Accesibilidad.** El estado de la búsqueda vive en una región `aria-live` que está siempre en el DOM (vacía
+  cuando no hay búsqueda activa), para que un lector de pantalla anuncie cada cambio de estado sin mover el foco ni
+  abrir nada.
+- **Misma fila que la lista.** La reserva encontrada se muestra con la misma fila que usa la lista del día, así que
+  «Ver» abre el mismo panel de detalle y sus acciones (modificar, cancelar, check-in, etc.) funcionan igual.
+
+## Límites de nombre (cliente, zona y franja)
+
+Los nombres de Reservas comparten una sola regla de longitud y de caracteres, declarada una vez en el backend
+(`ReglasNombre.cs`) y repetida igual en el frontend (`camposCliente.js`), para que el mismo dato nunca se valide
+distinto según la pantalla:
+
+| Nombre | Mínimo | Máximo | Caracteres permitidos |
+|---|---|---|---|
+| Cliente de una reserva | 2 | **60** | Letras Unicode (con tildes, ñ, ü…), espacios, apóstrofe (`'`/`’`) y guion. Sin espacios al inicio, al final ni dobles. |
+| Zona | 2 | **40** | Letras, números, espacios y guion; al menos una letra (un nombre de solo números no identifica nada). |
+| Franja | 2 | **30** | Igual que la zona. |
+
+El nombre del cliente se valida **tal cual se escribió** (no se recorta antes de comparar): un nombre con espacios al
+inicio o al final se rechaza, porque es el valor que queda guardado. Los de zona y franja sí se comparan ya
+recortados (`Trim()`), porque así los guarda el servicio.
+
+> **Nota (columna de base de datos).** La columna `Cliente.Nombre` sigue configurada en el modelo con
+> `HasMaxLength(150)` (un resto de antes de que existiera esta regla de 60): no causa ningún problema porque la
+> validación de arriba ya impide guardar más de 60 caracteres, pero la columna en sí no refleja el límite real.
+> Queda así a propósito (decisión del equipo, sin migración todavía); si se decide alinearla, es una migración de
+> columna, no un cambio de regla de negocio.
 
 ## Aviso de próxima reserva al registrar una visita
 

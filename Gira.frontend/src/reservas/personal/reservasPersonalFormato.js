@@ -289,12 +289,20 @@ export function fechaEnRango(fecha, hoy, dias = POLITICAS_POR_DEFECTO.antelacion
 /**
  * Franjas activas con su disponibilidad: `disponible` es true/false si hay lista de disponibles, o
  * null si no se pudo confirmar (por ejemplo, un 429). Con null la franja sigue siendo elegible.
+ * `zonasDisponibles` viaja igual que en el flujo público (GET .../disponibilidad-personal ya la manda
+ * por franja): solo las zonas con mesa libre de capacidad suficiente en esa franja; [] si no se pudo
+ * confirmar la disponibilidad o la franja no aparece en la lista.
  */
 export function franjasConEstado(franjas, disponibles) {
   const activas = (franjas ?? []).filter((franja) => franja.activa);
-  if (!Array.isArray(disponibles)) return activas.map((franja) => ({ ...franja, disponible: null }));
-  const ids = new Set(disponibles.map((franja) => franja.id));
-  return activas.map((franja) => ({ ...franja, disponible: ids.has(franja.id) }));
+  if (!Array.isArray(disponibles)) {
+    return activas.map((franja) => ({ ...franja, disponible: null, zonasDisponibles: [] }));
+  }
+  const porId = new Map(disponibles.map((franja) => [franja.id, franja]));
+  return activas.map((franja) => {
+    const encontrada = porId.get(franja.id);
+    return { ...franja, disponible: Boolean(encontrada), zonasDisponibles: encontrada?.zonasDisponibles ?? [] };
+  });
 }
 
 /**
@@ -348,9 +356,10 @@ export function armarModificacion({ fecha, franjaId, personas, mesaId }) {
 
 /**
  * Cuerpo del POST /api/reservas del personal. El origen sale de ORIGEN_API (número, nunca Web) y el
- * teléfono viaja solo con dígitos, en el cuerpo y nunca en la URL.
+ * teléfono viaja solo con dígitos, en el cuerpo y nunca en la URL. `zonaId` es la misma zona preferida
+ * opcional que usa el canal web (null = sin preferencia): el backend la trata igual en los dos canales.
  */
-export function armarCuerpoCrearReserva({ nombre, telefono, fecha, franjaHorariaId, personas, origen }) {
+export function armarCuerpoCrearReserva({ nombre, telefono, fecha, franjaHorariaId, personas, origen, zonaId = null }) {
   return {
     nombre: String(nombre ?? '').trim(),
     telefono: soloDigitos(telefono),
@@ -358,6 +367,7 @@ export function armarCuerpoCrearReserva({ nombre, telefono, fecha, franjaHoraria
     franjaHorariaId,
     personas: Number(personas),
     origen: origenAApi(origen),
+    zonaId: zonaId || null,
   };
 }
 

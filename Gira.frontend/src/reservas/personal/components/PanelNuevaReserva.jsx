@@ -10,6 +10,8 @@ import {
 } from '../../camposCliente.js';
 import { AYUDA_TELEFONO_FORMATO, textoAyudaPersonas } from '../../reservasTextos.js';
 import { codigoDeError, CODIGOS_ERROR } from '../../reservasErrores.js';
+import { zonaSigueDisponible } from '../../zonasReserva.js';
+import SelectorZona from '../../components/SelectorZona.jsx';
 import { useAhora } from '../hooks/useAhora.js';
 import { useDisponibilidadCrear } from '../hooks/useDisponibilidadCrear.js';
 import { useParametrosOperativos } from '../hooks/useParametrosOperativos.js';
@@ -51,7 +53,7 @@ import ReservaCreada from './ReservaCreada.jsx';
 import SelectorFranjas from './SelectorFranjas.jsx';
 
 function formularioInicial(hoy, origen = '') {
-  return { origen, nombre: '', telefono: '', fecha: hoy, personas: PERSONAS_POR_DEFECTO, franjaId: '' };
+  return { origen, nombre: '', telefono: '', fecha: hoy, personas: PERSONAS_POR_DEFECTO, franjaId: '', zonaId: null };
 }
 
 /**
@@ -63,6 +65,10 @@ function formularioInicial(hoy, origen = '') {
  * limpieza, el mismo texto de ayuda y los mismos mensajes. El tope de personas y el límite de reservas
  * vigentes por teléfono salen de los parámetros configurados y se avisan antes de enviar; el servidor
  * sigue decidiendo, y su 409 por el límite se muestra tal cual con la indicación de buscar en la agenda.
+ * La zona preferida (opcional) usa el mismo componente y la misma regla que /reservar (../../components/
+ * SelectorZona.jsx y ../../zonasReserva.js): solo aparece con 2 o más zonas con mesa libre en la franja
+ * elegida, se desmarca si la franja cambia o la zona se llena, y su 409 (ZONA_SIN_MESAS) se trata igual
+ * que en el flujo público.
  */
 export default function PanelNuevaReserva({
   franjas, franjasFallaron, origenRef, fallbackFocoRef, onCerrar, onCreada, onVerEnAgenda,
@@ -97,15 +103,25 @@ export default function PanelNuevaReserva({
 
   const disponibilidad = useDisponibilidadCrear({ fecha: formulario.fecha, personas: formulario.personas, hoy });
   const franjasEstado = franjasConEstado(franjas, disponibilidad.disponibles);
+  const franjaElegida = franjasEstado.find((franja) => franja.id === formulario.franjaId);
   // Mismos parámetros configurados que usa el flujo público, por el endpoint del personal.
   const { antelacionMaximaDias, maxPersonas, maxReservasVigentesPorTelefono } = useParametrosOperativos();
   const { min, max } = rangoFechasReserva(hoy, antelacionMaximaDias);
 
-  // Si la franja elegida deja de tener disponibilidad al cambiar fecha o personas, se desmarca.
+  // Si la franja elegida deja de tener disponibilidad al cambiar fecha o personas, se desmarca (y con ella
+  // la zona). Si la franja sigue siendo válida pero la zona elegida ya no tiene mesa libre en ella (la
+  // zona se llenó, o cambió la franja a mano), solo se desmarca la zona: zonaSigueDisponible es la misma
+  // regla del selector de zona del flujo público (../../zonasReserva.js).
   useEffect(() => {
     if (!formulario.franjaId || disponibilidad.estado !== 'listo') return;
     const elegida = franjasEstado.find((franja) => franja.id === formulario.franjaId);
-    if (!elegida || elegida.disponible === false) setFormulario((actual) => ({ ...actual, franjaId: '' }));
+    if (!elegida || elegida.disponible === false) {
+      setFormulario((actual) => ({ ...actual, franjaId: '', zonaId: null }));
+      return;
+    }
+    if (!zonaSigueDisponible(formulario.zonaId, elegida)) {
+      setFormulario((actual) => ({ ...actual, zonaId: null }));
+    }
   });
 
   function cambiar(campo, valor) {
@@ -182,6 +198,7 @@ export default function PanelNuevaReserva({
         franjaHorariaId: formulario.franjaId,
         personas: formulario.personas,
         origen: formulario.origen,
+        zonaId: formulario.zonaId,
       });
       setMesa({ estado: 'cargando', datos: null });
       setCreada({ reserva, origen: formulario.origen });
@@ -190,6 +207,11 @@ export default function PanelNuevaReserva({
     } catch (fallo) {
       // Se decide por el código estable, no por el texto: con un máximo de 1 o 3 el mensaje del servidor no
       // dice lo mismo. El mensaje del servidor se muestra tal cual y solo se le suma qué hacer desde la agenda.
+      // La zona elegida se llenó mientras se completaba el formulario (ZONA_SIN_MESAS, igual que en /reservar):
+      // se limpia para que se pueda elegir otra o "sin preferencia", sin perder el resto de lo escrito.
+      if (codigoDeError(fallo) === CODIGOS_ERROR.ZONA_SIN_MESAS) {
+        setFormulario((actual) => ({ ...actual, zonaId: null }));
+      }
       setAviso({
         mensaje: mensajeDeError(fallo),
         limiteVigentes: codigoDeError(fallo) === CODIGOS_ERROR.LIMITE_VIGENTES,
@@ -392,6 +414,14 @@ export default function PanelNuevaReserva({
             mensajeCampo={mostrar('franja')}
             legendRef={franjaRef}
           />
+
+          {franjaElegida && (
+            <SelectorZona
+              franja={franjaElegida}
+              zonaId={formulario.zonaId}
+              onElegir={(id) => cambiar('zonaId', id)}
+            />
+          )}
 
           <p className="reservas-personal-confirmacion-texto">{TEXTO_MESA_AUTOMATICA_CREAR}</p>
 

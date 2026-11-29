@@ -277,10 +277,20 @@ test('armarCuerpoCrearReserva: origen numérico, teléfono solo dígitos, nombre
   });
   assert.deepEqual(cuerpo, {
     nombre: 'Ana Pérez', telefono: '8095550199', fecha: '2026-11-14',
-    franjaHorariaId: 'abc', personas: 4, origen: 1,
+    franjaHorariaId: 'abc', personas: 4, origen: 1, zonaId: null,
   });
   assert.equal(typeof cuerpo.origen, 'number');
   assert.equal(armarCuerpoCrearReserva({ ...cuerpo, origen: 'Presencial', personas: 2 }).origen, 2);
+});
+
+test('armarCuerpoCrearReserva: con zonaId lo manda; sin él (u Object vacío) manda null', () => {
+  const base = {
+    nombre: 'Ana', telefono: '8095550199', fecha: '2026-11-14', franjaHorariaId: 'abc', personas: 2, origen: 'Telefono',
+  };
+  assert.equal(armarCuerpoCrearReserva({ ...base, zonaId: 'z-terraza' }).zonaId, 'z-terraza');
+  assert.equal(armarCuerpoCrearReserva({ ...base, zonaId: null }).zonaId, null);
+  assert.equal(armarCuerpoCrearReserva({ ...base, zonaId: '' }).zonaId, null);
+  assert.equal(armarCuerpoCrearReserva(base).zonaId, null);
 });
 
 test('armarCuerpoCrearReserva nunca envía Web', () => {
@@ -323,6 +333,16 @@ test('franjasConEstado: sin lista de disponibles (por ejemplo tras un 429) queda
   assert.deepEqual(franjasConEstado(FRANJAS, null).map((f) => f.disponible), [null, null]);
   assert.deepEqual(franjasConEstado(FRANJAS, undefined).map((f) => f.disponible), [null, null]);
   assert.deepEqual(franjasConEstado(FRANJAS, []).map((f) => f.disponible), [false, false]);
+});
+
+test('franjasConEstado: lleva las zonasDisponibles de cada franja, igual que el flujo público', () => {
+  const zonasA = [{ id: 'z1', nombre: 'Terraza' }];
+  const r = franjasConEstado(FRANJAS, [{ id: 'a', zonasDisponibles: zonasA }, { id: 'b' }]);
+  assert.deepEqual(r[0].zonasDisponibles, zonasA);
+  assert.deepEqual(r[1].zonasDisponibles, []); // disponible, pero sin el campo (o con una sola zona): []
+  // Sin confirmar, o la franja no viene en la lista: tampoco hay zonas que ofrecer.
+  assert.deepEqual(franjasConEstado(FRANJAS, null)[0].zonasDisponibles, []);
+  assert.deepEqual(franjasConEstado(FRANJAS, [])[0].zonasDisponibles, []);
 });
 
 const MAPA = {

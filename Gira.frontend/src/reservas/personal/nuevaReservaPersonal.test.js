@@ -1,7 +1,9 @@
 // «Nueva reserva» del personal con las mismas opciones que /reservar: tope de personas avisado antes de
-// enviar, teléfono compartido con el flujo público, nota del límite de reservas vigentes por teléfono y
-// mensaje del 409 de ese límite con voz de personal (sin las frases del flujo del cliente). Lo propio del
-// personal (origen, mesa automática y sin antelación mínima) no cambia. Se corre con:
+// enviar, teléfono compartido con el flujo público, nota del límite de reservas vigentes por teléfono,
+// mensaje del 409 de ese límite con voz de personal (sin las frases del flujo del cliente) y, ahora, la
+// misma zona preferida opcional (selector, limpieza al cambiar de franja o al llenarse, y zona visible en
+// la confirmación). Lo propio del personal (origen, mesa automática y sin antelación mínima) no cambia.
+// Se corre con:
 //   node --test src/reservas/personal/nuevaReservaPersonal.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { CODIGOS_ERROR } from '../reservasErrores.js';
 import { POLITICAS_POR_DEFECTO, validarPersonasCliente } from '../reservasFormato.js';
 import { textoAyudaPersonas } from '../reservasTextos.js';
-import { armarCuerpoCrearReserva, validarPersonasPersonal } from './reservasPersonalFormato.js';
+import { armarCuerpoCrearReserva, franjasConEstado, validarPersonasPersonal } from './reservasPersonalFormato.js';
 import {
   AYUDA_LIMITE_VIGENTES_PERSONAL,
   mensajeMaxPersonasPersonal,
@@ -21,6 +23,7 @@ import {
 const CARPETA = path.dirname(fileURLToPath(import.meta.url));
 const PANEL = fs.readFileSync(path.join(CARPETA, 'components/PanelNuevaReserva.jsx'), 'utf8');
 const PARAMETROS = fs.readFileSync(path.join(CARPETA, 'hooks/useParametrosOperativos.js'), 'utf8');
+const RESERVA_CREADA = fs.readFileSync(path.join(CARPETA, 'components/ReservaCreada.jsx'), 'utf8');
 
 // --- Tope de personas (avisado antes de enviar) ---
 
@@ -115,15 +118,24 @@ test('los textos del personal no copian las frases del flujo público del client
 
 // --- Lo propio del personal sigue igual ---
 
-test('el cuerpo del POST del personal no manda zona: el canal del personal no la usa', () => {
-  const cuerpo = armarCuerpoCrearReserva({
+test('el cuerpo del POST del personal manda la zona elegida (o null), igual que el flujo público', () => {
+  const sinZona = armarCuerpoCrearReserva({
     nombre: 'Ana', telefono: '809 555 0199', fecha: '2026-11-30',
     franjaHorariaId: 'f1', personas: 4, origen: 'Telefono',
   });
-  assert.deepEqual(Object.keys(cuerpo).sort(), ['fecha', 'franjaHorariaId', 'nombre', 'origen', 'personas', 'telefono']);
-  assert.equal('zonaId' in cuerpo, false);
-  assert.equal(cuerpo.telefono, '8095550199');
-  assert.equal(cuerpo.origen, 1);
+  assert.deepEqual(
+    Object.keys(sinZona).sort(),
+    ['fecha', 'franjaHorariaId', 'nombre', 'origen', 'personas', 'telefono', 'zonaId'],
+  );
+  assert.equal(sinZona.zonaId, null);
+  assert.equal(sinZona.telefono, '8095550199');
+  assert.equal(sinZona.origen, 1);
+
+  const conZona = armarCuerpoCrearReserva({
+    nombre: 'Ana', telefono: '809 555 0199', fecha: '2026-11-30',
+    franjaHorariaId: 'f1', personas: 4, origen: 'Telefono', zonaId: 'z-terraza',
+  });
+  assert.equal(conZona.zonaId, 'z-terraza');
 });
 
 test('el panel conserva origen, mesa automática y no añade antelación mínima ni selector de mesa', () => {
@@ -133,6 +145,50 @@ test('el panel conserva origen, mesa automática y no añade antelación mínima
   assert.match(PANEL, /TEXTO_MESA_AUTOMATICA_CREAR/);
   assert.doesNotMatch(PANEL, /mesaId|SelectorMesa/, 'apareció un selector de mesa');
   assert.doesNotMatch(PANEL, /antelacionMinima/, 'apareció la antelación mínima en el panel del personal');
-  // Y sigue sin selector de zona: el servidor rechaza ZonaId en el canal del personal (ZONA_NO_APLICA_PERSONAL).
-  assert.doesNotMatch(PANEL, /SelectorZona|zonaId/, 'apareció la zona antes de que el backend la acepte');
+});
+
+// --- Zona preferida (opcional), igual que /reservar ---
+// opcionesSelectorZona/hayEleccionDeZona/zonaSigueDisponible ya se prueban a fondo en zonasReserva.test.js
+// (aparece con 2 o más zonas con mesa libre, no con una sola, "Sin preferencia" primero, se cae si la zona
+// se llena). Aquí solo se prueba que el panel los conecta: el mismo componente, sin reimplementar la regla.
+
+test('franjasConEstado lleva las zonasDisponibles de cada franja (o [] si no se pudo confirmar)', () => {
+  const franjas = [{ id: 'f1', nombre: 'Almuerzo', horaInicio: '12:00:00', horaFin: '15:00:00', activa: true }];
+  const zonas = [{ id: 'z1', nombre: 'Terraza' }];
+
+  const conDatos = franjasConEstado(franjas, [{ id: 'f1', zonasDisponibles: zonas }]);
+  assert.deepEqual(conDatos[0].zonasDisponibles, zonas);
+
+  const sinEsaFranja = franjasConEstado(franjas, []);
+  assert.deepEqual(sinEsaFranja[0].zonasDisponibles, []);
+
+  const sinConfirmar = franjasConEstado(franjas, null);
+  assert.deepEqual(sinConfirmar[0].zonasDisponibles, []);
+});
+
+test('el panel usa el SelectorZona compartido con /reservar, solo con una franja elegida', () => {
+  assert.match(PANEL, /import SelectorZona from '\.\.\/\.\.\/components\/SelectorZona\.jsx'/);
+  assert.match(PANEL, /franjaElegida && \(\s*<SelectorZona/);
+  assert.match(PANEL, /franja=\{franjaElegida\}/);
+  assert.match(PANEL, /zonaId=\{formulario\.zonaId\}/);
+  assert.match(PANEL, /onElegir=\{\(id\) => cambiar\('zonaId', id\)\}/);
+});
+
+test('el panel limpia la zona con la misma regla del flujo público (zonaSigueDisponible) y al perder la franja', () => {
+  assert.match(PANEL, /import \{ zonaSigueDisponible \} from '\.\.\/\.\.\/zonasReserva\.js'/);
+  assert.match(PANEL, /zonaSigueDisponible\(formulario\.zonaId, elegida\)/);
+  // Al perder la franja elegida (ya no disponible) se limpian las dos, no solo la franja.
+  assert.match(PANEL, /franjaId: '', zonaId: null/);
+});
+
+test('el panel manda la zona elegida al crear y la limpia ante el 409 ZONA_SIN_MESAS, igual que /reservar', () => {
+  assert.match(PANEL, /zonaId: formulario\.zonaId,?\s*\}\);/);
+  assert.match(PANEL, /codigoDeError\(fallo\) === CODIGOS_ERROR\.ZONA_SIN_MESAS/);
+  assert.equal(CODIGOS_ERROR.ZONA_SIN_MESAS, 'ZONA_SIN_MESAS');
+});
+
+test('la confirmación muestra la zona cuando la reserva se creó en una (zonaNombre)', () => {
+  assert.match(RESERVA_CREADA, /reserva\.zonaNombre && \(/);
+  assert.match(RESERVA_CREADA, /<dt>Zona<\/dt>/);
+  assert.match(RESERVA_CREADA, /<dd>\{reserva\.zonaNombre\}<\/dd>/);
 });
