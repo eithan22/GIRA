@@ -1,10 +1,11 @@
-import { POLITICAS_POR_DEFECTO, formatearDuracionMinutos } from '../reservasFormato.js';
-import { AYUDA_TELEFONO_CODIGO_PAIS } from '../reservasTextos.js';
+import { soloDigitos, validarTelefonoCliente } from '../camposCliente.js';
+import { POLITICAS_POR_DEFECTO, formatearDuracionMinutos, validarPersonasCliente } from '../reservasFormato.js';
 import {
   MENSAJE_BUSQUEDA_INCOMPLETA,
   MENSAJE_BUSQUEDA_INVALIDA,
   MENSAJE_TELEFONO_INVALIDO,
   OPCION_SIN_MESA,
+  mensajeMaxPersonasPersonal,
   TEXTO_ORIGEN_PRESENCIAL,
   TEXTO_ORIGEN_TELEFONO,
   TEXTO_VISITA_SIN_HORA,
@@ -18,7 +19,6 @@ import {
 // argumento y valor de retorno.
 
 const ZONA_SANTO_DOMINGO = 'America/Santo_Domingo';
-const PREFIJOS_VALIDOS = ['809', '829', '849'];
 
 // Nombres EXACTOS del enum EstadoReserva del backend (ListarReservasRequestValidator
 // los acepta sin distinguir mayúsculas y rechaza números y textos con espacios).
@@ -66,25 +66,18 @@ export function esFechaIso(texto) {
   return sumarDias(texto, 0) === texto;
 }
 
-/** Deja solo los dígitos: espacios, guiones y paréntesis no viajan al servidor. */
-export function soloDigitos(texto) {
-  return String(texto ?? '').replace(/\D/g, '');
-}
+// La limpieza a dígitos vive en ../camposCliente.js (un solo lugar para las dos pantallas); se reexporta
+// porque media docena de funciones de este archivo y de los componentes del personal ya la importan de aquí.
+export { soloDigitos };
 
 /**
- * Valida un teléfono para buscar. Mismas reglas y mismos textos que el backend
- * (ListarReservasRequestValidator): 10 dígitos, prefijo 809/829/849, sin código de país.
- * Devuelve { valido, digitos, mensaje }; `mensaje` es '' cuando es válido.
+ * Valida un teléfono con la regla compartida (../camposCliente.js): 10 dígitos, prefijo 809/829/849 y el
+ * aviso propio cuando llega con el código de país. Para el campo «Código o teléfono» de la agenda, donde
+ * «vacío» no es un campo obligatorio sino otra cosa que buscar, el texto del valor vacío es el del
+ * teléfono inválido. Devuelve { valido, digitos, mensaje }; `mensaje` es '' cuando es válido.
  */
 export function validarTelefono(texto) {
-  const digitos = soloDigitos(texto);
-  if (digitos.length === 11 && digitos.startsWith('1')) {
-    return { valido: false, digitos, mensaje: AYUDA_TELEFONO_CODIGO_PAIS };
-  }
-  if (digitos.length !== 10 || !PREFIJOS_VALIDOS.includes(digitos.slice(0, 3))) {
-    return { valido: false, digitos, mensaje: MENSAJE_TELEFONO_INVALIDO };
-  }
-  return { valido: true, digitos, mensaje: '' };
+  return validarTelefonoCliente(texto, { mensajeVacio: MENSAJE_TELEFONO_INVALIDO });
 }
 
 // Solo dígitos ASCII (0-9), espacios, guiones y paréntesis, con un "+" opcional al inicio: lo que alguien teclea o
@@ -249,13 +242,34 @@ export const PERSONAS_POR_DEFECTO = '2';
 // El nombre del cliente se valida con el módulo compartido ../camposCliente.js: la misma regla y el mismo
 // mensaje que el flujo público. «Nueva reserva» lo importa de ahí, no de este archivo.
 
-/** Personas: entero de 1 en adelante. Sin tope en el cliente: el tope lo dice el servidor. */
+/**
+ * Personas: entero de 1 en adelante, sin tope. La usan la consulta de disponibilidad y el check-in, que no
+ * dependen del tamaño máximo de grupo; para el formulario de «Nueva reserva» está validarPersonasPersonal.
+ */
 export function validarPersonas(texto) {
   const limpio = String(texto ?? '').trim();
   if (!/^\d+$/.test(limpio)) return { valido: false, valor: null, mensaje: 'Escribe un número entero de personas.' };
   const valor = Number(limpio);
   if (valor < 1) return { valido: false, valor, mensaje: 'Debe haber al menos 1 persona.' };
   return { valido: true, valor, mensaje: '' };
+}
+
+/**
+ * Personas de «Nueva reserva» del personal: el mismo helper del flujo público (validarPersonasCliente) con el
+ * tope configurado (`maxPersonas` de los parámetros operativos), para avisar ANTES de enviar y no después con
+ * el 400 del servidor. El mensaje del tope es el del personal, no el del cliente (que invita a llamar al
+ * restaurante). El tope efectivo del servidor puede ser menor si ninguna mesa activa alcanza: eso solo lo
+ * sabe el servidor y su error se muestra tal cual.
+ */
+export function validarPersonasPersonal(texto, maxPersonas = POLITICAS_POR_DEFECTO.maxPersonas) {
+  const resultado = validarPersonasCliente(texto, maxPersonas);
+  if (resultado.valido) return { valido: true, valor: resultado.valor, mensaje: '' };
+  const mensajes = {
+    formato: 'Escribe un número entero de personas.',
+    minimo: 'Debe haber al menos 1 persona.',
+    maximo: mensajeMaxPersonasPersonal(maxPersonas),
+  };
+  return { valido: false, valor: resultado.valor, mensaje: mensajes[resultado.error] };
 }
 
 /**

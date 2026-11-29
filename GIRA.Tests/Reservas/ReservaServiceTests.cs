@@ -704,6 +704,20 @@ public class ReservaServiceTests
     }
 
     [Fact]
+    public async Task CrearAsync_Web_Franja_Terminada_Tambien_Falla()
+    {
+        // Franja 12:00-15:00; son las 15:30: ni el personal ni la web pueden reservar una franja que ya terminó.
+        var web = await CrearServicio(ahoraUtc: LocalRd(15, 30)).CrearAsync(Request(), default);
+        var personal = await CrearServicio(ahoraUtc: LocalRd(15, 30))
+            .CrearComoPersonalAsync(Request(), OrigenReserva.Telefono, default);
+
+        Assert.True(web.IsFailure);
+        Assert.Equal(ErrorType.Validation, web.Type);
+        Assert.True(personal.IsFailure);
+        Assert.Equal(ErrorType.Validation, personal.Type);
+    }
+
+    [Fact]
     public async Task CrearComoPersonal_Franja_Terminada_Falla_Y_Un_Minuto_Antes_De_Terminar_Pasa()
     {
         var terminada = await CrearServicio(ahoraUtc: LocalRd(15, 0))
@@ -742,6 +756,28 @@ public class ReservaServiceTests
             "Las mesas admiten como máximo 8 personas. Los grupos más grandes se atienden por teléfono, fuera del sistema.",
             nueve.Error);
         Assert.True(ocho.IsSuccess);
+    }
+
+    [Fact]
+    public async Task CrearComoPersonal_Supera_El_Maximo_Configurado_Falla_Igual_Que_La_Web()
+    {
+        // Mesa de 8, pero el tope configurado es 4: el límite que manda es el configurado, para los dos canales.
+        static ParametrosReservaFalso TopeDeCuatro() => new() { MaxPersonasPorReserva = 4 };
+
+        var personalCinco = await CrearServicio(mesas: [MesaGrande], parametros: TopeDeCuatro())
+            .CrearComoPersonalAsync(Request(personas: 5), OrigenReserva.Telefono, default);
+        var webCinco = await CrearServicio(mesas: [MesaGrande], parametros: TopeDeCuatro())
+            .CrearAsync(Request(personas: 5), default);
+        var personalCuatro = await CrearServicio(mesas: [MesaGrande], parametros: TopeDeCuatro())
+            .CrearComoPersonalAsync(Request(personas: 4), OrigenReserva.Telefono, default);
+
+        Assert.True(personalCinco.IsFailure);
+        Assert.Equal(ErrorType.Validation, personalCinco.Type);
+        Assert.Equal(CodigosErrorReservas.ContactarRestaurante, personalCinco.Codigo);
+        Assert.Contains("4 personas", personalCinco.Error);
+        Assert.True(webCinco.IsFailure);
+        Assert.Equal(CodigosErrorReservas.ContactarRestaurante, webCinco.Codigo);
+        Assert.True(personalCuatro.IsSuccess);
     }
 
     [Fact]

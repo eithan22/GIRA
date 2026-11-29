@@ -102,9 +102,9 @@ public class ReservaService : IReservaService
     }
 
     // Lógica compartida por CrearAsync (invitado, Origen = Web) y CrearComoPersonalAsync
-    // (personal, Origen = Telefono/Presencial): misma asignación de mesa para ambos caminos; cambia el
-    // Origen que queda en la reserva, la regla de horario (antelación mínima para el cliente, franja no
-    // terminada para el personal, GI-403) y la voz de los mensajes.
+    // (personal, Origen = Telefono/Presencial): misma asignación de mesa para ambos caminos, incluida la zona
+    // preferida opcional; cambia el Origen que queda en la reserva, la regla de horario (antelación mínima para
+    // el cliente, franja no terminada para el personal, GI-403) y la voz de los mensajes.
     private async Task<OperationResult<ReservaCreadaDto>> CrearInternoAsync(
         CrearReservaRequest request, OrigenReserva origen, AudienciaReserva audiencia, CancellationToken cancellationToken)
     {
@@ -112,14 +112,6 @@ public class ReservaService : IReservaService
         if (!validacion.IsValid)
         {
             return OperationResult.Failure<ReservaCreadaDto>(ErrorType.Validation, validacion.ToString());
-        }
-
-        // C3: el canal del personal no usa zona (la mesa se asigna a mano); antes se ignoraba en silencio
-        // un ZonaId que llegara de ese canal, ahora se rechaza para no sugerir una preferencia que nunca se aplicó.
-        if (audiencia == AudienciaReserva.Personal && request.ZonaId is not null)
-        {
-            return OperationResult.Failure<ReservaCreadaDto>(
-                ErrorType.Validation, MensajesReservas.ZonaNoAplicaPersonal, CodigosErrorReservas.ZonaNoAplicaPersonal);
         }
 
         var telefono = TelefonoRd.Normalizar(request.Telefono);
@@ -130,7 +122,7 @@ public class ReservaService : IReservaService
         var asignacion = await ValidarYAsignarMesaAsync(
             request.Fecha, request.FranjaHorariaId, request.Personas,
             mesaPreferidaId: null, preferidaObligatoria: false, excluirReservaId: null,
-            validarHorario: true, audiencia == AudienciaReserva.Cliente ? request.ZonaId : null, audiencia, cancellationToken);
+            validarHorario: true, request.ZonaId, audiencia, cancellationToken);
         if (!asignacion.IsSuccess)
         {
             return OperationResult.Failure<ReservaCreadaDto>(asignacion.Type!.Value, asignacion.Error!, asignacion.Codigo);
@@ -440,7 +432,7 @@ public class ReservaService : IReservaService
             }
         }
 
-        // Zona preferida (GI-4xx, solo canal web): se valida que exista y esté activa, igual que la franja.
+        // Zona preferida (GI-4xx, canal web y canal del personal): se valida que exista y esté activa, igual que la franja.
         // Null = "sin preferencia", el comportamiento de siempre.
         Zona? zonaPreferida = null;
         if (zonaId is { } zId)
@@ -519,7 +511,7 @@ public class ReservaService : IReservaService
 
         if (mesaElegida is null && zonaPreferida is not null)
         {
-            // Nunca se cae en silencio a otra zona: el cliente decide.
+            // Nunca se cae en silencio a otra zona: decide quien reserva (el cliente o el personal).
             return OperationResult.Failure<AsignacionMesa>(
                 ErrorType.Conflict, MensajesReservas.ZonaSinMesas(zonaPreferida.Nombre), CodigosErrorReservas.ZonaSinMesas);
         }

@@ -43,8 +43,9 @@ export const ESTADOS_RESERVA_PERSONAL = {
 
 // --- Agenda (Lote 2, GI-394) ---
 
-// Mismo texto que ListarReservasRequestValidator.cs: el cliente nunca dice algo distinto al servidor.
-export const MENSAJE_TELEFONO_INVALIDO = 'El teléfono debe tener 10 dígitos y empezar con 809, 829 o 849.';
+// El mensaje de teléfono inválido se define una sola vez, en reservasTextos.js (mismo texto que el backend):
+// lo comparten el flujo público, «Nueva reserva» y la búsqueda de la agenda.
+export { MENSAJE_TELEFONO_INVALIDO } from '../reservasTextos.js';
 
 export const TEXTO_BUSQUEDA_TODAS_LAS_FECHAS = 'La búsqueda por teléfono muestra todas las fechas.';
 export const TEXTO_SIN_RESULTADOS_TELEFONO = 'No encontramos reservas para ese teléfono.';
@@ -141,6 +142,30 @@ export const mensajeFechaFueraDeRango = (dias) => `Elige una fecha desde hoy has
 export const MENSAJE_FRANJA_OBLIGATORIA = 'Elige una franja con disponibilidad.';
 
 export const TEXTO_MESA_AUTOMATICA_CREAR = 'La mesa se asigna automáticamente: la de menor capacidad que alcance.';
+
+/**
+ * Tope de personas en «Nueva reserva», con voz de personal: dice el valor configurado (el efectivo puede ser
+ * menor si ninguna mesa activa alcanza, y eso lo decide el servidor) y qué hacer con un grupo más grande, con
+ * la misma salida que da el servidor al personal. Nunca invita a «llamar al restaurante» como al cliente.
+ */
+export const mensajeMaxPersonasPersonal = (maxPersonas) =>
+  `El máximo configurado es de ${textoPersonas(maxPersonas)} por reserva. `
+  + 'Los grupos más grandes se atienden por teléfono, fuera del sistema.';
+
+/**
+ * Nota informativa del límite de reservas vigentes por teléfono (parámetro configurado). Es un dato, no un
+ * error: se muestra siempre, antes de enviar.
+ */
+export const notaLimiteVigentesPersonal = (maximo) =>
+  `Hasta ${maximo === 1 ? '1 reserva vigente' : `${maximo} reservas vigentes`} por teléfono.`;
+
+/**
+ * Qué hacer cuando el servidor rechaza la reserva por ese límite (409 con código LIMITE_VIGENTES). Acompaña
+ * al mensaje del servidor, que no se reescribe. Texto propio del personal: quien registra la reserva SÍ
+ * puede ver y cancelar esas reservas desde la agenda.
+ */
+export const AYUDA_LIMITE_VIGENTES_PERSONAL =
+  'Busca ese teléfono en la agenda para ver sus reservas vigentes y cancelar una si corresponde.';
 export const TEXTO_CREAR_RESERVA = 'Crear reserva';
 export const TEXTO_CREANDO = 'Creando…';
 export const TEXTO_CANCELAR_FORMULARIO = 'Cancelar';

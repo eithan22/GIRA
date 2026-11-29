@@ -109,5 +109,6 @@ franja igual que la ventana de check-in y la tolerancia de no-show. Detalle comp
 - **`puedeModificar` / `puedeCancelar`.** El detalle de una reserva para el personal indica si todavía se puede
   modificar o cancelar (Confirmada y franja sin empezar, con el reloj del servidor); la agenda deshabilita esos
   botones cuando el backend responde `false`, en vez de mostrarlos activos y fallar solo al enviarlos.
-- **`zonaId` por el canal del personal.** El canal del personal (`Telefono`/`Presencial`) ya no ignora `zonaId` en
-  silencio: lo rechaza con 400 y el código `ZONA_NO_APLICA_PERSONAL`, porque ese canal asigna la mesa a mano.
+- **`zonaId` por el canal del personal.** El canal del personal (`Telefono`/`Presencial`) acepta `zonaId` igual que
+  el canal web: con zona, la mesa se busca solo entre las de esa zona y, si no queda ninguna libre, la respuesta es
+  409 con el código `ZONA_SIN_MESAS`; sin zona, se mantiene la asignación automática de siempre.

@@ -145,8 +145,7 @@ hacer. Un error sin código asignado sigue funcionando igual que antes (el front
 | `CAMBIO_CONCURRENTE` | Otra solicitud modificó la misma reserva antes de que esta terminara de procesarse (check-in, modificar, cancelar, completar, marcar no asistida). | 409 |
 | `CONTACTAR_RESTAURANTE` | El grupo supera el tamaño máximo configurado (al consultar disponibilidad o al crear): el canal web no resuelve este caso. | 400 |
 | `RESERVA_NO_CANCELABLE` | La reserva ya no está Confirmada (Cancelada, NoAsistio, EnCurso o Completada): no se puede cancelar por código. | 409 |
-| `ZONA_SIN_MESAS` | La zona elegida (solo canal web) ya no tiene mesas disponibles en esa franja, al crear. | 409 |
-| `ZONA_NO_APLICA_PERSONAL` | El canal del personal (`Telefono`/`Presencial`) envió `zonaId`, al crear: ese canal no usa zona, la mesa se asigna a mano. | 400 |
+| `ZONA_SIN_MESAS` | La zona elegida (canal web o canal del personal) ya no tiene mesas disponibles en esa franja, al crear. | 409 |
 | `LIMITE_IP_DIARIO` *(reservado, no implementado)* | Esa IP alcanzó el máximo de reservas web del día de negocio actual. | 409 |
 | `TELEFONO_BLOQUEADO_NOSHOW` *(reservado, no implementado)* | Ese teléfono tiene inasistencias recientes y el canal web no lo acepta. | 409 |
 
@@ -161,15 +160,14 @@ En `/reservar` el cliente puede elegir **una zona** (por ejemplo Salón o Terraz
 - **Cuándo aparece el selector.** Después de elegir la franja, y solo si **2 o más zonas tienen una mesa libre de
   capacidad suficiente en esa franja**. Con una sola zona con lugar (o una sola zona activa) no se pregunta nada y la
   mesa se asigna como siempre. Las zonas llenas **no se ofrecen** (se ocultan, no se deshabilitan). La lista sale de
-  `zonasDisponibles` en cada franja de `GET /api/reservas/disponibilidad`; la disponibilidad del personal no la lleva.
+  `zonasDisponibles` en cada franja de `GET /api/reservas/disponibilidad`, y la disponibilidad del personal
+  (`GET /api/reservas/disponibilidad-personal`) la devuelve con el mismo contenido y orden.
 - **Cómo se asigna.** Con zona elegida, la mesa se busca solo entre las mesas de esa zona (capacidad suficiente, la de
   menor capacidad primero, sin reservas ni visitas en esa fecha y franja). Sin zona, el comportamiento es el de siempre
-  (menor capacidad de todo el salón). `POST /api/reservas` acepta `zonaId` opcional (solo canal web); una zona
-  inexistente o inactiva se rechaza con 400. **El canal del personal (`Telefono`/`Presencial`) rechaza `zonaId` con 400
-  y el código `ZONA_NO_APLICA_PERSONAL`** («El canal del personal no usa zona; la mesa la asigna el sistema.»): ese
-  canal usa la asignación automática de siempre (sin zona) — el personal solo cambia la mesa después, al modificar la
-  reserva —, así que una zona no tendría efecto y antes se ignoraba en silencio. La UI del personal nunca envía
-  `zonaId`, así que esto no cambia nada visible ahí.
+  (menor capacidad de todo el salón). `POST /api/reservas` acepta `zonaId` opcional; una zona inexistente o inactiva
+  se rechaza con 400. **El canal del personal (`Telefono`/`Presencial`) usa la misma regla que el web**: con `zonaId`
+  la mesa sale de esa zona y, si no queda ninguna libre, la respuesta es 409 con `ZONA_SIN_MESAS`; sin `zonaId` se
+  conserva la asignación automática de siempre.
 - **Zona llena al confirmar.** Si la zona elegida se llenó mientras el cliente completaba sus datos, la respuesta es
   409 con código `ZONA_SIN_MESAS` («La zona X ya no tiene mesas disponibles en esa franja. Elige otra zona o "sin
   preferencia".»). Nunca se asigna en silencio una mesa de otra zona. El frontend decide por el código: vuelve al

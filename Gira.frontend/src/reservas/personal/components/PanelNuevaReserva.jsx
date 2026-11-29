@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Aviso from '../../components/Aviso.jsx';
-import { MAXIMO_NOMBRE_CLIENTE, limpiarNombreCliente, validarNombreCliente } from '../../camposCliente.js';
+import {
+  MAXIMO_DIGITOS_TELEFONO,
+  MAXIMO_NOMBRE_CLIENTE,
+  limpiarNombreCliente,
+  limpiarTelefonoCliente,
+  validarNombreCliente,
+  validarTelefonoCliente,
+} from '../../camposCliente.js';
+import { AYUDA_TELEFONO_FORMATO, textoAyudaPersonas } from '../../reservasTextos.js';
+import { codigoDeError, CODIGOS_ERROR } from '../../reservasErrores.js';
 import { useAhora } from '../hooks/useAhora.js';
 import { useDisponibilidadCrear } from '../hooks/useDisponibilidadCrear.js';
 import { useParametrosOperativos } from '../hooks/useParametrosOperativos.js';
@@ -8,21 +17,21 @@ import {
   PERSONAS_POR_DEFECTO,
   esBorradorCrear,
   fechaEnRango,
-  formatearTelefono,
   franjasConEstado,
   hoyEnSantoDomingo,
   rangoFechasReserva,
   soloDigitos,
   sumarDias,
-  validarPersonas,
-  validarTelefono,
+  validarPersonasPersonal,
 } from '../reservasPersonalFormato.js';
 import { mensajeDeError, reservasPersonalService } from '../reservasPersonalService.js';
 import {
+  AYUDA_LIMITE_VIGENTES_PERSONAL,
   AYUDA_ORIGEN_PRESENCIAL,
   AYUDA_ORIGEN_TELEFONO,
   AVISO_NOMBRE_SE_ACTUALIZA,
   mensajeFechaFueraDeRango,
+  notaLimiteVigentesPersonal,
   MENSAJE_FRANJA_OBLIGATORIA,
   MENSAJE_ORIGEN_OBLIGATORIO,
   TEXTO_CANCELAR_FORMULARIO,
@@ -50,6 +59,10 @@ function formularioInicial(hoy, origen = '') {
  * memoria: el teléfono nunca va a la URL, al storage ni a la consola, y solo sale en el cuerpo del
  * POST. La mesa no se elige (la asigna el servidor). Un solo botón envía; `envioEnCursoRef` y el
  * botón deshabilitado evitan el doble envío. Cerrar con borrador pide confirmación.
+ * Nombre y teléfono usan el módulo compartido con el flujo público (../../camposCliente.js): la misma
+ * limpieza, el mismo texto de ayuda y los mismos mensajes. El tope de personas y el límite de reservas
+ * vigentes por teléfono salen de los parámetros configurados y se avisan antes de enviar; el servidor
+ * sigue decidiendo, y su 409 por el límite se muestra tal cual con la indicación de buscar en la agenda.
  */
 export default function PanelNuevaReserva({
   franjas, franjasFallaron, origenRef, fallbackFocoRef, onCerrar, onCreada, onVerEnAgenda,
@@ -60,7 +73,9 @@ export default function PanelNuevaReserva({
   const [formulario, setFormulario] = useState(() => formularioInicial(hoy));
   const [cliente, setCliente] = useState(null);
   const [intentado, setIntentado] = useState(false);
-  const [aviso, setAviso] = useState('');
+  // { mensaje, limiteVigentes }: el mensaje del servidor tal cual y, si el 409 es por el límite de reservas
+  // vigentes del teléfono, la indicación de buscarlo en la agenda.
+  const [aviso, setAviso] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [creada, setCreada] = useState(null); // { reserva, origen }
   const [mesa, setMesa] = useState({ estado: 'cargando', datos: null });
@@ -82,7 +97,8 @@ export default function PanelNuevaReserva({
 
   const disponibilidad = useDisponibilidadCrear({ fecha: formulario.fecha, personas: formulario.personas, hoy });
   const franjasEstado = franjasConEstado(franjas, disponibilidad.disponibles);
-  const { antelacionMaximaDias } = useParametrosOperativos();
+  // Mismos parámetros configurados que usa el flujo público, por el endpoint del personal.
+  const { antelacionMaximaDias, maxPersonas, maxReservasVigentesPorTelefono } = useParametrosOperativos();
   const { min, max } = rangoFechasReserva(hoy, antelacionMaximaDias);
 
   // Si la franja elegida deja de tener disponibilidad al cambiar fecha o personas, se desmarca.
@@ -97,8 +113,8 @@ export default function PanelNuevaReserva({
   }
 
   const validacionNombre = validarNombreCliente(formulario.nombre);
-  const validacionTelefono = validarTelefono(formulario.telefono);
-  const validacionPersonas = validarPersonas(formulario.personas);
+  const validacionTelefono = validarTelefonoCliente(formulario.telefono);
+  const validacionPersonas = validarPersonasPersonal(formulario.personas, maxPersonas);
   const fechaValida = fechaEnRango(formulario.fecha, hoy, antelacionMaximaDias);
   const franjaValida = formulario.franjaId !== '';
 
@@ -119,7 +135,11 @@ export default function PanelNuevaReserva({
 
   function usarCliente(elegido) {
     setCliente(elegido);
-    setFormulario((actual) => ({ ...actual, nombre: elegido.nombre, telefono: formatearTelefono(elegido.telefono) }));
+    // El campo guarda solo dígitos (misma limpieza que el flujo público), así que el teléfono del cliente
+    // entra sin formato; `formatearTelefono` se sigue usando para MOSTRARLO en la lista del buscador.
+    setFormulario((actual) => ({
+      ...actual, nombre: elegido.nombre, telefono: limpiarTelefonoCliente(elegido.telefono),
+    }));
     nombreRef.current?.focus();
   }
 
@@ -149,7 +169,7 @@ export default function PanelNuevaReserva({
     evento.preventDefault();
     if (envioEnCursoRef.current) return;
     setIntentado(true);
-    setAviso('');
+    setAviso(null);
     if (enfocarPrimerInvalido()) return;
 
     envioEnCursoRef.current = true;
@@ -168,7 +188,12 @@ export default function PanelNuevaReserva({
       onCreada();
       cargarMesa(reserva, formulario.franjaId);
     } catch (fallo) {
-      setAviso(mensajeDeError(fallo));
+      // Se decide por el código estable, no por el texto: con un máximo de 1 o 3 el mensaje del servidor no
+      // dice lo mismo. El mensaje del servidor se muestra tal cual y solo se le suma qué hacer desde la agenda.
+      setAviso({
+        mensaje: mensajeDeError(fallo),
+        limiteVigentes: codigoDeError(fallo) === CODIGOS_ERROR.LIMITE_VIGENTES,
+      });
     } finally {
       envioEnCursoRef.current = false;
       setEnviando(false);
@@ -179,7 +204,7 @@ export default function PanelNuevaReserva({
     setCreada(null);
     setCliente(null);
     setIntentado(false);
-    setAviso('');
+    setAviso(null);
     setFormulario(formularioInicial(hoy, formulario.origen));
   }
 
@@ -275,13 +300,18 @@ export default function PanelNuevaReserva({
               inputMode="tel"
               autoComplete="off"
               className="reservas-input"
-              placeholder="809 555 0199"
-              maxLength={20}
+              placeholder="8095550199"
+              maxLength={MAXIMO_DIGITOS_TELEFONO}
               value={formulario.telefono}
-              onChange={(evento) => cambiar('telefono', evento.target.value)}
+              onChange={(evento) => cambiar('telefono', limpiarTelefonoCliente(evento.target.value))}
               aria-invalid={mostrar('telefono') ? 'true' : undefined}
-              aria-describedby={mostrar('telefono') ? 'nueva-telefono-error' : undefined}
+              aria-describedby={mostrar('telefono')
+                ? 'nueva-telefono-ayuda nueva-telefono-error'
+                : 'nueva-telefono-ayuda'}
             />
+            <span id="nueva-telefono-ayuda" className="reservas-campo-ayuda">
+              {AYUDA_TELEFONO_FORMATO} {notaLimiteVigentesPersonal(maxReservasVigentesPorTelefono)}
+            </span>
             {mostrar('telefono') && (
               <span id="nueva-telefono-error" className="reservas-campo-ayuda reservas-campo-ayuda--error" role="alert">{errores.telefono}</span>
             )}
@@ -331,14 +361,18 @@ export default function PanelNuevaReserva({
                 type="number"
                 inputMode="numeric"
                 min={1}
+                max={maxPersonas}
                 step={1}
                 autoComplete="off"
                 className="reservas-input"
                 value={formulario.personas}
                 onChange={(evento) => cambiar('personas', evento.target.value)}
                 aria-invalid={mostrar('personas') ? 'true' : undefined}
-                aria-describedby={mostrar('personas') ? 'nueva-personas-error' : undefined}
+                aria-describedby={mostrar('personas')
+                  ? 'nueva-personas-ayuda nueva-personas-error'
+                  : 'nueva-personas-ayuda'}
               />
+              <span id="nueva-personas-ayuda" className="reservas-campo-ayuda">{textoAyudaPersonas({ maxPersonas })}</span>
               {mostrar('personas') && (
                 <span id="nueva-personas-error" className="reservas-campo-ayuda reservas-campo-ayuda--error" role="alert">{errores.personas}</span>
               )}
@@ -361,7 +395,11 @@ export default function PanelNuevaReserva({
 
           <p className="reservas-personal-confirmacion-texto">{TEXTO_MESA_AUTOMATICA_CREAR}</p>
 
-          {aviso && <Aviso tipo="error">{aviso}</Aviso>}
+          {aviso && (
+            <Aviso tipo="error">
+              {aviso.mensaje}{aviso.limiteVigentes ? ` ${AYUDA_LIMITE_VIGENTES_PERSONAL}` : ''}
+            </Aviso>
+          )}
 
           <div className="reservas-personal-confirmacion-botones">
             <button

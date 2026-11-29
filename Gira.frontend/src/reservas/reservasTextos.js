@@ -85,9 +85,10 @@ export const TEXTO_RESERVA_CANCELADA =
 
 // --- Ayuda de campos ---
 
-// Paso 2 (Tus datos): formato completo, como en Paso2.dc.html.
+// Paso 2 (Tus datos) y el teléfono de «Nueva reserva» del personal: el mismo texto en las dos pantallas,
+// porque el campo se comporta igual en las dos (camposCliente.js).
 export const AYUDA_TELEFONO_FORMATO =
-  '10 dígitos que empiecen con 809, 829 o 849. Sin +1. Puedes escribirlo con espacios o guiones.';
+  'Escribe los 10 dígitos, sin +1. Debe empezar con 809, 829 o 849.';
 
 // Mi reserva (Buscar): versión corta, como en Consulta.dc.html.
 export const AYUDA_TELEFONO_CORTA = 'Puedes escribirlo con guiones o espacios.';
@@ -112,6 +113,10 @@ export const MENSAJE_NOMBRE_OBLIGATORIO = 'El nombre es obligatorio.';
 // comparten el flujo público y el panel del personal); se deja fijo en el texto, no interpolado.
 export const MENSAJE_NOMBRE_MUY_LARGO = 'El nombre no puede superar 60 caracteres.';
 export const MENSAJE_TELEFONO_OBLIGATORIO = 'El teléfono es obligatorio.';
+// Mismo texto que TelefonoRd.cs y ListarReservasRequestValidator.cs en el backend. Es el único mensaje de
+// teléfono inválido del módulo: lo usan el flujo público, «Nueva reserva» del personal y la búsqueda de la
+// agenda (que lo reexporta desde reservasPersonalTextos.js).
+export const MENSAJE_TELEFONO_INVALIDO = 'El teléfono debe tener 10 dígitos y empezar con 809, 829 o 849.';
 
 // --- Diálogo de cancelar (Mi reserva · Detalle) ---
 

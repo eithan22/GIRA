@@ -12,8 +12,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace GIRA.Tests.Reservas;
 
 /// <summary>
-/// Zona opcional en la reserva web (GI-4xx): disponibilidad por zona, asignación limitada a la zona elegida,
-/// ZONA_SIN_MESAS sin caer en silencio a otra zona, y el canal del personal que la ignora. Repositorios falsos.
+/// Zona opcional en la reserva (GI-4xx): disponibilidad por zona, asignación limitada a la zona elegida y
+/// ZONA_SIN_MESAS sin caer en silencio a otra zona, con la misma regla en el canal web y en el canal del
+/// personal (que también recibe <c>zonasDisponibles</c> en su disponibilidad). Repositorios falsos.
 /// </summary>
 public class ZonaOpcionalServicioTests
 {
@@ -86,6 +87,9 @@ public class ZonaOpcionalServicioTests
 
     private static CrearReservaRequest Web(Guid? zonaId, int personas = 2) =>
         new("Ana Pérez", "8095551234", Fecha, Almuerzo.Id, personas, ZonaId: zonaId);
+
+    // El canal del personal manda el mismo cuerpo; el Origen va por parámetro en CrearComoPersonalAsync.
+    private static CrearReservaRequest Personal(Guid? zonaId, int personas = 2) => Web(zonaId, personas);
 
     // --- Disponibilidad por zona ---
 
@@ -223,21 +227,49 @@ public class ZonaOpcionalServicioTests
         Assert.Equal(CodigosErrorReservas.ZonaSinMesas, resultado.Codigo);
     }
 
-    // --- Canal del personal (C3: ya no se ignora en silencio, se rechaza con 400) ---
+    // --- Canal del personal: misma regla de zona que el canal web ---
+
+    [Theory]
+    [InlineData(OrigenReserva.Telefono)]
+    [InlineData(OrigenReserva.Presencial)]
+    public async Task CrearComoPersonal_ConZona_AsignaUnaMesaDeEsaZonaAunqueOtraSeaMasChica(OrigenReserva origen)
+    {
+        // La mesa más chica (2) está en Salón; se pide Terraza: debe ir a la de Terraza (4), igual que en la web.
+        var servicio = CrearReservas([MesaEn(Salon, 1, capacidad: 2), MesaEn(Terraza, 2, capacidad: 4)], zonas: [Salon, Terraza]);
+
+        var resultado = await servicio.CrearComoPersonalAsync(Personal(Terraza.Id), origen, default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Equal("Terraza", resultado.Value!.ZonaNombre);
+    }
 
     [Fact]
-    public async Task CrearComoPersonal_ConZonaId_EsRechazadaCon400YElCodigoEstable()
+    public async Task CrearComoPersonal_ZonaLlena_Devuelve409ZonaSinMesasYNoCaeEnOtraZona()
     {
-        var servicio = CrearReservas([MesaEn(Salon, 1)], zonas: [Salon]);
-        var request = new CrearReservaRequest(
-            "Ana Pérez", "8095551234", Fecha, Almuerzo.Id, 2, ZonaId: Guid.NewGuid());
+        var mesaSalon = MesaEn(Salon, 1);
+        var mesaTerraza = MesaEn(Terraza, 2);
+        var reservaRepo = new ReservaRepositoryFake { VigentesPorFecha = [ReservaEn(mesaSalon)] };
+        var servicio = CrearReservas([mesaSalon, mesaTerraza], reservaRepo, zonas: [Salon, Terraza]);
 
-        var resultado = await servicio.CrearComoPersonalAsync(request, OrigenReserva.Telefono, default);
+        var resultado = await servicio.CrearComoPersonalAsync(Personal(Salon.Id), OrigenReserva.Telefono, default);
 
         Assert.True(resultado.IsFailure);
-        Assert.Equal(ErrorType.Validation, resultado.Type);
-        Assert.Equal(CodigosErrorReservas.ZonaNoAplicaPersonal, resultado.Codigo);
-        Assert.Equal("El canal del personal no usa zona; la mesa la asigna el sistema.", resultado.Error);
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Equal(CodigosErrorReservas.ZonaSinMesas, resultado.Codigo);
+        Assert.Equal("La zona Salón ya no tiene mesas disponibles en esa franja. Elige otra zona o \"sin preferencia\".", resultado.Error);
+        Assert.Empty(reservaRepo.Agregadas); // Terraza estaba libre y NO se usó en silencio.
+    }
+
+    [Fact]
+    public async Task CrearComoPersonal_ZonaInactivaOInexistente_EsRechazada()
+    {
+        var servicio = CrearReservas([MesaEn(Salon, 1)], zonas: [Salon, Cerrada]);
+
+        var inactiva = await servicio.CrearComoPersonalAsync(Personal(Cerrada.Id), OrigenReserva.Telefono, default);
+        var inexistente = await servicio.CrearComoPersonalAsync(Personal(Guid.NewGuid()), OrigenReserva.Telefono, default);
+
+        Assert.Equal(ErrorType.Validation, inactiva.Type);
+        Assert.Equal(ErrorType.Validation, inexistente.Type);
     }
 
     [Fact]
@@ -249,6 +281,37 @@ public class ZonaOpcionalServicioTests
         var resultado = await servicio.CrearComoPersonalAsync(request, OrigenReserva.Telefono, default);
 
         Assert.True(resultado.IsSuccess);
+    }
+
+    // --- Disponibilidad del personal: mismo contrato que la pública ---
+
+    [Fact]
+    public async Task Disponibilidad_Personal_DevuelveLasMismasZonasQueLaDelCliente()
+    {
+        var mesaSalon = MesaEn(Salon, 1);
+        var servicio = CrearDisponibilidad([mesaSalon, MesaEn(Terraza, 2)]);
+        var request = new ConsultarDisponibilidadRequest(Fecha, 2);
+
+        var cliente = await servicio.ConsultarAsync(request, default);
+        var personal = await servicio.ConsultarAsync(request, default, AudienciaReserva.Personal);
+
+        var zonasCliente = Assert.Single(cliente.Value!).ZonasDisponibles;
+        var zonasPersonal = Assert.Single(personal.Value!).ZonasDisponibles;
+        Assert.Equal(["Salón", "Terraza"], zonasPersonal.Select(z => z.Nombre));
+        Assert.Equal(zonasCliente.Select(z => (z.Id, z.Nombre)), zonasPersonal.Select(z => (z.Id, z.Nombre)));
+    }
+
+    [Fact]
+    public async Task Disponibilidad_Personal_LaZonaOcupadaNoApareceEnSuFranja()
+    {
+        var mesaSalon = MesaEn(Salon, 1);
+        var servicio = CrearDisponibilidad([mesaSalon, MesaEn(Terraza, 2)], reservas: [ReservaEn(mesaSalon)]);
+
+        var personal = await servicio.ConsultarAsync(
+            new ConsultarDisponibilidadRequest(Fecha, 2), default, AudienciaReserva.Personal);
+
+        var zonas = Assert.Single(personal.Value!).ZonasDisponibles;
+        Assert.Equal([Terraza.Id], zonas.Select(z => z.Id));
     }
 
     [Fact]
