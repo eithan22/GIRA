@@ -44,8 +44,15 @@ public class ZonaRepository : IZonaRepository
         }
 
         var total = await consulta.CountAsync(cancellationToken);
-        var items = await consulta
-            .OrderBy(z => z.Nombre).ThenBy(z => z.Id)
+
+        // Sin filtro, las activas van primero (el Gerente trabaja con esas). Con filtro todas comparten el
+        // mismo valor de Activa, así que ordenar por él no aporta nada. El Id desempata para que el orden sea
+        // estable entre páginas: sin él, dos zonas con el mismo nombre podrían repetirse o saltarse al paginar.
+        var ordenada = activa.HasValue
+            ? consulta.OrderBy(z => z.Nombre).ThenBy(z => z.Id)
+            : consulta.OrderByDescending(z => z.Activa).ThenBy(z => z.Nombre).ThenBy(z => z.Id);
+
+        var items = await ordenada
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

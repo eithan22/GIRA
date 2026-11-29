@@ -14,7 +14,7 @@ import {
   ETIQUETA_NUMERO_MESA,
   ETIQUETA_ZONA,
   TEXTO_ZONAS_NO_CARGARON,
-  TEXTO_ZONA_ACTUAL,
+  etiquetaZonaMesa,
 } from '../reservasPersonalTextos.js';
 import PanelFormularioSalon from './PanelFormularioSalon.jsx';
 
@@ -22,7 +22,9 @@ import PanelFormularioSalon from './PanelFormularioSalon.jsx';
  * Crear o editar una mesa (POST /api/mesas, PUT /api/mesas/{id}). Valida en el cliente solo lo que el
  * backend: número entero ≥ 1, capacidad de 1 a 50 y zona obligatoria. Número repetido (único global),
  * zona inactiva y reducir la capacidad con reservas futuras: 409 del servidor, mostrado tal cual.
- * La zona se elige entre las activas y, al editar, la actual aunque esté inactiva.
+ * La zona solo se puede elegir entre las activas: las inactivas aparecen al final de la lista, con
+ * «(inactiva)» en el texto y deshabilitadas. Al editar una mesa cuya zona ya está inactiva, esa zona sigue
+ * siendo la opción seleccionada («(inactiva, actual)»): el valor guardado no se pierde ni se fuerza a cambiar.
  */
 export default function PanelMesa({ item, zonas, origenRef, fallbackFocoRef, onCerrar, onGuardada }) {
   const inicial = {
@@ -143,9 +145,11 @@ export default function PanelMesa({ item, zonas, origenRef, fallbackFocoRef, onC
           aria-describedby="mesa-zona-ayuda"
         >
           <option value="">Elige una zona</option>
+          {/* Las zonas inactivas van al final y deshabilitadas (el navegador las atenúa) con «(inactiva)» en el
+              texto; la zona actual de la mesa que se edita sigue en la lista para no perder el valor guardado. */}
           {opcionesZona.map((zona) => (
-            <option key={zona.id} value={zona.id}>
-              {zona.actual && !zona.activa ? `${zona.nombre} (inactiva, ${TEXTO_ZONA_ACTUAL})` : zona.nombre}
+            <option key={zona.id} value={zona.id} disabled={zona.deshabilitada}>
+              {etiquetaZonaMesa(zona)}
             </option>
           ))}
         </select>

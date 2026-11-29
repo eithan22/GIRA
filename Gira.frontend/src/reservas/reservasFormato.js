@@ -217,6 +217,21 @@ export function diaCerradoEnFranjas(franjas) {
   return franjas.length > 0 && franjas.every((f) => f.disponible === false && f.motivoNoDisponible === MOTIVO_RESTAURANTE_CERRADO);
 }
 
+/**
+ * Qué se muestra en el paso 1 debajo de «Elige tu franja», en orden de prioridad: 'cargando', 'error',
+ * 'diaCerrado' (SOLO el aviso de día cerrado: ni la grilla de franjas marcadas «No disponible» ni ningún
+ * otro aviso, que sería repetir lo mismo), 'sinResultados' (la fecha no trajo franjas) o 'franjas'.
+ * Los controles de fecha y de número de personas no dependen de esto: siempre se ven y funcionan.
+ */
+export function vistaFranjasPaso1({ cargando, hayError, franjas }) {
+  if (cargando) return 'cargando';
+  if (hayError) return 'error';
+  const lista = franjas ?? [];
+  if (diaCerradoEnFranjas(lista)) return 'diaCerrado';
+  if (lista.length === 0) return 'sinResultados';
+  return 'franjas';
+}
+
 /** La franja elegida sigue siendo válida en la lista nueva: existe y se puede elegir. */
 export function franjaSigueDisponible(franja, lista) {
   return Boolean(franja) && lista.some((f) => f.id === franja.id && estadoFranjaCliente(f).seleccionable);

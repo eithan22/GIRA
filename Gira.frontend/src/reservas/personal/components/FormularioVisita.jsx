@@ -6,7 +6,6 @@ import { useAhora } from '../hooks/useAhora.js';
 import { useRestauranteAbierto } from '../hooks/useRestauranteAbierto.js';
 import { useMesasLibres } from '../hooks/useMesasLibres.js';
 import {
-  estadoFranjasVisita,
   franjaDefectoVisita,
   franjasParaVisita,
   inicioPrimeraFranja,
@@ -15,6 +14,7 @@ import {
   textoSinMesasVisita,
   textoUltimaFranja,
   validarPersonasVisita,
+  vistaFormularioVisita,
 } from '../reservasPersonalFormato.js';
 import { mensajeDeError, reservasPersonalService } from '../reservasPersonalService.js';
 import {
@@ -158,12 +158,32 @@ export default function FormularioVisita({
     setFase('editar');
   }
 
-  const estadoFranjas = estadoFranjasVisita(franjasEstado, franjasVisita.length);
+  const vista = vistaFormularioVisita({
+    franjasEstado,
+    cantidadFranjas: franjasVisita.length,
+    restauranteCerrado,
+    hayFranjaVigente: Boolean(defecto),
+  });
+
+  // Restaurante cerrado: SOLO el aviso (antes se mostraba el aviso y debajo el formulario completo, que no
+  // se podía enviar), más «Cerrar» si quien monta el formulario ofrece cerrarlo.
+  const panelCerrado = (
+    <div className="reservas-personal-bloque">
+      {avisoCerrado}
+      {onCerrar && (
+        <button
+          type="button"
+          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+          onClick={onCerrar}
+        >Cerrar</button>
+      )}
+    </div>
+  );
 
   // Cargando o con error: el mismo bloque para las dos, así la región en vivo no se desmonta al pasar de una a otra
   // (los lectores de pantalla anuncian el cambio de texto) y el foco no se mueve.
-  if (estadoFranjas === 'cargando' || estadoFranjas === 'error') {
-    const fallo = estadoFranjas === 'error';
+  if (vista === 'cargando' || vista === 'error') {
+    const fallo = vista === 'error';
     return (
       <div className="reservas-personal-bloque">
         <p
@@ -185,17 +205,11 @@ export default function FormularioVisita({
     );
   }
 
-  if (franjasVisita.length === 0) {
+  if (vista === 'vacias') {
     return <Aviso tipo="neutro">{TEXTO_SIN_FRANJAS_VISITA}</Aviso>;
   }
 
-  if (!defecto) {
-    // Cerrado y sin ninguna franja empezada (p. ej. de madrugada): se dice que está cerrado, no solo que no empezó ninguna.
-    return avisoCerrado || (
-      <Aviso tipo="neutro">{textoSinFranjaEmpezada(formatearHora(inicioPrimeraFranja(franjas)))}</Aviso>
-    );
-  }
-
+  // La confirmación de una visita ya registrada se mantiene aunque el restaurante cierre entretanto.
   if (fase === 'hecho' && registrada) {
     return (
       <div className="reservas-personal-creada">
@@ -222,6 +236,12 @@ export default function FormularioVisita({
         </div>
       </div>
     );
+  }
+
+  if (vista === 'cerrado') return panelCerrado;
+
+  if (vista === 'sinFranjaEmpezada') {
+    return <Aviso tipo="neutro">{textoSinFranjaEmpezada(formatearHora(inicioPrimeraFranja(franjas)))}</Aviso>;
   }
 
   if (fase === 'confirmar') {
@@ -262,8 +282,7 @@ export default function FormularioVisita({
       onSubmit={(evento) => { evento.preventDefault(); if (puedeRevisar) setFase('confirmar'); }}
       noValidate
     >
-      {avisoCerrado}
-
+      {/* El aviso de restaurante cerrado no va aquí: con el restaurante cerrado este formulario no se dibuja. */}
       <fieldset className="reservas-personal-grupo">
         <legend className="reservas-campo-etiqueta">Franja</legend>
         <div className="reservas-personal-opciones">

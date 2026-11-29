@@ -60,6 +60,8 @@ export const TEXTO_RESERVA_ENCONTRADA_ANUNCIO = 'Reserva encontrada.';
 // Al teclear un teléfono se pasa por 8 dígitos y se dispara una búsqueda por código: el texto lo explica.
 export const TEXTO_CODIGO_NO_ENCONTRADO = 'No hay ninguna reserva con ese código. Si estás escribiendo un teléfono, sigue hasta los 10 dígitos.';
 export const TEXTO_ERROR_CODIGO = 'No pudimos buscar la reserva. Intenta de nuevo.';
+// Quita la búsqueda por código y devuelve la agenda del día (y el foco al campo de búsqueda).
+export const TEXTO_VOLVER_A_AGENDA = 'Volver a la agenda';
 // Texto propio para el 429: nunca se muestra el mensaje neutro del servidor, y el campo sigue editable.
 export const TEXTO_BUSQUEDA_LIMITE = 'Hiciste muchas búsquedas seguidas. Espera un momento e inténtalo de nuevo.';
 export const TEXTO_FRANJAS_NO_DISPONIBLES = 'No pudimos cargar las franjas; el filtro por franja no está disponible.';
@@ -243,6 +245,8 @@ export const AYUDA_ACTUALIZAR_CADA_60 = 'Solo con esta pestaña visible; se paus
 export const TEXTO_ACTUALIZACION_DETENIDA = 'La actualización automática se detuvo por un problema de sesión o de permisos.';
 export const TEXTO_SIN_FRANJAS_MAPA = 'No hay franjas configuradas.';
 export const TEXTO_SIN_ZONAS = 'No hay zonas ni mesas configuradas.';
+export const TEXTO_SIN_ZONAS_CON_FILTRO = 'No hay zonas con ese estado en este mapa.';
+export const ETIQUETA_ESTADO_ZONAS = 'Estado de las zonas';
 export const TEXTO_ZONA_SIN_MESAS = 'Esta zona no tiene mesas.';
 export const TEXTO_ZONA_INACTIVA = 'Zona inactiva';
 export const TEXTO_VISITA_NO_DISPONIBLE = 'Las visitas sin reserva se registran solo hoy, con el restaurante abierto y desde que empieza la primera franja.';
@@ -352,6 +356,25 @@ export const TEXTO_FILTRO_ZONA_TODAS = 'Todas las zonas';
 export const TEXTO_ACTIVA = 'Activa';
 export const TEXTO_INACTIVA = 'Inactiva';
 export const TEXTO_ZONA_INACTIVA_ETIQUETA = 'Zona inactiva';
+// Para pegarlo dentro de la etiqueta de una opción: «Terraza (inactiva)». El estado se dice con texto,
+// nunca solo con el color o con la posición en la lista.
+export const TEXTO_INACTIVA_OPCION = 'inactiva';
+
+/** Opción de un filtro de zona: «Terraza» o «Terraza (inactiva)». Las inactivas sí se pueden elegir. */
+export function etiquetaZonaFiltro({ nombre, activa }) {
+  return activa ? nombre : `${nombre} (${TEXTO_INACTIVA_OPCION})`;
+}
+
+/**
+ * Opción del selector de zona de una mesa: «Terraza», «Terraza (inactiva)» o, si es la zona actual de la
+ * mesa que se edita, «Terraza (inactiva, actual)».
+ */
+export function etiquetaZonaMesa({ nombre, activa, actual }) {
+  if (activa) return nombre;
+  return actual
+    ? `${nombre} (${TEXTO_INACTIVA_OPCION}, ${TEXTO_ZONA_ACTUAL})`
+    : `${nombre} (${TEXTO_INACTIVA_OPCION})`;
+}
 export const TEXTO_EDITAR = 'Editar';
 export const TEXTO_DESACTIVAR = 'Desactivar';
 export const TEXTO_REACTIVAR = 'Reactivar';
@@ -370,7 +393,8 @@ export const ETIQUETA_ZONA = 'Zona';
 export const ETIQUETA_HORA_INICIO = 'Hora de inicio';
 export const ETIQUETA_HORA_FIN = 'Hora de fin';
 export const TEXTO_ZONA_ACTUAL = 'actual';
-export const AYUDA_ZONA_MESA = 'Se ofrecen las zonas activas y, al editar, la zona actual de la mesa.';
+export const AYUDA_ZONA_MESA = 'Las zonas inactivas aparecen al final y no se pueden elegir. Si la mesa ya está en una zona inactiva, '
+  + 'esa zona se conserva como la actual.';
 
 export function textoSinElementos(plural, conFiltros) {
   return conFiltros ? `No hay ${plural} con esos filtros.` : `Todavía no hay ${plural} configuradas.`;

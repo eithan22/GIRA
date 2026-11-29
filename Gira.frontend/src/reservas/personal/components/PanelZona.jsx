@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
-import { validarNombreZona } from '../reservasPersonalFormato.js';
+import { MAXIMO_NOMBRE_ZONA, limpiarNombreSalon, validarNombreZona } from '../reservasPersonalFormato.js';
 import { mensajeDeError, reservasPersonalService } from '../reservasPersonalService.js';
 import { ETIQUETA_NOMBRE } from '../reservasPersonalTextos.js';
 import PanelFormularioSalon from './PanelFormularioSalon.jsx';
 
 /**
- * Crear o editar una zona (POST /api/zonas, PUT /api/zonas/{id}). Valida en el cliente solo lo que el
- * backend: nombre obligatorio y de hasta 100 caracteres. Nombre repetido y demás reglas: 409 del servidor.
+ * Crear o editar una zona (POST /api/zonas, PUT /api/zonas/{id}). Nombre obligatorio, de 2 a 40 caracteres,
+ * con letras, números, espacios y guion y al menos una letra; el campo descarta mientras se escribe lo que
+ * no se puede usar. Nombre repetido y demás reglas: 409 del servidor.
  */
 export default function PanelZona({ item, origenRef, fallbackFocoRef, onCerrar, onGuardada }) {
   const [nombre, setNombre] = useState(item?.nombre ?? '');
@@ -61,9 +62,10 @@ export default function PanelZona({ item, origenRef, fallbackFocoRef, onCerrar, 
           ref={nombreRef}
           type="text"
           autoComplete="off"
+          maxLength={MAXIMO_NOMBRE_ZONA}
           className="reservas-input"
           value={nombre}
-          onChange={(evento) => setNombre(evento.target.value)}
+          onChange={(evento) => setNombre(limpiarNombreSalon(evento.target.value, MAXIMO_NOMBRE_ZONA))}
           aria-invalid={intentado && !validacion.valido ? 'true' : undefined}
           aria-describedby={intentado && !validacion.valido ? 'zona-nombre-error' : undefined}
         />

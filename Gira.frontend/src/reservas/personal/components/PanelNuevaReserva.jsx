@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Aviso from '../../components/Aviso.jsx';
+import { MAXIMO_NOMBRE_CLIENTE, limpiarNombreCliente, validarNombreCliente } from '../../camposCliente.js';
 import { useAhora } from '../hooks/useAhora.js';
 import { useDisponibilidadCrear } from '../hooks/useDisponibilidadCrear.js';
 import { useParametrosOperativos } from '../hooks/useParametrosOperativos.js';
@@ -13,7 +14,6 @@ import {
   rangoFechasReserva,
   soloDigitos,
   sumarDias,
-  validarNombreCliente,
   validarPersonas,
   validarTelefono,
 } from '../reservasPersonalFormato.js';
@@ -253,9 +253,10 @@ export default function PanelNuevaReserva({
               ref={nombreRef}
               type="text"
               autoComplete="off"
+              maxLength={MAXIMO_NOMBRE_CLIENTE}
               className="reservas-input"
               value={formulario.nombre}
-              onChange={(evento) => cambiar('nombre', evento.target.value)}
+              onChange={(evento) => cambiar('nombre', limpiarNombreCliente(evento.target.value))}
               aria-invalid={mostrar('nombre') ? 'true' : undefined}
               aria-describedby={mostrar('nombre') ? 'nueva-nombre-error' : undefined}
             />

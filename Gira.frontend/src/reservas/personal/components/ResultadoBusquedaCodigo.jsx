@@ -1,3 +1,4 @@
+import { busquedaCodigoActiva } from '../reservasPersonalFormato.js';
 import {
   TEXTO_BUSCANDO_CODIGO,
   TEXTO_BUSQUEDA_LIMITE,
@@ -5,6 +6,7 @@ import {
   TEXTO_ERROR_CODIGO,
   TEXTO_REINTENTAR,
   TEXTO_RESERVA_ENCONTRADA_ANUNCIO,
+  TEXTO_VOLVER_A_AGENDA,
   TITULO_RESERVA_ENCONTRADA,
 } from '../reservasPersonalTextos.js';
 import ListaReservas from './ListaReservas.jsx';
@@ -22,15 +24,18 @@ function textoDeEstado(resultado) {
 }
 
 /**
- * Resultado de la búsqueda por código (GI-401), encima de la lista del día. La región `aria-live` está SIEMPRE en
- * el DOM (vacía cuando no hay búsqueda) para que los lectores de pantalla anuncien los cambios de estado — cargando,
- * encontrada, no encontrada, límite de búsquedas y error — sin mover el foco ni abrir nada. Los errores y el límite
- * (429) no bloquean el campo: el texto es propio y se puede reintentar. La reserva encontrada se muestra con la
- * misma fila de la agenda, así que «Ver» abre el mismo panel con sus acciones.
+ * Resultado de la búsqueda por código (GI-401), en lugar de la lista del día: mientras la búsqueda está activa
+ * la agenda muestra SOLO este resultado, en cualquiera de sus estados (cargando, encontrada, no encontrada,
+ * límite y error). La región `aria-live` está SIEMPRE en el DOM (vacía cuando no hay búsqueda) para que los
+ * lectores de pantalla anuncien los cambios de estado sin mover el foco ni abrir nada: no se monta ni se
+ * desmonta según el estado. Los errores y el límite (429) no bloquean el campo: el texto es propio y se puede
+ * reintentar. «Volver a la agenda» quita la búsqueda y devuelve el foco al campo de búsqueda. La reserva
+ * encontrada se muestra con la misma fila de la agenda, así que «Ver» abre el mismo panel de detalle.
  */
-export default function ResultadoBusquedaCodigo({ resultado, onVer, onReintentar }) {
+export default function ResultadoBusquedaCodigo({ resultado, onVer, onReintentar, onVolver }) {
   const texto = textoDeEstado(resultado);
   const esFallo = resultado.estado === 'error' || resultado.estado === 'limite';
+  const activa = busquedaCodigoActiva(resultado);
 
   return (
     <div className="reservas-personal-resultado-codigo">
@@ -43,12 +48,21 @@ export default function ResultadoBusquedaCodigo({ resultado, onVer, onReintentar
         {texto}
       </p>
 
-      {esFallo && (
-        <button
-          type="button"
-          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-          onClick={onReintentar}
-        >{TEXTO_REINTENTAR}</button>
+      {activa && (
+        <div className="reservas-personal-confirmacion-botones">
+          {esFallo && (
+            <button
+              type="button"
+              className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+              onClick={onReintentar}
+            >{TEXTO_REINTENTAR}</button>
+          )}
+          <button
+            type="button"
+            className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+            onClick={onVolver}
+          >{TEXTO_VOLVER_A_AGENDA}</button>
+        </div>
       )}
 
       {resultado.estado === 'encontrada' && resultado.fila && (

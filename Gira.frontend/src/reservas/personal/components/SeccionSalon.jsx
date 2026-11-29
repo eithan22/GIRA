@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import Aviso from '../../components/Aviso.jsx';
 import { useListaSalon } from '../hooks/useListaSalon.js';
-import { TAMANO_PAGINA_SALON, activaDeFiltro } from '../reservasPersonalFormato.js';
+import { TAMANO_PAGINA_SALON, activaDeFiltro, opcionesFiltroZona } from '../reservasPersonalFormato.js';
 import {
   AVISO_ZONAS_TRUNCADAS,
   RECURSOS_SALON,
@@ -26,10 +26,12 @@ import TablaSalon from './TablaSalon.jsx';
  * la respuesta del servidor sin recargar la lista (al crear se recarga, porque la posición cambia) y
  * `onCambio` avisa para refrescar las listas que dependen de este recurso.
  * `Formulario` es el panel de crear/editar del recurso; `zonas` (mesas) alimenta el filtro y el aviso
- * de más de 100 zonas.
+ * de más de 100 zonas. `ordenarFilas` reordena las filas de la página antes de dibujarlas (las zonas
+ * ponen las inactivas al final); el orden entre páginas lo sigue dando el servidor.
  */
 export default function SeccionSalon({
-  recurso, titulo, columnas, Formulario, nombreDe, zonas, filtroZona = false, onCambio, referenciaTitulo,
+  recurso, titulo, columnas, Formulario, nombreDe, zonas, filtroZona = false, ordenarFilas,
+  onCambio, referenciaTitulo,
 }) {
   const textos = RECURSOS_SALON[recurso];
   const [filtroEstado, setFiltroEstado] = useState('todas');
@@ -45,6 +47,7 @@ export default function SeccionSalon({
   });
 
   const conFiltros = filtroEstado !== 'todas' || zonaId !== '';
+  const filas = ordenarFilas ? ordenarFilas(lista.items) : lista.items;
 
   function cambiarFiltro(poner) {
     return (valor) => { poner(valor); setPage(1); setMensaje(''); };
@@ -112,8 +115,10 @@ export default function SeccionSalon({
                 disabled={zonas.estado !== 'listo'}
               >
                 <option value="">{TEXTO_FILTRO_ZONA_TODAS}</option>
-                {zonas.zonas.map((zona) => (
-                  <option key={zona.id} value={zona.id}>{zona.activa ? zona.nombre : `${zona.nombre} (inactiva)`}</option>
+                {/* Las zonas inactivas sí se pueden elegir aquí (para ver las mesas de una zona ya inactiva):
+                    van al final de la lista y con «(inactiva)» en el texto. */}
+                {opcionesFiltroZona(zonas.zonas).map((zona) => (
+                  <option key={zona.id} value={zona.id}>{zona.etiqueta}</option>
                 ))}
               </select>
             </div>
@@ -126,22 +131,22 @@ export default function SeccionSalon({
 
       {/* Con la lista vacía solo se anuncia el aviso de «no hay…», no también el conteo (sería doble). */}
       <p className="reservas-personal-conteo" role="status" aria-live="polite">
-        {lista.estado === 'listo' && lista.items.length > 0 ? textoConteoSalon(lista.total, textos.singular, textos.plural) : ''}
+        {lista.estado === 'listo' && filas.length > 0 ? textoConteoSalon(lista.total, textos.singular, textos.plural) : ''}
       </p>
       {/* Aviso ya es una región role="status": sin envoltura, para no anidar regiones en vivo. */}
       {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
 
-      {lista.estado === 'cargando' && lista.items.length === 0 && <EstadoPagina estado="cargando" />}
+      {lista.estado === 'cargando' && filas.length === 0 && <EstadoPagina estado="cargando" />}
       {lista.estado === 'error' && <EstadoPagina estado="error" mensaje={lista.error} onReintentar={lista.recargar} />}
-      {lista.estado === 'listo' && lista.items.length === 0 && (
+      {lista.estado === 'listo' && filas.length === 0 && (
         <EstadoPagina estado="vacio" mensaje={textoSinElementos(textos.plural, conFiltros)} />
       )}
-      {lista.estado !== 'error' && lista.items.length > 0 && (
+      {lista.estado !== 'error' && filas.length > 0 && (
         <>
           <TablaSalon
             titulo={referenciaTitulo ?? titulo}
             columnas={columnas}
-            filas={lista.items}
+            filas={filas}
             acciones={acciones}
             atenuada={(fila) => !fila.activa}
           />

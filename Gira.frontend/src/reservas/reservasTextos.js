@@ -108,9 +108,9 @@ export const AYUDA_CODIGO = 'Los 8 dígitos que recibiste al reservar; puedes pe
 // --- Validación de campos (antes vivían sueltos en los componentes) ---
 
 export const MENSAJE_NOMBRE_OBLIGATORIO = 'El nombre es obligatorio.';
-// 150 es el mismo límite que CrearReservaRequestValidator.cs; se deja fijo en
-// el texto (no interpolado) porque ese límite no cambia desde el cliente.
-export const MENSAJE_NOMBRE_MUY_LARGO = 'El nombre no puede superar 150 caracteres.';
+// 60 es el límite del nombre del cliente (MAXIMO_NOMBRE_CLIENTE en camposCliente.js, el módulo que
+// comparten el flujo público y el panel del personal); se deja fijo en el texto, no interpolado.
+export const MENSAJE_NOMBRE_MUY_LARGO = 'El nombre no puede superar 60 caracteres.';
 export const MENSAJE_TELEFONO_OBLIGATORIO = 'El teléfono es obligatorio.';
 
 // --- Diálogo de cancelar (Mi reserva · Detalle) ---

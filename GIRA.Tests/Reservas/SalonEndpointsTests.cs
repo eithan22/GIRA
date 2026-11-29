@@ -168,6 +168,36 @@ public class SalonEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Nombre_De_Zona_O_Franja_Invalido_Responde_400_Con_El_Mensaje_De_La_Regla()
+    {
+        _cliente.UsarToken(GenerarToken(Roles.Administrador));
+
+        var zona = await _cliente.PostAsJsonAsync("/api/zonas", new { nombre = "Terraza_1" });
+        var franja = await _cliente.PostAsJsonAsync(
+            "/api/franjas", new { nombre = "123", horaInicio = "12:00:00", horaFin = "15:00:00" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, zona.StatusCode);
+        Assert.Contains("al menos una letra", await zona.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, franja.StatusCode);
+        Assert.Contains("al menos una letra", await franja.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Zonas_Se_Listan_Con_Las_Activas_Primero_Y_Luego_Por_Nombre()
+    {
+        _cliente.UsarToken(GenerarToken(Roles.Gerente));
+        var altillo = await (await _cliente.PostAsJsonAsync("/api/zonas", new { nombre = "Altillo" })).Content.ReadFromJsonAsync<ZonaDto>();
+        await _cliente.PostAsJsonAsync("/api/zonas", new { nombre = "Terraza" });
+        await _cliente.PatchAsync($"/api/zonas/{altillo!.Id}/estado", JsonContent.Create(new { activa = false }));
+
+        var todas = await _cliente.GetFromJsonAsync<PagedResult<ZonaDto>>("/api/zonas");
+        var soloInactivas = await _cliente.GetFromJsonAsync<PagedResult<ZonaDto>>("/api/zonas?activa=false");
+
+        Assert.Equal(["Terraza", "Altillo"], todas!.Items.Select(z => z.Nombre));
+        Assert.Equal("Altillo", Assert.Single(soloInactivas!.Items).Nombre);
+    }
+
+    [Fact]
     public async Task Recurso_Inexistente_Responde_404()
     {
         _cliente.UsarToken(GenerarToken(Roles.Gerente));

@@ -40,11 +40,11 @@ internal static class MensajesReservas
     public const string CreacionEnCursoParaElTelefono =
         "Hay otra reserva de este teléfono registrándose en este momento. Inténtalo de nuevo en unos segundos.";
 
-    /// <summary>Largo máximo del nombre del cliente en una reserva.</summary>
-    public const int MaximoNombreCliente = 150;
-
-    /// <summary>El nombre del cliente supera <see cref="MaximoNombreCliente"/> caracteres (validación de crear reserva).</summary>
-    public static readonly string NombreClienteMuyLargo = $"El nombre no puede superar los {MaximoNombreCliente} caracteres.";
+    /// <summary>
+    /// Largo máximo del nombre del cliente en una reserva. El resto de la regla (caracteres permitidos y
+    /// largo mínimo) vive en <c>ReglasNombre</c>, que es quien redacta el mensaje de error.
+    /// </summary>
+    public const int MaximoNombreCliente = 60;
 
     /// <summary>La franja de hoy ya terminó o la fecha ya pasó (motivo de disponibilidad para el cliente).</summary>
     public const string FranjaYaPaso = "Esta franja ya pasó.";
