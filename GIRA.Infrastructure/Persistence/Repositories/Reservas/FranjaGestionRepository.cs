@@ -57,8 +57,15 @@ public class FranjaGestionRepository : IFranjaGestionRepository
         }
 
         var total = await consulta.CountAsync(cancellationToken);
-        var items = await consulta
-            .OrderBy(f => f.HoraInicio).ThenBy(f => f.Id)
+
+        // Sin filtro, las activas van primero (igual que Zonas): el Gerente trabaja con esas. Con filtro
+        // todas comparten el mismo valor de Activa, así que ordenar por él no aporta nada. El Id desempata
+        // para que el orden sea estable entre páginas.
+        var ordenada = activa.HasValue
+            ? consulta.OrderBy(f => f.HoraInicio).ThenBy(f => f.Id)
+            : consulta.OrderByDescending(f => f.Activa).ThenBy(f => f.HoraInicio).ThenBy(f => f.Id);
+
+        var items = await ordenada
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -69,6 +76,9 @@ public class FranjaGestionRepository : IFranjaGestionRepository
     public async Task<IReadOnlyList<FranjaHoraria>> ListarTodasAsync(CancellationToken cancellationToken)
     {
         // El filtro global de IsDeleted de GiraDbContext ya deja fuera las franjas borradas.
+        // Orden cronológico puro (no activas primero): esta lista alimenta GET /api/reservas/franjas
+        // (GI-399), una vista operativa distinta de Configuración → Franjas que necesita las franjas
+        // intercaladas por hora de inicio sin importar su estado, con Id de desempate.
         return await _contexto.FranjasHorarias
             .AsNoTracking()
             .OrderBy(f => f.HoraInicio).ThenBy(f => f.Id)
