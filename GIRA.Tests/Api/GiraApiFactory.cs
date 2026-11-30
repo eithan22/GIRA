@@ -3,7 +3,7 @@ using GIRA.Domain.Entities.Personal;
 using GIRA.Infrastructure.Identity;
 using GIRA.Infrastructure.Persistence.Context;
 using GIRA.Infrastructure.Persistence.Interceptors;
-using GIRA.Infrastructure.Persistence.Seed;
+using GIRA.Domain.Enums.Personal;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -102,7 +102,17 @@ public class GiraApiFactory : WebApplicationFactory<Program>
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
-        await CargosSeeder.SembrarAsync(db);
-        return await db.Cargos.Where(c => c.Nombre == nombre).Select(c => c.Id).SingleAsync();
+        // La migración Personal_CargosFijos no corre en memoria: se crea aquí el cargo con los mismos valores.
+        var cargo = nombre switch
+        {
+            "Gerente" => new Cargo { Nombre = nombre, RolCuenta = Roles.Gerente, CantidadPorTurno = 1 },
+            "Supervisor" => new Cargo { Nombre = nombre, RolCuenta = Roles.Supervisor, CantidadPorTurno = 1 },
+            "Mesero" => new Cargo { Nombre = nombre, RolCuenta = Roles.Mesero, Modo = ModoPersonal.PorMesas },
+            "Cocinero" => new Cargo { Nombre = nombre, RolCuenta = Roles.Cocina, CantidadPorTurno = 2 },
+            _ => throw new ArgumentException($"{nombre} no es un cargo fijo.", nameof(nombre))
+        };
+        db.Cargos.Add(cargo);
+        await db.SaveChangesAsync();
+        return cargo.Id;
     }
 }

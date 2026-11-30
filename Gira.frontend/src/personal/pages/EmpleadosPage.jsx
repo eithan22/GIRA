@@ -20,10 +20,11 @@ const pesos = (n) => (n === null || n === undefined ? '—' : `RD$ ${Number(n).t
 const nombreCompleto = (e) => `${e.nombre} ${e.apellido}`;
 
 // Empleados (SRS 5.4, v1.7): contratar en 5 pasos con cuenta de GIRA, aviso de cuánta gente falta y ficha.
-// Contratan el Gerente y el Administrador; editar y desactivar es solo del Administrador.
+// Contratan el Gerente y el Administrador; editar y desactivar es solo del Administrador; el Supervisor solo mira.
 export default function EmpleadosPage() {
   const { roles } = useAuth();
   const esAdmin = roles.includes('Administrador');
+  const puedeContratar = esAdmin || roles.includes('Gerente');
   const [empleados, setEmpleados] = useState([]);
   const [cargos, setCargos] = useState([]);
   const [faltantes, setFaltantes] = useState([]);
@@ -114,7 +115,7 @@ export default function EmpleadosPage() {
           <h1>Empleados</h1>
           <p>Toda la información de cada empleado en un solo lugar.</p>
         </div>
-        <button type="button" className="button button-primary" onClick={() => setFormulario({ inicial: nuevoForm() })}>+ Contratar empleado</button>
+        {puedeContratar && <button type="button" className="button button-primary" onClick={() => setFormulario({ inicial: nuevoForm() })}>+ Contratar empleado</button>}
       </div>
 
       <PestanasModulo moduloId="personal" />

@@ -84,12 +84,12 @@ const CONTRATO = {
     },
   },
   Supervisor: {
-    menu: ['Inicio', 'Reservas', 'Inventario'],
+    menu: ['Inicio', 'Reservas', 'Personal', 'Inventario'],
     miTrabajo: ['Mi trabajo'],
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa'],
-      personal: [],
+      personal: ['Empleados'],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección'],
       analitica: [],
       seguridad: [],
@@ -98,6 +98,7 @@ const CONTRATO = {
     entrada: {
       inicio: '/inicio',
       reservas: '/reservas/agenda',
+      personal: '/personal/empleados',
       inventario: '/inventario/insumos',
       'mi-trabajo': '/personal/marcaciones',
     },
