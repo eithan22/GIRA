@@ -80,8 +80,6 @@ function AuthenticatedApp() {
             <Route path="analitica/dashboard" element={<Dashboard />} />
             <Route path="gerencia/dashboard" element={<Navigate to="/analitica/dashboard" replace />} />
             <Route path="reservas/configuracion" element={<ConfiguracionPersonal />} />
-            <Route path="personal" element={<Navigate to="/personal/empleados" replace />} />
-            <Route path="personal/empleados" element={<EmpleadosPage />} />
             <Route path="personal/ausencias" element={<AusenciasPage />} />
             <Route path="inventario/catalogos" element={<Catalogos />} />
           </Route>
@@ -92,6 +90,8 @@ function AuthenticatedApp() {
             <Route path="inventario/movimientos" element={<Movimientos />} />
           </Route>
           <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor']} />}>
+            <Route path="personal" element={<Navigate to="/personal/empleados" replace />} />
+            <Route path="personal/empleados" element={<EmpleadosPage />} />
             <Route path="inventario/kardex" element={<Kardex />} />
             <Route path="inventario/alertas" element={<Alertas />} />
             <Route path="inventario/proyeccion" element={<Proyeccion />} />

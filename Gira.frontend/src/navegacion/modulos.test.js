@@ -346,3 +346,29 @@ test('las pestañas de Reservas conservan los textos de reservasPersonalTextos.j
   assert.equal(reservas.etiquetaNavegacion, ETIQUETA_NAVEGACION_RESERVAS);
   assert.deepEqual(etiquetas(reservas.pantallas), [TEXTO_PESTANA_AGENDA, TEXTO_PESTANA_MAPA, TEXTO_PESTANA_CONFIGURACION]);
 });
+
+// Cada grupo <RequireRole roles={[...]}> de App.jsx con sus rutas (los grupos no se anidan entre sí).
+function rolesPorRutaDeApp() {
+  const roles = new Map();
+  for (const grupo of APP.matchAll(/RequireRole roles=\{\[([^\]]*)\]\} \/>\}>((?:\s*<Route path="[^"]+"[^\n]*\/>)+)/g)) {
+    const permitidos = [...grupo[1].matchAll(/'([^']+)'/g)].map((r) => r[1]);
+    for (const [, ruta] of grupo[2].matchAll(/path="([^"]+)"/g)) {
+      roles.set(`/${ruta}`, permitidos);
+    }
+  }
+  return roles;
+}
+
+test('quien ve una pantalla en el menú también puede abrirla (RequireRole de App.jsx)', () => {
+  const roles = rolesPorRutaDeApp();
+  assert.deepEqual(roles.get('/personal/empleados'), ['Administrador', 'Gerente', 'Supervisor']);
+  for (const modulo of MODULOS) {
+    for (const pantalla of modulo.pantallas) {
+      const permitidos = roles.get(pantalla.ruta);
+      if (!permitidos) continue; // rutas fuera de un grupo con roles (solo piden sesión)
+      for (const rol of pantalla.roles ?? modulo.roles) {
+        assert.ok(permitidos.includes(rol), `${rol} ve ${pantalla.ruta} en el menú pero App.jsx no lo deja entrar`);
+      }
+    }
+  }
+});
