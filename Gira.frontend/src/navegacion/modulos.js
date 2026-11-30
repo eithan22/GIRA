@@ -76,19 +76,15 @@ export const MODULOS = [
     etiqueta: 'Personal',
     icono: 'users',
     ruta: '/personal/empleados',
-    descripcion: 'Equipo y turnos',
+    descripcion: 'Equipo y horarios',
     roles: GESTION_Y_SUPERVISION,
     prefijos: ['/personal'],
     seccion: 'principal',
     variante: 'botones',
     etiquetaNavegacion: 'Secciones de Personal',
     pantallas: [
-      { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION },
-      { etiqueta: 'Cargos', ruta: '/personal/cargos', roles: GESTION },
-      { etiqueta: 'Requerimientos', ruta: '/personal/requerimientos', roles: GESTION },
+      { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION_Y_SUPERVISION },
       { etiqueta: 'Ausencias', ruta: '/personal/ausencias', roles: GESTION },
-      { etiqueta: 'Planificador', ruta: '/personal/planificador', roles: GESTION_Y_SUPERVISION },
-      { etiqueta: 'Sugerencias', ruta: '/personal/sugerencias', roles: GESTION_Y_SUPERVISION },
     ],
   },
   {
@@ -151,7 +147,7 @@ export const MODULOS = [
     etiqueta: 'Mi trabajo',
     icono: 'clock',
     ruta: '/personal/marcaciones',
-    descripcion: 'Tus turnos y ausencias',
+    descripcion: 'Tu horario y ausencias',
     roles: TODOS_LOS_ROLES,
     // Sin prefijos propios: sus rutas viven bajo /personal y se reconocen una por una.
     prefijos: [],
@@ -160,8 +156,7 @@ export const MODULOS = [
     etiquetaNavegacion: 'Secciones de Mi trabajo',
     pantallas: [
       { etiqueta: 'Mi turno', ruta: '/personal/marcaciones', roles: TODOS_LOS_ROLES },
-      { etiqueta: 'Mis turnos', ruta: '/personal/mis-turnos', roles: TODOS_LOS_ROLES },
-      { etiqueta: 'Mi disponibilidad', ruta: '/personal/mi-disponibilidad', roles: TODOS_LOS_ROLES },
+      { etiqueta: 'Mi horario', ruta: '/personal/mis-turnos', roles: TODOS_LOS_ROLES },
       { etiqueta: 'Mis ausencias', ruta: '/personal/mis-ausencias', roles: TODOS_LOS_ROLES },
     ],
   },
@@ -202,8 +197,7 @@ export function modulosVisibles(rolesUsuario, seccion) {
 
 /**
  * Ruta a la que lleva la entrada del módulo en el menú: su pantalla de entrada si el rol la puede
- * abrir y, si no, la primera pantalla permitida (por ejemplo, un Supervisor entra a Personal por
- * el Planificador porque no puede ver Empleados).
+ * abrir y, si no, la primera pantalla permitida.
  */
 export function rutaEntrada(modulo, rolesUsuario) {
   if (!modulo) return '/inicio';

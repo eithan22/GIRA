@@ -2,7 +2,6 @@ using GIRA.Application.Common;
 using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.EventHandlers.Configuracion;
 using GIRA.Application.Events.Inventario;
-using GIRA.Application.Events.Personal;
 using GIRA.Application.Interfaces.Services.Configuracion;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Enums.Inventario;
@@ -18,8 +17,6 @@ namespace GIRA.Tests.Configuracion;
 public class NotificacionesPorEventosHandlerTests
 {
     private static readonly Guid Gerente = Guid.NewGuid();
-    private static readonly Guid EmpleadoConCuenta = Guid.NewGuid();
-    private static readonly Guid UsuarioDelEmpleado = Guid.NewGuid();
 
     private sealed class ConsultaFalsa : IConsultaNotificaciones
     {
@@ -31,12 +28,7 @@ public class NotificacionesPorEventosHandlerTests
             return Task.FromResult<IReadOnlyList<DestinatarioNotificacion>>([new(Gerente, Roles.Gerente)]);
         }
 
-        public Task<Guid?> UsuarioDelEmpleadoAsync(Guid empleadoId, CancellationToken ct) =>
-            Task.FromResult(empleadoId == EmpleadoConCuenta ? UsuarioDelEmpleado : (Guid?)null);
-
         public Task<InsumoAviso?> InsumoAsync(Guid insumoId, CancellationToken ct) => Task.FromResult<InsumoAviso?>(new("Arroz", "kg"));
-        public Task<string?> NombreFranjaAsync(Guid franjaId, CancellationToken ct) => Task.FromResult<string?>("Cena");
-        public Task<string?> NombreCargoAsync(Guid cargoId, CancellationToken ct) => Task.FromResult<string?>("Mesero");
     }
 
     private sealed class NotificacionesFalsas : INotificacionService
@@ -78,33 +70,5 @@ public class NotificacionesPorEventosHandlerTests
         Assert.Equal(Gerente, Assert.Single(a).UsuarioId);
         Assert.Equal("Se acabará pronto: Arroz", aviso.Titulo);
         Assert.Equal("Quedan 4.5 kg. Con el consumo proyectado bajará del punto de reorden el 28/11/2026.", aviso.Mensaje);
-    }
-
-    [Theory]
-    [InlineData(2, "Cena del 30/11/2026: faltan 2 personas de Mesero. Revisa «Sugerencias».")]
-    [InlineData(-1, "Cena del 30/11/2026: sobran 1 persona de Mesero. Revisa «Sugerencias».")]
-    public async Task Sugerencia_DiceSiFaltanOSobran(int diferencia, string esperado)
-    {
-        await _handler.Handle(new SugerenciaTurnoGeneradaEvent(Guid.NewGuid(), new DateOnly(2026, 11, 30), Guid.NewGuid(), Guid.NewGuid(), diferencia), default);
-
-        Assert.Equal(esperado, Assert.Single(_notificaciones.Enviadas).Aviso.Mensaje);
-    }
-
-    [Fact]
-    public async Task TurnoAsignado_AvisaSoloAlUsuarioDelEmpleado()
-    {
-        await _handler.Handle(new TurnoAsignadoEvent(Guid.NewGuid(), EmpleadoConCuenta, new DateOnly(2026, 12, 1), new TimeOnly(8, 0), new TimeOnly(16, 30)), default);
-
-        var (a, aviso) = Assert.Single(_notificaciones.Enviadas);
-        Assert.Equal(new DestinatarioNotificacion(UsuarioDelEmpleado, "Empleado"), Assert.Single(a));
-        Assert.Equal("Tienes turno el 01/12/2026 de 08:00 a 16:30.", aviso.Mensaje);
-    }
-
-    [Fact]
-    public async Task TurnoModificado_DeEmpleadoSinCuenta_NoAvisaANadie()
-    {
-        await _handler.Handle(new TurnoModificadoEvent(Guid.NewGuid(), Guid.NewGuid(), "Estado: Cancelado"), default);
-
-        Assert.Empty(_notificaciones.Enviadas);
     }
 }

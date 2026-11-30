@@ -139,22 +139,6 @@ public class AusenciasTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 
-    [Fact]
-    public async Task Http_AusenciaAprobada_BloqueaLaAsignacionDeTurnos()
-    {
-        Como(Roles.Gerente);
-        var empleadoId = await CrearEmpleadoAsync();
-        var lunes = ProximoLunes();
-        var ausencia = await (await _cliente.PostAsJsonAsync("/api/ausencias", new AusenciaRequest(empleadoId, lunes, lunes, TipoAusencia.Licencia, null)))
-            .Content.ReadFromJsonAsync<AusenciaDto>();
-        await _cliente.PatchAsJsonAsync($"/api/ausencias/{ausencia!.Id}/estado", new CambiarEstadoAusenciaRequest(EstadoAusencia.Aprobada));
-
-        Como(Roles.Supervisor);
-        var turno = await _cliente.PostAsJsonAsync("/api/turnos", new TurnoRequest(empleadoId, _cargoId, lunes, new TimeOnly(9, 0), new TimeOnly(13, 0), null));
-
-        Assert.Equal(HttpStatusCode.Conflict, turno.StatusCode);
-    }
-
     [Theory]
     [InlineData(Roles.Mesero)]
     [InlineData(Roles.Supervisor)]
@@ -165,8 +149,6 @@ public class AusenciasTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.GetAsync("/api/ausencias")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PostAsJsonAsync("/api/ausencias", new AusenciaRequest(Guid.NewGuid(), Desde, Desde, TipoAusencia.Permiso, null))).StatusCode);
     }
-
-    private Guid _cargoId;
 
     private static DateOnly ProximoLunes()
     {
@@ -179,22 +161,8 @@ public class AusenciasTests : IAsyncLifetime
         return fecha;
     }
 
-    private async Task<Guid> CrearEmpleadoAsync()
-    {
-        Como(Roles.Gerente);
-        var cargo = await (await _cliente.PostAsJsonAsync("/api/cargos", new CargoRequest("Mesero", null)))
-            .Content.ReadFromJsonAsync<CargoDto>();
-        _cargoId = cargo!.Id;
-
-        var empleado = await (await _cliente.PostAsJsonAsync("/api/empleados",
-                new EmpleadoRequest("Ana", "Pérez", "001-0000001-1", null, null, cargo.Id, new DateOnly(2026, 1, 15), 40)))
-            .Content.ReadFromJsonAsync<EmpleadoDto>();
-
-        await _cliente.PostAsJsonAsync($"/api/empleados/{empleado!.Id}/disponibilidad",
-            new DisponibilidadRequest(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(18, 0)));
-
-        return empleado.Id;
-    }
+    private async Task<Guid> CrearEmpleadoAsync() =>
+        await _factory.CrearEmpleadoAsync(await _factory.CargoFijoAsync());
 
     private void Como(string rol)
     {

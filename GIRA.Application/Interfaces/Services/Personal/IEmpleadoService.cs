@@ -9,12 +9,21 @@ public interface IEmpleadoService
     /// <summary>Lista los empleados; con <paramref name="soloActivos"/> excluye los inactivos.</summary>
     Task<OperationResult<IReadOnlyList<EmpleadoDto>>> ListarAsync(bool soloActivos, CancellationToken cancellationToken);
 
-    /// <summary>Registra un empleado. Falla si la cédula ya existe o el cargo no existe.</summary>
-    Task<OperationResult<EmpleadoDto>> CrearAsync(EmpleadoRequest request, CancellationToken cancellationToken);
+    /// <summary>Cuántos hay y cuántos faltan en cada puesto (cargo, zona y turno) de los cargos que se pueden contratar.</summary>
+    Task<OperationResult<IReadOnlyList<PuestoFaltanteDto>>> FaltantesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Contrata un empleado: le asigna zona, turno y descanso donde más falta gente, crea su horario y su cuenta de GIRA
+    /// con el rol del cargo. Falla si la cédula o el correo ya existen, si el cargo no tiene rol de cuenta o si ya está completo.
+    /// </summary>
+    Task<OperationResult<EmpleadoContratadoDto>> CrearAsync(EmpleadoRequest request, CancellationToken cancellationToken);
 
     /// <summary>Edita un empleado. Falla si no existe, si la cédula la usa otro o si el cargo no existe.</summary>
     Task<OperationResult<EmpleadoDto>> ActualizarAsync(Guid id, EmpleadoRequest request, CancellationToken cancellationToken);
 
     /// <summary>Activa o desactiva un empleado. No lo elimina.</summary>
     Task<OperationResult<EmpleadoDto>> CambiarEstadoAsync(Guid id, bool activo, CancellationToken cancellationToken);
+
+    /// <summary>Horario fijo del empleado, con el nombre de su zona. Falla si no existe.</summary>
+    Task<OperationResult<MiHorarioDto>> MiHorarioAsync(Guid empleadoId, CancellationToken cancellationToken);
 }

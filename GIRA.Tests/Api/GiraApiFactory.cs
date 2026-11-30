@@ -1,7 +1,9 @@
 using GIRA.Domain.Constants;
+using GIRA.Domain.Entities.Personal;
 using GIRA.Infrastructure.Identity;
 using GIRA.Infrastructure.Persistence.Context;
 using GIRA.Infrastructure.Persistence.Interceptors;
+using GIRA.Domain.Enums.Personal;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -75,5 +77,42 @@ public class GiraApiFactory : WebApplicationFactory<Program>
 
         await userManager.AddToRolesAsync(usuario, roles);
         return usuario.Id;
+    }
+
+    /// <summary>
+    /// Inserta un empleado activo directo en la base, sin horario ni cuenta, y devuelve su Id. Para pruebas de
+    /// turnos, ausencias y disponibilidad que no deben depender de contratar (que crea horario y cuenta).
+    /// </summary>
+    public async Task<Guid> CrearEmpleadoAsync(Guid cargoId, string cedula = "00100000011")
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+        var empleado = new Empleado
+        {
+            Nombre = "Ana", Apellido = "Pérez", Cedula = cedula, CargoId = cargoId,
+            FechaIngreso = new DateOnly(2026, 1, 15), HorasMaximasSemana = 40, Activo = true,
+        };
+        db.Add(empleado);
+        await db.SaveChangesAsync();
+        return empleado.Id;
+    }
+
+    /// <summary>Siembra los cargos fijos (como al arrancar la API) y devuelve el Id del cargo con ese nombre.</summary>
+    public async Task<Guid> CargoFijoAsync(string nombre = "Mesero")
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+        // La migración Personal_CargosFijos no corre en memoria: se crea aquí el cargo con los mismos valores.
+        var cargo = nombre switch
+        {
+            "Gerente" => new Cargo { Nombre = nombre, RolCuenta = Roles.Gerente, CantidadPorTurno = 1 },
+            "Supervisor" => new Cargo { Nombre = nombre, RolCuenta = Roles.Supervisor, CantidadPorTurno = 1 },
+            "Mesero" => new Cargo { Nombre = nombre, RolCuenta = Roles.Mesero, Modo = ModoPersonal.PorMesas },
+            "Cocinero" => new Cargo { Nombre = nombre, RolCuenta = Roles.Cocina, CantidadPorTurno = 2 },
+            _ => throw new ArgumentException($"{nombre} no es un cargo fijo.", nameof(nombre))
+        };
+        db.Cargos.Add(cargo);
+        await db.SaveChangesAsync();
+        return cargo.Id;
     }
 }

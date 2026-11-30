@@ -1,4 +1,5 @@
 using GIRA.Domain.Base;
+using GIRA.Domain.Enums.Personal;
 
 namespace GIRA.Domain.Entities.Personal;
 
@@ -34,4 +35,22 @@ public class Empleado : BaseEntity
 
     /// <summary>Indica si el empleado está vigente. Un empleado inactivo no se asigna a turnos.</summary>
     public bool Activo { get; set; } = true;
+
+    /// <summary>Sueldo mensual en RD$. Solo lo ven el Gerente y el Administrador.</summary>
+    public decimal Sueldo { get; set; }
+
+    /// <summary>Personas a quien llamar en una emergencia; al menos una.</summary>
+    public List<ContactoEmergencia> Contactos { get; set; } = [];
+
+    /// <summary>Zona del salón donde trabaja, si su cargo va por mesas (el Id es de Reservas).</summary>
+    public Guid? ZonaId { get; set; }
+
+    /// <summary>Turno fijo asignado al contratar. Nulo en empleados registrados antes de v1.7.</summary>
+    public TurnoFijo? Turno { get; set; }
+
+    /// <summary>Día libre fijo (domingo a viernes).</summary>
+    public DayOfWeek? DiaLibre { get; set; }
+
+    /// <summary>Grupo que decide qué sábados libra.</summary>
+    public GrupoSabado? Grupo { get; set; }
 }

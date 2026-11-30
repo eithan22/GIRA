@@ -1588,6 +1588,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("CantidadPorTurno")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1607,10 +1610,22 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int>("MesasPorEmpleado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Modo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RolCuenta")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -1631,58 +1646,6 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Cargo", "personal");
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.Disponibilidad", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("DiaSemana")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("EmpleadoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<TimeOnly>("HoraFin")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly>("HoraInicio")
-                        .HasColumnType("time");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EmpleadoId", "DiaSemana")
-                        .HasDatabaseName("IX_Disponibilidad_EmpleadoId_DiaSemana");
-
-                    b.ToTable("Disponibilidad", "personal");
                 });
 
             modelBuilder.Entity("GIRA.Domain.Entities.Personal.Empleado", b =>
@@ -1719,12 +1682,20 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DiaLibre")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<DateOnly>("FechaIngreso")
                         .HasColumnType("date");
+
+                    b.Property<string>("Grupo")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
 
                     b.Property<int>("HorasMaximasSemana")
                         .HasColumnType("int");
@@ -1742,7 +1713,15 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<decimal>("Sueldo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<string>("Telefono")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Turno")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -1750,6 +1729,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ZonaId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
@@ -1762,63 +1744,6 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Empleado", "personal");
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.EventoPrediccionDescartado", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("EventoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("FechaRecepcion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Motivo")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<Guid?>("RestauranteRecibidoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int?>("VersionContrato")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EventoId")
-                        .HasDatabaseName("IX_EventoPrediccionDescartado_EventoId");
-
-                    b.ToTable("EventoPrediccionDescartado", "personal");
                 });
 
             modelBuilder.Entity("GIRA.Domain.Entities.Personal.MarcacionTurno", b =>
@@ -1851,201 +1776,6 @@ namespace GIRA.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_MarcacionTurno_Rango", "[FinEn] IS NULL OR [FinEn] > [InicioEn]");
                         });
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.RequerimientoPersonal", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CargoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("ComensalesPorEmpleado")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("MinimoPorFranja")
-                        .HasColumnType("int");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CargoId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_RequerimientoPersonal_CargoId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.ToTable("RequerimientoPersonal", "personal");
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.SugerenciaTurno", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CargoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Diferencia")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid?>("EventoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateOnly>("Fecha")
-                        .HasColumnType("date");
-
-                    b.Property<DateTime>("FechaGeneracion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("FranjaHorariaId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("PersonalPlanificado")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PersonalRequerido")
-                        .HasColumnType("int");
-
-                    b.Property<Guid?>("PrediccionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ResueltaPor")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EventoId")
-                        .HasDatabaseName("IX_SugerenciaTurno_EventoId");
-
-                    b.HasIndex("Estado", "Fecha")
-                        .HasDatabaseName("IX_SugerenciaTurno_Estado_Fecha");
-
-                    b.ToTable("SugerenciaTurno", "personal");
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.Turno", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CargoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("EmpleadoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<DateOnly>("Fecha")
-                        .HasColumnType("date");
-
-                    b.Property<TimeOnly>("HoraFin")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly>("HoraInicio")
-                        .HasColumnType("time");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Notas")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("UpdatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CargoId");
-
-                    b.HasIndex("EmpleadoId", "Fecha")
-                        .HasDatabaseName("IX_Turno_EmpleadoId_Fecha");
-
-                    b.ToTable("Turno", "personal");
                 });
 
             modelBuilder.Entity("GIRA.Domain.Entities.Reservas.Cliente", b =>
@@ -2907,15 +2637,6 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.Disponibilidad", b =>
-                {
-                    b.HasOne("GIRA.Domain.Entities.Personal.Empleado", null)
-                        .WithMany()
-                        .HasForeignKey("EmpleadoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("GIRA.Domain.Entities.Personal.Empleado", b =>
                 {
                     b.HasOne("GIRA.Domain.Entities.Personal.Cargo", null)
@@ -2923,6 +2644,39 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CargoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.OwnsMany("GIRA.Domain.Entities.Personal.ContactoEmergencia", "Contactos", b1 =>
+                        {
+                            b1.Property<Guid>("EmpleadoId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<string>("Nombre")
+                                .IsRequired()
+                                .HasMaxLength(100);
+
+                            b1.Property<string>("Parentesco")
+                                .IsRequired()
+                                .HasMaxLength(50);
+
+                            b1.Property<string>("Telefono")
+                                .IsRequired()
+                                .HasMaxLength(20);
+
+                            b1.HasKey("EmpleadoId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Empleado", "personal");
+
+                            b1
+                                .ToJson("Contactos")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EmpleadoId");
+                        });
+
+                    b.Navigation("Contactos");
                 });
 
             modelBuilder.Entity("GIRA.Domain.Entities.Personal.MarcacionTurno", b =>
@@ -2930,30 +2684,6 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                     b.HasOne("GIRA.Infrastructure.Identity.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.RequerimientoPersonal", b =>
-                {
-                    b.HasOne("GIRA.Domain.Entities.Personal.Cargo", null)
-                        .WithMany()
-                        .HasForeignKey("CargoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("GIRA.Domain.Entities.Personal.Turno", b =>
-                {
-                    b.HasOne("GIRA.Domain.Entities.Personal.Cargo", null)
-                        .WithMany()
-                        .HasForeignKey("CargoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("GIRA.Domain.Entities.Personal.Empleado", null)
-                        .WithMany()
-                        .HasForeignKey("EmpleadoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

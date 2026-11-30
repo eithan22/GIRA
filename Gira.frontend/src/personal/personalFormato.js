@@ -7,51 +7,82 @@ function texto(valor) {
   return typeof valor === 'string' ? valor.trim() : '';
 }
 
-/** Errores de un cargo: { campo: mensaje }. Vacío si es válido. */
-export function validarCargo({ nombre, descripcion }) {
-  const errores = {};
-  const nombreLimpio = texto(nombre);
-  if (!nombreLimpio) errores.nombre = 'El nombre del cargo es obligatorio.';
-  else if (nombreLimpio.length > 100) errores.nombre = 'El nombre no puede superar 100 caracteres.';
-  if (texto(descripcion).length > 250) errores.descripcion = 'La descripción no puede superar 250 caracteres.';
-  return errores;
+// ---- Filtros al escribir: los campos de texto solo aceptan letras y los numéricos solo dígitos (el correo queda libre) ----
+/** Deja solo letras (con tildes y ñ), espacios, guion y apóstrofo, para nombres como «María-José» u «O'Neil». */
+export const soloLetras = (t) => String(t ?? '').replace(/[^\p{L}\s'-]/gu, '');
+/** Deja solo los dígitos. */
+export const soloDigitos = (t) => String(t ?? '').replace(/\D/g, '');
+
+const esTexto = (t) => /^[\p{L}\s'-]+$/u.test(texto(t));
+const telefonoValido = (t) => /^(809|829|849)\d{7}$/.test(texto(t));
+const MENSAJE_TELEFONO = 'Usa un teléfono dominicano: 809, 829 u 849 y 7 dígitos.';
+
+// La API envía los enums como números: TurnoFijo, GrupoSabado y ModoPersonal empiezan en 0; DayOfWeek 0 = domingo.
+export const TURNOS = [{ valor: 0, etiqueta: 'Mañana (8:00 a 16:00)' }, { valor: 1, etiqueta: 'Tarde (16:00 a 24:00)' }];
+export const GRUPOS = [{ valor: 0, etiqueta: 'Grupo A (libra la semana 1)' }, { valor: 1, etiqueta: 'Grupo B (libra la semana 2)' }];
+export const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+export const MODO = { POR_TURNO: 0, POR_MESAS: 1 };
+
+/** "Martes y un sábado sí y otro no (grupo A)". */
+export function textoDescanso(e) {
+  if (e?.diaLibre === null || e?.diaLibre === undefined) return 'Sin horario';
+  return `${DIAS[e.diaLibre]} y un sábado sí y otro no (grupo ${e.grupo === 1 ? 'B' : 'A'})`;
 }
 
-/** Errores de un empleado: { campo: mensaje }. Vacío si es válido. */
-export function validarEmpleado(form) {
+export const textoTurno = (valor) => TURNOS.find((t) => t.valor === valor)?.etiqueta ?? '—';
+
+export const PASOS_CONTRATAR = ['Datos personales', 'Contacto de emergencia', 'Contrato', 'Horario de trabajo', 'Acceso a GIRA'];
+
+/**
+ * Errores de un paso del formulario de contratar o editar: { campo: mensaje }. Vacío si es válido.
+ * Los errores de contactos llevan el número del contacto: «0nombre», «1telefono»…
+ */
+export function validarPasoEmpleado(paso, form) {
   const errores = {};
-  if (!texto(form.nombre)) errores.nombre = 'El nombre es obligatorio.';
-  if (!texto(form.apellido)) errores.apellido = 'El apellido es obligatorio.';
-  if (!texto(form.cedula)) errores.cedula = 'La cédula es obligatoria.';
-  else if (texto(form.cedula).length > 20) errores.cedula = 'La cédula no puede superar 20 caracteres.';
-  if (texto(form.telefono).length > 20) errores.telefono = 'El teléfono no puede superar 20 caracteres.';
-  if (texto(form.email) && !PATRON_CORREO.test(texto(form.email))) errores.email = 'El correo no tiene un formato válido.';
-  if (!form.cargoId) errores.cargoId = 'Elige el cargo del empleado.';
-  if (!form.fechaIngreso) errores.fechaIngreso = 'La fecha de ingreso es obligatoria.';
-  const horas = Number(form.horasMaximasSemana);
-  if (!Number.isInteger(horas) || horas < 1 || horas > 168) {
-    errores.horasMaximasSemana = 'Las horas máximas por semana deben ser un número entre 1 y 168.';
+  if (paso === 1) {
+    if (!esTexto(form.nombre)) errores.nombre = 'Escribe el nombre solo con letras.';
+    if (!esTexto(form.apellido)) errores.apellido = 'Escribe el apellido solo con letras.';
+    if (!/^\d{11}$/.test(texto(form.cedula))) errores.cedula = 'La cédula debe tener 11 dígitos.';
+    if (!telefonoValido(form.telefono)) errores.telefono = MENSAJE_TELEFONO;
+    if (!PATRON_CORREO.test(texto(form.email))) errores.email = 'Escribe un correo válido: con él entra a GIRA.';
+  }
+  if (paso === 2) {
+    if (!form.contactos?.length) errores.contactos = 'Agrega al menos un contacto de emergencia.';
+    (form.contactos ?? []).forEach((c, i) => {
+      if (!esTexto(c.nombre)) errores[`${i}nombre`] = 'Escribe a quién llamar, solo con letras.';
+      if (!esTexto(c.parentesco)) errores[`${i}parentesco`] = 'Escribe el parentesco solo con letras.';
+      if (!telefonoValido(c.telefono)) errores[`${i}telefono`] = MENSAJE_TELEFONO;
+    });
+  }
+  if (paso === 3) {
+    if (!form.cargoId) errores.cargoId = 'Elige un cargo.';
+    if (!form.fechaIngreso) errores.fechaIngreso = 'Elige la fecha de ingreso.';
+    if (!/^\d+$/.test(texto(form.sueldo)) || !(Number(form.sueldo) > 0)) errores.sueldo = 'El sueldo debe ser un número mayor que cero.';
   }
   return errores;
 }
 
-/** Cuerpo que espera la API para crear o editar un empleado. Los opcionales vacíos van como null. */
+/** Errores de todos los pasos juntos (para guardar una edición). */
+export const validarEmpleado = (form) => ({ ...validarPasoEmpleado(1, form), ...validarPasoEmpleado(2, form), ...validarPasoEmpleado(3, form) });
+
+/** Cuerpo que espera la API para contratar o editar un empleado. Al contratar, el horario lo pone el sistema. */
 export function aEnvioEmpleado(form) {
+  const numeroONull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
   return {
     nombre: texto(form.nombre),
     apellido: texto(form.apellido),
     cedula: texto(form.cedula),
-    telefono: texto(form.telefono) || null,
-    email: texto(form.email) || null,
+    telefono: texto(form.telefono),
+    email: texto(form.email),
     cargoId: form.cargoId,
     fechaIngreso: form.fechaIngreso,
-    horasMaximasSemana: Number(form.horasMaximasSemana),
+    sueldo: Number(form.sueldo),
+    contactos: (form.contactos ?? []).map((c) => ({ nombre: texto(c.nombre), parentesco: texto(c.parentesco), telefono: texto(c.telefono) })),
+    zonaId: form.zonaId || null,
+    turno: numeroONull(form.turno),
+    diaLibre: numeroONull(form.diaLibre),
+    grupo: numeroONull(form.grupo),
   };
-}
-
-/** Cuerpo que espera la API para crear o editar un cargo. */
-export function aEnvioCargo({ nombre, descripcion }) {
-  return { nombre: texto(nombre), descripcion: texto(descripcion) || null };
 }
 
 /** Mensaje para mostrar al usuario: el detalle del servidor si lo hay, si no el texto por defecto. */
@@ -106,28 +137,6 @@ export function aEnvioAusencia(form) {
     fechaHasta: form.fechaHasta,
     tipo: Number(form.tipo),
     motivo: texto(form.motivo) || null,
-  };
-}
-
-/** Errores de un requerimiento de personal: { campo: mensaje }. Vacío si es válido. */
-export function validarRequerimiento({ cargoId, comensalesPorEmpleado, minimoPorFranja }) {
-  const errores = {};
-  if (!cargoId) errores.cargoId = 'Falta el cargo.';
-  if (!Number.isInteger(Number(comensalesPorEmpleado)) || Number(comensalesPorEmpleado) < 1) {
-    errores.comensalesPorEmpleado = 'Debe ser un número mayor que cero.';
-  }
-  if (!Number.isInteger(Number(minimoPorFranja)) || Number(minimoPorFranja) < 1) {
-    errores.minimoPorFranja = 'Debe ser un número mayor que cero.';
-  }
-  return errores;
-}
-
-/** Cuerpo que espera la API para guardar un requerimiento. */
-export function aEnvioRequerimiento({ cargoId, comensalesPorEmpleado, minimoPorFranja }) {
-  return {
-    cargoId,
-    comensalesPorEmpleado: Number(comensalesPorEmpleado),
-    minimoPorFranja: Number(minimoPorFranja),
   };
 }
 
