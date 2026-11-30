@@ -27,9 +27,8 @@ public class EmpleadoServiceTests
     public async Task Crear_DatosValidos_ContrataConHorarioYCuentaConElRolDelCargo()
     {
         var cargoId = Guid.NewGuid();
-        var disponibilidad = new RepositorioDisponibilidadFalso();
         var usuarios = new UsuariosFalso();
-        var servicio = CrearServicio(new RepositorioEmpleadosEnMemoria(), new RepositorioCargosEnMemoria(cargoId), disponibilidad: disponibilidad, usuarios: usuarios);
+        var servicio = CrearServicio(new RepositorioEmpleadosEnMemoria(), new RepositorioCargosEnMemoria(cargoId), usuarios: usuarios);
 
         var resultado = await servicio.CrearAsync(Datos(cargoId), default);
 
@@ -40,7 +39,6 @@ public class EmpleadoServiceTests
         Assert.NotNull(empleado.Turno);
         Assert.NotEqual(DayOfWeek.Saturday, empleado.DiaLibre);
         Assert.Single(empleado.Contactos);
-        Assert.Equal(6, disponibilidad.Bloques.Count);
         Assert.Equal("Temporal#1", resultado.Value.PasswordTemporal);
         Assert.Equal([Roles.Mesero], usuarios.RolesAsignados);
         Assert.Equal(empleado.Id, usuarios.Creados.Single().EmpleadoId);
@@ -217,29 +215,6 @@ public class EmpleadoServiceTests
         Assert.False(usuarios.CuentaActiva);
     }
 
-    [Fact]
-    public async Task Desactivar_CancelaSoloLosTurnosFuturosActivosYPublicaCadaCambio()
-    {
-        var cargoId = Guid.NewGuid();
-        var id = Guid.NewGuid();
-        var empleados = new RepositorioEmpleadosEnMemoria();
-        empleados.Empleados.Add(new Empleado { Id = id, Nombre = "Ana", Apellido = "Pérez", Cedula = "001", CargoId = cargoId, Activo = true });
-        var turnos = new RepositorioTurnosFalso();
-        var futuro = Turno(id, new DateOnly(2026, 12, 7), EstadoTurno.Programado);
-        var pasado = Turno(id, new DateOnly(2026, 11, 10), EstadoTurno.Programado);
-        turnos.Turnos.Add(futuro);
-        turnos.Turnos.Add(pasado);
-        var publicador = new PublicadorFalso();
-        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), turnos, publicador);
-
-        var resultado = await servicio.CambiarEstadoAsync(id, false, default);
-
-        Assert.False(resultado.Value!.Activo);
-        Assert.Equal(EstadoTurno.Cancelado, futuro.Estado);
-        Assert.Equal(EstadoTurno.Programado, pasado.Estado);
-        Assert.Single(publicador.Publicados);
-    }
-
     private static EmpleadoRequest Datos(Guid cargoId, string cedula = "00100000011") =>
         new("Ana", "Pérez", cedula, "8095550101", $"{cedula}@gira.test", cargoId, Ingreso, 25000,
             [new ContactoEmergenciaDto("Rosa Pérez", "Madre", "8295550000")]);
@@ -247,67 +222,14 @@ public class EmpleadoServiceTests
     private static EmpleadoService CrearServicio(
         RepositorioEmpleadosEnMemoria empleados,
         RepositorioCargosEnMemoria cargos,
-        RepositorioTurnosFalso? turnos = null,
-        PublicadorFalso? publicador = null,
-        RepositorioDisponibilidadFalso? disponibilidad = null,
         UsuariosFalso? usuarios = null) =>
         new(
             empleados,
             cargos,
-            turnos ?? new RepositorioTurnosFalso(),
-            disponibilidad ?? new RepositorioDisponibilidadFalso(),
             new MesasFalsas(),
             new ZonasFalsas(),
             usuarios ?? new UsuariosFalso(),
-            publicador ?? new PublicadorFalso(),
-            new EmpleadoRequestValidator(),
-            new RelojFijo(new DateTimeOffset(2026, 11, 18, 12, 0, 0, TimeSpan.Zero)));
-
-    private static Turno Turno(Guid empleadoId, DateOnly fecha, EstadoTurno estado) =>
-        new() { Id = Guid.NewGuid(), EmpleadoId = empleadoId, CargoId = Guid.NewGuid(), Fecha = fecha,
-            HoraInicio = new TimeOnly(9, 0), HoraFin = new TimeOnly(13, 0), Estado = estado };
-
-    private sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => ahora;
-    }
-
-    private sealed class PublicadorFalso : GIRA.Application.Interfaces.Services.Reservas.IPublicadorEventosSeguro
-    {
-        public List<object> Publicados { get; } = [];
-
-        public Task PublicarAsync<TEvento>(TEvento evento, string referencia, CancellationToken cancellationToken)
-            where TEvento : MediatR.INotification
-        {
-            Publicados.Add(evento!);
-            return Task.CompletedTask;
-        }
-    }
-
-    /// <summary>Repositorio de turnos falso con los métodos que usa el servicio de empleados.</summary>
-    private sealed class RepositorioTurnosFalso : ITurnoRepository
-    {
-        public List<Turno> Turnos { get; } = [];
-
-        public Task<Turno?> BuscarAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult(Turnos.FirstOrDefault(t => t.Id == id));
-
-        public Task<IReadOnlyList<Turno>> ListarPorEmpleadoYFechaAsync(Guid empleadoId, DateOnly fecha, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Turno>>(Turnos.Where(t => t.EmpleadoId == empleadoId && t.Fecha == fecha).ToList());
-
-        public Task<IReadOnlyList<Turno>> ListarPorEmpleadoEntreAsync(Guid empleadoId, DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Turno>>(Turnos.Where(t => t.EmpleadoId == empleadoId && t.Fecha >= desde && t.Fecha <= hasta).ToList());
-
-        public Task<IReadOnlyList<Turno>> ListarFuturosActivosAsync(Guid empleadoId, DateOnly desde, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Turno>>(Turnos.Where(t => t.EmpleadoId == empleadoId && t.Fecha >= desde
-                && (t.Estado == EstadoTurno.Programado || t.Estado == EstadoTurno.Confirmado)).ToList());
-
-        public Task<IReadOnlyList<Turno>> ListarEntreAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Turno>>(Turnos.Where(t => t.Fecha >= desde && t.Fecha <= hasta).ToList());
-
-        public void Agregar(Turno turno) => Turnos.Add(turno);
-
-        public Task GuardarCambiosAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
+            new EmpleadoRequestValidator());
 
     /// <summary>Repositorio de empleados en memoria con la misma forma que el de producción (sin los borrados lógicos).</summary>
     private sealed class RepositorioEmpleadosEnMemoria : IEmpleadoRepository
@@ -353,29 +275,6 @@ public class EmpleadoServiceTests
 
         public Task<Cargo?> BuscarAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(id == cargoExistente ? new Cargo { Id = id, Nombre = "Mesero", RolCuenta = rolCuenta, CantidadPorTurno = 1 } : null);
-
-        public Task<bool> ExisteNombreAsync(string nombre, Guid? excluirId, CancellationToken cancellationToken) =>
-            Task.FromResult(false);
-
-        public void Agregar(Cargo cargo) { }
-
-        public Task GuardarCambiosAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    private sealed class RepositorioDisponibilidadFalso : IDisponibilidadRepository
-    {
-        public List<Disponibilidad> Bloques { get; } = [];
-
-        public Task<IReadOnlyList<Disponibilidad>> ListarPorEmpleadoAsync(Guid empleadoId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<Disponibilidad>>(Bloques.Where(b => b.EmpleadoId == empleadoId).ToList());
-
-        public Task<Disponibilidad?> BuscarAsync(Guid id, CancellationToken cancellationToken) => throw new NotImplementedException();
-
-        public void Agregar(Disponibilidad disponibilidad) => Bloques.Add(disponibilidad);
-
-        public void Eliminar(Disponibilidad disponibilidad) => Bloques.Remove(disponibilidad);
-
-        public Task GuardarCambiosAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class MesasFalsas : IMesaRepository

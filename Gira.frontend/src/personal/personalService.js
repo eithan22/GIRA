@@ -1,20 +1,10 @@
 import { api } from '../security/authService.js';
 
-// Llamadas a /api/cargos y /api/empleados (GI-295, GI-296). Usa la instancia de security,
+// Llamadas a /api/cargos (solo lista: los cargos son fijos), /api/empleados, ausencias y lo propio del empleado (/api/mi). Usa la instancia de security,
 // que adjunta el token de sesión del personal.
 export const personalService = {
   async listarCargos() {
     const response = await api.get('/api/cargos');
-    return response.data;
-  },
-
-  async crearCargo(datos) {
-    const response = await api.post('/api/cargos', datos);
-    return response.data;
-  },
-
-  async actualizarCargo(id, datos) {
-    const response = await api.put(`/api/cargos/${id}`, datos);
     return response.data;
   },
 
@@ -45,17 +35,6 @@ export const personalService = {
     return response.data;
   },
 
-  // Requerimiento de personal por cargo (GI-302, GI-366): GET y PUT con el cargo en el cuerpo.
-  async listarRequerimientos() {
-    const response = await api.get('/api/requerimientos-personal');
-    return response.data;
-  },
-
-  async guardarRequerimiento(datos) {
-    const response = await api.put('/api/requerimientos-personal', datos);
-    return response.data;
-  },
-
   // Ausencias (GI-305, GI-367). Los enums viajan como números: ver personalFormato.js.
   async listarAusencias({ empleadoId } = {}) {
     const response = await api.get('/api/ausencias', { params: { empleadoId: empleadoId || undefined } });
@@ -72,49 +51,9 @@ export const personalService = {
     return response.data;
   },
 
-  // Turnos y planificación (GI-338, GI-301, GI-364). La lista de turnos y la cobertura son rutas distintas.
-  async listarTurnos({ desde, hasta, cargoId } = {}) {
-    const response = await api.get('/api/turnos', { params: { desde, hasta, cargoId: cargoId || undefined } });
-    return response.data;
-  },
-
-  async obtenerCobertura({ desde, hasta, cargoId } = {}) {
-    const response = await api.get('/api/turnos/cobertura', { params: { desde, hasta, cargoId: cargoId || undefined } });
-    return response.data;
-  },
-
-  async crearTurno(datos) {
-    const response = await api.post('/api/turnos', datos);
-    return response.data;
-  },
-
-  async actualizarTurno(id, datos) {
-    const response = await api.put(`/api/turnos/${id}`, datos);
-    return response.data;
-  },
-
-  async cambiarEstadoTurno(id, estado) {
-    const response = await api.patch(`/api/turnos/${id}/estado`, { estado });
-    return response.data;
-  },
-
-  // Disponibilidad y turnos propios del empleado que inició sesión (GI-321, GI-300). El API toma el empleado del usuario.
-  async listarMiDisponibilidad() {
-    const response = await api.get('/api/mi/disponibilidad');
-    return response.data;
-  },
-
-  async agregarMiDisponibilidad(datos) {
-    const response = await api.post('/api/mi/disponibilidad', datos);
-    return response.data;
-  },
-
-  async eliminarMiDisponibilidad(id) {
-    await api.delete(`/api/mi/disponibilidad/${id}`);
-  },
-
-  async listarMisTurnos({ desde, hasta } = {}) {
-    const response = await api.get('/api/mi/turnos', { params: { desde, hasta } });
+  // Horario fijo del empleado que inició sesión (v1.7). El API toma el empleado del usuario.
+  async obtenerMiHorario() {
+    const response = await api.get('/api/mi/horario');
     return response.data;
   },
 
@@ -129,14 +68,4 @@ export const personalService = {
     return response.data;
   },
 
-  // Sugerencias de personal (GI-304, GI-365). Solo cambian el estado de la sugerencia, nunca los turnos.
-  async listarSugerencias({ estado } = {}) {
-    const response = await api.get('/api/turnos/sugerencias', { params: { estado: estado ?? undefined } });
-    return response.data;
-  },
-
-  async resolverSugerencia(id, estado) {
-    const response = await api.patch(`/api/turnos/sugerencias/${id}`, { estado });
-    return response.data;
-  },
 };

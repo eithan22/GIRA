@@ -12,7 +12,6 @@ import {
 } from '../miPersonalFormato.js';
 import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
-import '../planificacion.css';
 
 const FORM_VACIO = { fechaDesde: '', fechaHasta: '', tipo: String(TIPOS_AUSENCIA_OPCIONES[0].valor), motivo: '' };
 

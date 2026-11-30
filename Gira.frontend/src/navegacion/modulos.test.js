@@ -46,11 +46,11 @@ const CONTRATO = {
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa', 'Configuración'],
-      personal: ['Empleados', 'Cargos', 'Requerimientos', 'Ausencias', 'Planificador', 'Sugerencias'],
+      personal: ['Empleados', 'Ausencias'],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: ['Usuarios'],
-      'mi-trabajo': ['Mi turno', 'Mis turnos', 'Mi disponibilidad', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
     },
     entrada: {
       inicio: '/inicio',
@@ -68,11 +68,11 @@ const CONTRATO = {
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa', 'Configuración'],
-      personal: ['Empleados', 'Cargos', 'Requerimientos', 'Ausencias', 'Planificador', 'Sugerencias'],
+      personal: ['Empleados', 'Ausencias'],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mis turnos', 'Mi disponibilidad', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
     },
     entrada: {
       inicio: '/inicio',
@@ -84,22 +84,20 @@ const CONTRATO = {
     },
   },
   Supervisor: {
-    menu: ['Inicio', 'Reservas', 'Personal', 'Inventario'],
+    menu: ['Inicio', 'Reservas', 'Inventario'],
     miTrabajo: ['Mi trabajo'],
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa'],
-      personal: ['Planificador', 'Sugerencias'],
+      personal: [],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección'],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mis turnos', 'Mi disponibilidad', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
     },
     entrada: {
       inicio: '/inicio',
       reservas: '/reservas/agenda',
-      // El Supervisor no puede ver Empleados: entra a Personal por la primera pantalla permitida.
-      personal: '/personal/planificador',
       inventario: '/inventario/insumos',
       'mi-trabajo': '/personal/marcaciones',
     },
@@ -114,7 +112,7 @@ const CONTRATO = {
       inventario: [],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mis turnos', 'Mi disponibilidad', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
     },
     entrada: {
       inicio: '/inicio',
@@ -132,7 +130,7 @@ const CONTRATO = {
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos'],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mis turnos', 'Mi disponibilidad', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
     },
     entrada: {
       inicio: '/inicio',
@@ -238,8 +236,6 @@ test('la ruta actual decide el módulo activo, también en las rutas hijas y las
     '/reservas/configuracion': 'reservas',
     '/personal': 'personal',
     '/personal/empleados': 'personal',
-    '/personal/planificador': 'personal',
-    '/personal/sugerencias': 'personal',
     '/inventario': 'inventario',
     '/inventario/kardex': 'inventario',
     '/analitica/dashboard': 'analitica',
@@ -249,7 +245,6 @@ test('la ruta actual decide el módulo activo, también en las rutas hijas y las
     '/seguridad/usuarios/7f3a/editar': 'seguridad',
     '/personal/marcaciones': 'mi-trabajo',
     '/personal/mis-turnos': 'mi-trabajo',
-    '/personal/mi-disponibilidad': 'mi-trabajo',
     '/personal/mis-ausencias': 'mi-trabajo',
   };
   for (const [ruta, id] of Object.entries(casos)) {
@@ -279,7 +274,7 @@ test('la barra final no cambia el módulo', () => {
 test('la tarjeta muestra el módulo actual con su descripción corta', () => {
   assert.deepEqual(espacioDeTrabajo('/seguridad/usuarios'), { nombre: 'Seguridad', descripcion: 'Acceso y usuarios' });
   assert.deepEqual(espacioDeTrabajo('/reservas/mapa'), { nombre: 'Reservas', descripcion: 'Agenda y salón' });
-  assert.deepEqual(espacioDeTrabajo('/personal/mis-turnos'), { nombre: 'Mi trabajo', descripcion: 'Tus turnos y ausencias' });
+  assert.deepEqual(espacioDeTrabajo('/personal/mis-turnos'), { nombre: 'Mi trabajo', descripcion: 'Tu horario y ausencias' });
 });
 
 test('en Inicio y en las rutas sin módulo la tarjeta usa un texto neutro', () => {

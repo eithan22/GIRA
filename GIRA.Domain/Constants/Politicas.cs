@@ -29,9 +29,7 @@ public static class Politicas
     public const string LeerPersonal = nameof(LeerPersonal);
     /// <summary>Editar, activar o desactivar un empleado ya contratado: solo el Administrador (SRS 5.4, v1.7).</summary>
     public const string EditarEmpleados = nameof(EditarEmpleados);
-    /// <summary>Asignar turnos y resolver sugerencias.</summary>
-    public const string AsignarTurnos = nameof(AsignarTurnos);
-    /// <summary>Ver los turnos propios y registrar disponibilidad (todo el staff).</summary>
+    /// <summary>Ver el horario propio, marcar entrada y salida y pedir ausencias (todo el staff).</summary>
     public const string ConsultarMisTurnos = nameof(ConsultarMisTurnos);
 
     // Analítica

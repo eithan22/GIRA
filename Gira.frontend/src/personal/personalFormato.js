@@ -22,8 +22,6 @@ export const TURNOS = [{ valor: 0, etiqueta: 'Mañana (8:00 a 16:00)' }, { valor
 export const GRUPOS = [{ valor: 0, etiqueta: 'Grupo A (libra la semana 1)' }, { valor: 1, etiqueta: 'Grupo B (libra la semana 2)' }];
 export const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 export const MODO = { POR_TURNO: 0, POR_MESAS: 1 };
-// Las cuentas de Administrador no salen de un cargo: se crean en Seguridad.
-export const ROLES_DE_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina'];
 
 /** "Martes y un sábado sí y otro no (grupo A)". */
 export function textoDescanso(e) {
@@ -32,34 +30,6 @@ export function textoDescanso(e) {
 }
 
 export const textoTurno = (valor) => TURNOS.find((t) => t.valor === valor)?.etiqueta ?? '—';
-
-/** Errores de un cargo: { campo: mensaje }. Vacío si es válido. */
-export function validarCargo({ nombre, descripcion, rolCuenta = '', modo = MODO.POR_TURNO, cantidadPorTurno = '0', mesasPorEmpleado = '1' }) {
-  const errores = {};
-  const nombreLimpio = texto(nombre);
-  if (!nombreLimpio) errores.nombre = 'El nombre del cargo es obligatorio.';
-  else if (nombreLimpio.length > 100) errores.nombre = 'El nombre no puede superar 100 caracteres.';
-  else if (!esTexto(nombreLimpio)) errores.nombre = 'Escribe el nombre del cargo solo con letras.';
-  if (texto(descripcion).length > 250) errores.descripcion = 'La descripción no puede superar 250 caracteres.';
-  if (rolCuenta && !ROLES_DE_CARGO.includes(rolCuenta)) errores.rolCuenta = 'Elige un tipo de cuenta de la lista.';
-  const enRango = (v, min) => /^\d+$/.test(String(v)) && Number(v) >= min && Number(v) <= 50;
-  if (Number(modo) === MODO.POR_MESAS) {
-    if (!enRango(mesasPorEmpleado, 1)) errores.mesasPorEmpleado = 'Las mesas por empleado van de 1 a 50.';
-  } else if (!enRango(cantidadPorTurno, 0)) errores.cantidadPorTurno = 'Las personas por turno van de 0 a 50.';
-  return errores;
-}
-
-/** Cuerpo que espera la API para crear o editar un cargo. */
-export function aEnvioCargo({ nombre, descripcion, rolCuenta = '', modo = MODO.POR_TURNO, cantidadPorTurno = '0', mesasPorEmpleado = '1' }) {
-  return {
-    nombre: texto(nombre),
-    descripcion: texto(descripcion) || null,
-    rolCuenta: rolCuenta || null,
-    modo: Number(modo),
-    cantidadPorTurno: Number(cantidadPorTurno) || 0,
-    mesasPorEmpleado: Number(mesasPorEmpleado) || 1,
-  };
-}
 
 export const PASOS_CONTRATAR = ['Datos personales', 'Contacto de emergencia', 'Contrato', 'Horario de trabajo', 'Acceso a GIRA'];
 
@@ -167,28 +137,6 @@ export function aEnvioAusencia(form) {
     fechaHasta: form.fechaHasta,
     tipo: Number(form.tipo),
     motivo: texto(form.motivo) || null,
-  };
-}
-
-/** Errores de un requerimiento de personal: { campo: mensaje }. Vacío si es válido. */
-export function validarRequerimiento({ cargoId, comensalesPorEmpleado, minimoPorFranja }) {
-  const errores = {};
-  if (!cargoId) errores.cargoId = 'Falta el cargo.';
-  if (!Number.isInteger(Number(comensalesPorEmpleado)) || Number(comensalesPorEmpleado) < 1) {
-    errores.comensalesPorEmpleado = 'Debe ser un número mayor que cero.';
-  }
-  if (!Number.isInteger(Number(minimoPorFranja)) || Number(minimoPorFranja) < 1) {
-    errores.minimoPorFranja = 'Debe ser un número mayor que cero.';
-  }
-  return errores;
-}
-
-/** Cuerpo que espera la API para guardar un requerimiento. */
-export function aEnvioRequerimiento({ cargoId, comensalesPorEmpleado, minimoPorFranja }) {
-  return {
-    cargoId,
-    comensalesPorEmpleado: Number(comensalesPorEmpleado),
-    minimoPorFranja: Number(minimoPorFranja),
   };
 }
 

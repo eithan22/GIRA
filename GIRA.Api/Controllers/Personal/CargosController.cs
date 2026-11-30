@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace GIRA.Api.Controllers.Personal;
 
 /// <summary>
-/// Cargos del personal (GI-311, RF-PER-02): listar, crear y editar. Solo Administrador y Gerente
-/// (<c>GestionarPersonal</c>). Los errores salen como ProblemDetails.
+/// Cargos del personal (RF-PER-02, v1.7): son fijos (Gerente, Supervisor, Mesero y Cocinero) y vienen sembrados; aquí solo
+/// se listan para elegir el cargo al contratar. Los errores salen como ProblemDetails.
 /// </summary>
 [ApiController]
 [Route("api/cargos")]
@@ -25,34 +25,10 @@ public class CargosController : ControllerBase
         _servicio = servicio;
     }
 
-    /// <summary>Lista los cargos ordenados por nombre.</summary>
+    /// <summary>Lista los cargos que se pueden contratar, ordenados por nombre.</summary>
     [HttpGet]
     [Authorize(Policy = Politicas.LeerPersonal)]
     [ProducesResponseType<IReadOnlyList<CargoDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Listar(CancellationToken cancellationToken) =>
         (await _servicio.ListarAsync(cancellationToken)).ToActionResult();
-
-    /// <summary>Crea un cargo. Responde 409 si el nombre ya existe.</summary>
-    [HttpPost]
-    [Authorize(Policy = Politicas.GestionarPersonal)]
-    [ProducesResponseType<CargoDto>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Crear([FromBody] CargoRequest request, CancellationToken cancellationToken)
-    {
-        var resultado = await _servicio.CrearAsync(request, cancellationToken);
-        return resultado.IsSuccess
-            ? StatusCode(StatusCodes.Status201Created, resultado.Value)
-            : resultado.ToActionResult();
-    }
-
-    /// <summary>Edita un cargo por su identificador. Responde 404 si no existe y 409 si el nombre ya lo usa otro.</summary>
-    [HttpPut("{id:guid}")]
-    [Authorize(Policy = Politicas.GestionarPersonal)]
-    [ProducesResponseType<CargoDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Actualizar(Guid id, [FromBody] CargoRequest request, CancellationToken cancellationToken) =>
-        (await _servicio.ActualizarAsync(id, request, cancellationToken)).ToActionResult();
 }

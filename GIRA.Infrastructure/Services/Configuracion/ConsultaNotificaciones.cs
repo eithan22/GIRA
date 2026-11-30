@@ -39,24 +39,9 @@ public class ConsultaNotificaciones : IConsultaNotificaciones
     }
 
     /// <inheritdoc />
-    public Task<Guid?> UsuarioDelEmpleadoAsync(Guid empleadoId, CancellationToken cancellationToken) =>
-        _contexto.Users.AsNoTracking()
-            .Where(u => u.EmpleadoId == empleadoId && u.Activo)
-            .Select(u => (Guid?)u.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-
-    /// <inheritdoc />
     public Task<InsumoAviso?> InsumoAsync(Guid insumoId, CancellationToken cancellationToken) =>
         _contexto.Insumos.AsNoTracking()
             .Where(i => i.Id == insumoId)
             .Select(i => new InsumoAviso(i.Nombre, i.UnidadMedida != null ? i.UnidadMedida.Abreviatura : string.Empty))
             .FirstOrDefaultAsync(cancellationToken);
-
-    /// <inheritdoc />
-    public Task<string?> NombreFranjaAsync(Guid franjaId, CancellationToken cancellationToken) =>
-        _contexto.FranjasHorarias.AsNoTracking().Where(f => f.Id == franjaId).Select(f => f.Nombre).FirstOrDefaultAsync(cancellationToken);
-
-    /// <inheritdoc />
-    public Task<string?> NombreCargoAsync(Guid cargoId, CancellationToken cancellationToken) =>
-        _contexto.Cargos.AsNoTracking().Where(c => c.Id == cargoId).Select(c => c.Nombre).FirstOrDefaultAsync(cancellationToken);
 }

@@ -246,7 +246,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
 
   async function siguiente() {
     const e = validarPasoEmpleado(paso, d);
-    if (paso === 3 && cargoSel && !cargoSel.rolCuenta) e.cargoId = `«${cargoSel.nombre}» no tiene tipo de cuenta. Un Administrador debe indicarlo en Cargos antes de contratar.`;
+    if (paso === 3 && cargoSel && !cargoSel.rolCuenta) e.cargoId = `«${cargoSel.nombre}» no tiene tipo de cuenta y no se puede contratar.`;
     if (paso === 3 && cargoSel?.rolCuenta && (!editando || cambiaCargo) && completo(cargoSel)) {
       e.cargoId = `No hace falta ningún ${cargoSel.nombre.toLowerCase()} más: ya están todos los que se necesitan para cubrir los turnos.`;
     }

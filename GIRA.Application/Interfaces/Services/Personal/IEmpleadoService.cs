@@ -23,4 +23,7 @@ public interface IEmpleadoService
 
     /// <summary>Activa o desactiva un empleado. No lo elimina.</summary>
     Task<OperationResult<EmpleadoDto>> CambiarEstadoAsync(Guid id, bool activo, CancellationToken cancellationToken);
+
+    /// <summary>Horario fijo del empleado, con el nombre de su zona. Falla si no existe.</summary>
+    Task<OperationResult<MiHorarioDto>> MiHorarioAsync(Guid empleadoId, CancellationToken cancellationToken);
 }

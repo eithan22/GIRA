@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.Events.Inventario;
-using GIRA.Application.Events.Personal;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Enums.Inventario;
 using GIRA.Infrastructure.Identity;
@@ -66,26 +65,6 @@ public class NotificacionesEndpointsTests : IClassFixture<GiraApiFactory>
         var despues = await clienteGerente.GetFromJsonAsync<BandejaNotificacionesDto>("/api/notificaciones/mias");
         Assert.Equal(0, despues!.NoLeidas);
         Assert.True(Assert.Single(despues.Notificaciones).Leida);
-    }
-
-    [Fact]
-    public async Task TurnoAsignado_LlegaALaCuentaVinculadaAlEmpleado()
-    {
-        var correo = $"cocina-{Guid.NewGuid():N}@gira.local";
-        var usuarioId = await _factory.CrearUsuarioAsync(correo, Password, true, Roles.Cocina);
-        var empleadoId = Guid.NewGuid();
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var usuarios = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
-            var usuario = await usuarios.FindByIdAsync(usuarioId.ToString());
-            usuario!.EmpleadoId = empleadoId;
-            await usuarios.UpdateAsync(usuario);
-        }
-
-        await PublicarAsync(new TurnoAsignadoEvent(Guid.NewGuid(), empleadoId, new DateOnly(2026, 12, 1), new TimeOnly(8, 0), new TimeOnly(16, 0)));
-
-        var bandeja = await (await ClienteAsync(correo)).GetFromJsonAsync<BandejaNotificacionesDto>("/api/notificaciones/mias");
-        Assert.Equal("Tienes turno el 01/12/2026 de 08:00 a 16:00.", Assert.Single(bandeja!.Notificaciones).Mensaje);
     }
 
     [Fact]

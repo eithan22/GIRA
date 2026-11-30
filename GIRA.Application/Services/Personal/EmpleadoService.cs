@@ -3,11 +3,9 @@ using GIRA.Application.Common;
 using GIRA.Application.Common.Personal;
 using GIRA.Application.DTOs.Personal;
 using GIRA.Application.DTOs.Seguridad.Usuarios;
-using GIRA.Application.Events.Personal;
 using GIRA.Application.Interfaces.Repository.Personal;
 using GIRA.Application.Interfaces.Repository.Reservas;
 using GIRA.Application.Interfaces.Services.Personal;
-using GIRA.Application.Interfaces.Services.Reservas;
 using GIRA.Application.Interfaces.Services.Seguridad.Usuarios;
 using GIRA.Domain.Entities.Personal;
 using GIRA.Domain.Enums.Personal;
@@ -16,8 +14,8 @@ using GIRA.Domain.Exceptions.Personal;
 namespace GIRA.Application.Services.Personal;
 
 /// <summary>
-/// Implementación de <see cref="IEmpleadoService"/> (SRS 5.4, v1.7): contratar crea el empleado, su horario fijo
-/// (como Disponibilidad) y su cuenta de GIRA con el rol del cargo; la cuenta sigue al empleado al editarlo o desactivarlo.
+/// Implementación de <see cref="IEmpleadoService"/> (SRS 5.4, v1.7): contratar crea el empleado con su horario fijo
+/// y su cuenta de GIRA con el rol del cargo; la cuenta sigue al empleado al editarlo o desactivarlo.
 /// </summary>
 public class EmpleadoService : IEmpleadoService
 {
@@ -28,37 +26,25 @@ public class EmpleadoService : IEmpleadoService
     private readonly IEmpleadoRepository _empleados;
     private readonly ICargoRepository _cargos;
     private readonly IValidator<EmpleadoRequest> _validador;
-    private readonly ITurnoRepository _turnos;
-    private readonly IDisponibilidadRepository _disponibilidad;
     private readonly IMesaRepository _mesas;
     private readonly IZonaRepository _zonas;
     private readonly IUsuarioService _usuarios;
-    private readonly IPublicadorEventosSeguro _publicador;
-    private readonly TimeProvider _reloj;
 
-    /// <summary>Crea el servicio con los repositorios, la gestión de cuentas, el validador, el publicador de eventos y el reloj.</summary>
+    /// <summary>Crea el servicio con los repositorios, la gestión de cuentas y el validador.</summary>
     public EmpleadoService(
         IEmpleadoRepository empleados,
         ICargoRepository cargos,
-        ITurnoRepository turnos,
-        IDisponibilidadRepository disponibilidad,
         IMesaRepository mesas,
         IZonaRepository zonas,
         IUsuarioService usuarios,
-        IPublicadorEventosSeguro publicador,
-        IValidator<EmpleadoRequest> validador,
-        TimeProvider reloj)
+        IValidator<EmpleadoRequest> validador)
     {
         _empleados = empleados;
         _cargos = cargos;
-        _turnos = turnos;
-        _disponibilidad = disponibilidad;
         _mesas = mesas;
         _zonas = zonas;
         _usuarios = usuarios;
-        _publicador = publicador;
         _validador = validador;
-        _reloj = reloj;
     }
 
     /// <inheritdoc />
@@ -105,7 +91,7 @@ public class EmpleadoService : IEmpleadoService
         {
             return OperationResult.Failure<EmpleadoContratadoDto>(
                 ErrorType.Conflict,
-                $"El cargo {cargo.Nombre} no tiene tipo de cuenta. Un Administrador debe indicarlo en Cargos antes de contratar.");
+                $"El cargo {cargo.Nombre} no tiene tipo de cuenta.");
         }
 
         if (await _empleados.ExisteCedulaAsync(request.Cedula.Trim(), null, cancellationToken))
@@ -124,9 +110,6 @@ public class EmpleadoService : IEmpleadoService
         Copiar(request, empleado);
         AplicarHorario(empleado, asignacion);
         _empleados.Agregar(empleado);
-
-        // El horario se guarda como Disponibilidad para que el planificador de turnos lo respete (RN-PER-01).
-        var bloques = CrearDisponibilidad(empleado);
         var guardado = await GuardarAsync(empleado, cancellationToken);
         if (guardado.IsFailure)
         {
@@ -148,11 +131,11 @@ public class EmpleadoService : IEmpleadoService
 
             // La cuenta ya existe sin rol: se desactiva para que no pueda entrar.
             await _usuarios.CambiarEstadoAsync(cuenta.Value.Usuario.Id, false, cancellationToken);
-            await DeshacerAsync(empleado, bloques, cancellationToken);
+            await DeshacerAsync(empleado, cancellationToken);
             return OperationResult.Failure<EmpleadoContratadoDto>(roles.Type!.Value, $"No se pudo dar el rol a la cuenta: {roles.Error}");
         }
 
-        await DeshacerAsync(empleado, bloques, cancellationToken);
+        await DeshacerAsync(empleado, cancellationToken);
         return OperationResult.Failure<EmpleadoContratadoDto>(cuenta.Type!.Value, $"No se pudo crear la cuenta de GIRA: {cuenta.Error}");
     }
 
@@ -183,7 +166,6 @@ public class EmpleadoService : IEmpleadoService
         }
 
         var cambioCargo = request.CargoId != empleado.CargoId;
-        var horarioAntes = (empleado.Turno, empleado.DiaLibre);
         AsignacionHorario? horario;
         if (cambioCargo)
         {
@@ -218,16 +200,6 @@ public class EmpleadoService : IEmpleadoService
         if (horario is not null)
         {
             AplicarHorario(empleado, horario);
-        }
-
-        if (horarioAntes != (empleado.Turno, empleado.DiaLibre))
-        {
-            foreach (var bloque in await _disponibilidad.ListarPorEmpleadoAsync(id, cancellationToken))
-            {
-                _disponibilidad.Eliminar(bloque);
-            }
-
-            CrearDisponibilidad(empleado);
         }
 
         // La cuenta va primero: si el correo ya lo usa otra cuenta, falla antes de guardar nada.
@@ -266,34 +238,24 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoDto>(ErrorType.NotFound, NoEncontrado);
         }
 
-        if (!activo && empleado.Activo)
-        {
-            // RN-PER-08 (GI-329): al desactivar se cancelan sus turnos futuros, en la misma operación.
-            // "Futuro" = fecha posterior a hoy. Los turnos de hoy quedan para revisión manual.
-            var futuros = await _turnos.ListarFuturosActivosAsync(id, _reloj.HoyLocal().AddDays(1), cancellationToken);
-            foreach (var turno in futuros)
-            {
-                turno.Estado = EstadoTurno.Cancelado;
-            }
-
-            empleado.Activo = false;
-            await _empleados.GuardarCambiosAsync(cancellationToken);
-            var bloqueo = await SincronizarCuentaAsync(id, false, cancellationToken);
-
-            foreach (var turno in futuros)
-            {
-                await _publicador.PublicarAsync(
-                    new TurnoModificadoEvent(turno.Id, turno.EmpleadoId, "Cancelado por desactivación del empleado"),
-                    $"TurnoId={turno.Id}",
-                    cancellationToken);
-            }
-
-            return bloqueo ?? OperationResult.Success(ToDto(empleado));
-        }
-
         empleado.Activo = activo;
         var resultado = await GuardarAsync(empleado, cancellationToken);
         return resultado.IsSuccess ? await SincronizarCuentaAsync(id, activo, cancellationToken) ?? resultado : resultado;
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<MiHorarioDto>> MiHorarioAsync(Guid empleadoId, CancellationToken cancellationToken)
+    {
+        var empleado = await _empleados.BuscarAsync(empleadoId, cancellationToken);
+        if (empleado is null)
+        {
+            return OperationResult.Failure<MiHorarioDto>(ErrorType.NotFound, NoEncontrado);
+        }
+
+        var zona = empleado.ZonaId is { } zonaId
+            ? (await _zonas.ObtenerNombresAsync([zonaId], cancellationToken)).GetValueOrDefault(zonaId)
+            : null;
+        return OperationResult.Success(new MiHorarioDto(zona, empleado.Turno, empleado.DiaLibre, empleado.Grupo));
     }
 
     /// <summary>Activa o bloquea la cuenta del empleado; devuelve el error si no se pudo, o null si salió bien o no tiene cuenta.</summary>
@@ -322,20 +284,9 @@ public class EmpleadoService : IEmpleadoService
             .ToList();
     }
 
-    private List<Disponibilidad> CrearDisponibilidad(Empleado empleado)
-    {
-        var (inicio, fin) = PlantillaPersonal.Horario(empleado.Turno!.Value);
-        var bloques = PlantillaPersonal.DiasDeTrabajo(empleado.DiaLibre!.Value)
-            .Select(dia => new Disponibilidad { EmpleadoId = empleado.Id, DiaSemana = dia, HoraInicio = inicio, HoraFin = fin })
-            .ToList();
-        bloques.ForEach(_disponibilidad.Agregar);
-        return bloques;
-    }
-
-    private async Task DeshacerAsync(Empleado empleado, List<Disponibilidad> bloques, CancellationToken cancellationToken)
+    private async Task DeshacerAsync(Empleado empleado, CancellationToken cancellationToken)
     {
         empleado.IsDeleted = true;
-        bloques.ForEach(b => b.IsDeleted = true);
         await _empleados.GuardarCambiosAsync(cancellationToken);
     }
 

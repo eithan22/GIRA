@@ -53,3 +53,10 @@ public sealed record PuestoFaltanteDto(Guid CargoId, string Cargo, Guid? ZonaId,
 /// <summary>Activa o desactiva un empleado (no se elimina).</summary>
 /// <param name="Activo">true para activarlo, false para desactivarlo.</param>
 public sealed record CambiarEstadoEmpleadoRequest(bool Activo);
+
+/// <summary>Horario fijo del empleado que inició sesión (v1.7).</summary>
+/// <param name="Zona">Nombre de su zona; null si su cargo no se reparte por zonas.</param>
+/// <param name="Turno">Mañana o Tarde; null si aún no tiene horario.</param>
+/// <param name="DiaLibre">Día libre fijo, de domingo a viernes.</param>
+/// <param name="Grupo">Grupo del sábado: A libra la semana 1 y B la semana 2.</param>
+public sealed record MiHorarioDto(string? Zona, TurnoFijo? Turno, DayOfWeek? DiaLibre, GrupoSabado? Grupo);

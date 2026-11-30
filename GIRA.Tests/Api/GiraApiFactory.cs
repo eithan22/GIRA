@@ -3,6 +3,7 @@ using GIRA.Domain.Entities.Personal;
 using GIRA.Infrastructure.Identity;
 using GIRA.Infrastructure.Persistence.Context;
 using GIRA.Infrastructure.Persistence.Interceptors;
+using GIRA.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -94,5 +95,14 @@ public class GiraApiFactory : WebApplicationFactory<Program>
         db.Add(empleado);
         await db.SaveChangesAsync();
         return empleado.Id;
+    }
+
+    /// <summary>Siembra los cargos fijos (como al arrancar la API) y devuelve el Id del cargo con ese nombre.</summary>
+    public async Task<Guid> CargoFijoAsync(string nombre = "Mesero")
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+        await CargosSeeder.SembrarAsync(db);
+        return await db.Cargos.Where(c => c.Nombre == nombre).Select(c => c.Id).SingleAsync();
     }
 }

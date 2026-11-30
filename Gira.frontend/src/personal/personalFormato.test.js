@@ -3,16 +3,12 @@ import assert from 'node:assert/strict';
 import {
   formatearHoras,
   aEnvioAusencia,
-  aEnvioCargo,
   aEnvioEmpleado,
-  aEnvioRequerimiento,
   etiquetaEstado,
   etiquetaEstadoAusencia,
   mensajeDeError,
   validarAusencia,
-  validarCargo,
   validarEmpleado,
-  validarRequerimiento,
   validarPasoEmpleado,
   soloLetras,
   soloDigitos,
@@ -31,28 +27,6 @@ const empleadoValido = {
   fechaIngreso: '2026-01-15',
   sueldo: '25000',
 };
-
-test('un cargo sin nombre no es válido y uno con nombre sí', () => {
-  assert.equal(validarCargo({ nombre: '   ' }).nombre, 'El nombre del cargo es obligatorio.');
-  assert.deepEqual(validarCargo({ nombre: 'Mesero', descripcion: '' }), {});
-});
-
-test('un cargo con nombre de más de 100 caracteres o con números se rechaza', () => {
-  assert.ok(validarCargo({ nombre: 'a'.repeat(101) }).nombre);
-  assert.ok(validarCargo({ nombre: 'Mesero2' }).nombre);
-});
-
-test('el cargo pide cantidades con números según cómo se calcula el personal', () => {
-  assert.ok(validarCargo({ nombre: 'Mesero', modo: 1, mesasPorEmpleado: '0' }).mesasPorEmpleado);
-  assert.ok(validarCargo({ nombre: 'Gerente', modo: 0, cantidadPorTurno: 'uno' }).cantidadPorTurno);
-  assert.ok(validarCargo({ nombre: 'Gerente', rolCuenta: 'Administrador' }).rolCuenta);
-  assert.deepEqual(validarCargo({ nombre: 'Gerente', rolCuenta: 'Gerente', modo: 0, cantidadPorTurno: '1' }), {});
-});
-
-test('el envío de un cargo manda null en lo vacío y números en las cantidades', () => {
-  assert.deepEqual(aEnvioCargo({ nombre: ' Mesero ', descripcion: ' ', rolCuenta: 'Mesero', modo: '1', mesasPorEmpleado: '2' }),
-    { nombre: 'Mesero', descripcion: null, rolCuenta: 'Mesero', modo: 1, cantidadPorTurno: 0, mesasPorEmpleado: 2 });
-});
 
 test('un empleado válido no tiene errores', () => {
   assert.deepEqual(validarEmpleado(empleadoValido), {});
@@ -130,19 +104,6 @@ test('las etiquetas de estado de ausencia usan los números de la API', () => {
   assert.equal(etiquetaEstadoAusencia(1), 'Aprobada');
   assert.equal(etiquetaEstadoAusencia(2), 'Rechazada');
   assert.equal(etiquetaEstadoAusencia(9), 'Desconocido');
-});
-
-test('un requerimiento necesita cargo y valores mayores que cero', () => {
-  assert.deepEqual(validarRequerimiento({ cargoId: 'c-1', comensalesPorEmpleado: '20', minimoPorFranja: '2' }), {});
-  assert.ok(validarRequerimiento({ cargoId: 'c-1', comensalesPorEmpleado: '0', minimoPorFranja: '2' }).comensalesPorEmpleado);
-  assert.ok(validarRequerimiento({ cargoId: '', comensalesPorEmpleado: '20', minimoPorFranja: '2' }).cargoId);
-});
-
-test('el envío de un requerimiento convierte los valores a número', () => {
-  assert.deepEqual(
-    aEnvioRequerimiento({ cargoId: 'c-1', comensalesPorEmpleado: '20', minimoPorFranja: '2' }),
-    { cargoId: 'c-1', comensalesPorEmpleado: 20, minimoPorFranja: 2 },
-  );
 });
 
 test('formatearHoras muestra horas decimales en texto legible', () => {

@@ -17,7 +17,6 @@ namespace GIRA.Tests.Personal;
 public class EmpleadosEndpointsTests : IAsyncLifetime
 {
     private const string Ruta = "/api/empleados";
-    private const string RutaCargos = "/api/cargos";
 
     private readonly GiraApiFactory _factory = new();
     private HttpClient _cliente = null!;
@@ -40,9 +39,9 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     public async Task Gerente_ContrataYSeCreaLaCuentaConElRolDelCargo()
     {
         Como(Roles.Gerente);
-        var cargo = await CrearCargoAsync("Mesero");
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
 
-        var respuesta = await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id));
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId));
 
         Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
         var contratado = await respuesta.Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
@@ -52,17 +51,17 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
         Como(Roles.Administrador);
         var cuentas = await _cliente.GetFromJsonAsync<PaginaUsuarios>("/api/usuarios");
         var cuenta = Assert.Single(cuentas!.Items, u => u.EmpleadoId == contratado.Empleado.Id);
-        Assert.Equal([Roles.Mesero], cuenta.Roles);
+        Assert.Equal([Roles.Gerente], cuenta.Roles);
     }
 
     [Fact]
     public async Task CedulaRepetida_RecibeConflict()
     {
         Como(Roles.Gerente);
-        var cargo = await CrearCargoAsync("Cocinero");
-        await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id));
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId));
 
-        var repetida = await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id) with { Email = "otra@gira.test" });
+        var repetida = await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId) with { Email = "otra@gira.test" });
 
         Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
     }
@@ -81,8 +80,8 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     public async Task Administrador_DesactivaEmpleado_NoLoElimina_YBloqueaSuCuenta()
     {
         Como(Roles.Administrador);
-        var cargo = await CrearCargoAsync("Bartender");
-        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
         var id = creado!.Empleado.Id;
 
         var desactivado = await _cliente.PatchAsJsonAsync($"{Ruta}/{id}/estado", new CambiarEstadoEmpleadoRequest(false));
@@ -100,11 +99,11 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     public async Task Gerente_ContrataPeroNoEditaNiDesactiva()
     {
         Como(Roles.Gerente);
-        var cargo = await CrearCargoAsync("Mesero");
-        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
         var id = creado!.Empleado.Id;
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PutAsJsonAsync($"{Ruta}/{id}", Datos(cargo.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PutAsJsonAsync($"{Ruta}/{id}", Datos(cargoId))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PatchAsJsonAsync($"{Ruta}/{id}/estado", new CambiarEstadoEmpleadoRequest(false))).StatusCode);
     }
 
@@ -112,16 +111,16 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     public async Task Supervisor_VeLaListaYLosFaltantesPeroNoElSueldo()
     {
         Como(Roles.Gerente);
-        var cargo = await CrearCargoAsync("Mesero");
-        await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id));
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId));
 
         Como(Roles.Supervisor);
         var lista = await _cliente.GetFromJsonAsync<List<EmpleadoDto>>(Ruta);
         var faltantes = await _cliente.GetFromJsonAsync<List<PuestoFaltanteDto>>($"{Ruta}/faltantes");
 
         Assert.Null(Assert.Single(lista!).Sueldo);
-        // 1 por turno → 2 por turno; ya hay 1 en uno de los dos turnos.
-        Assert.Equal(3, faltantes!.Sum(f => f.Faltan));
+        // Gerente: 1 por turno → 2 por turno; ya hay 1 en uno de los dos turnos.
+        Assert.Equal(3, faltantes!.Where(f => f.CargoId == cargoId).Sum(f => f.Faltan));
     }
 
     [Theory]
@@ -151,8 +150,8 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     public async Task CuentaDeEmpleado_NoSeEditaEnUsuarios_NiSeCreaConEmpleado()
     {
         Como(Roles.Administrador);
-        var cargo = await CrearCargoAsync("Mesero");
-        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargo.Id))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
         var cuentas = await _cliente.GetFromJsonAsync<PaginaUsuarios>("/api/usuarios");
         var cuenta = cuentas!.Items.Single(u => u.EmpleadoId == creado!.Empleado.Id);
 
@@ -166,6 +165,23 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Empleado_VeSuHorarioFijo()
+    {
+        Como(Roles.Administrador);
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        var contratado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
+        var cuentas = await _cliente.GetFromJsonAsync<PaginaUsuarios>("/api/usuarios");
+        var cuenta = cuentas!.Items.Single(u => u.EmpleadoId == contratado!.Empleado.Id);
+
+        Como(Roles.Gerente, cuenta.Id);
+        var horario = await _cliente.GetFromJsonAsync<MiHorarioDto>("/api/mi/horario");
+
+        Assert.Equal(contratado!.Empleado.Turno, horario!.Turno);
+        Assert.Equal(contratado.Empleado.DiaLibre, horario.DiaLibre);
+        Assert.Null(horario.Zona);
+    }
+
+    [Fact]
     public async Task SinToken_RecibeUnauthorized()
     {
         _cliente.DefaultRequestHeaders.Authorization = null;
@@ -173,21 +189,15 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync(Ruta)).StatusCode);
     }
 
-    private async Task<CargoDto> CrearCargoAsync(string nombre)
-    {
-        var respuesta = await _cliente.PostAsJsonAsync(RutaCargos, new CargoRequest(nombre, null, Roles.Mesero, ModoPersonal.PorTurno, 1));
-        return (await respuesta.Content.ReadFromJsonAsync<CargoDto>())!;
-    }
-
     private static EmpleadoRequest Datos(Guid cargoId) =>
         new("Ana", "Pérez", "00100000011", "8095550101", "ana@gira.test", cargoId, new DateOnly(2026, 1, 15), 25000,
             [new ContactoEmergenciaDto("Rosa Pérez", "Madre", "8295550000")]);
 
-    private void Como(string rol)
+    private void Como(string rol, Guid? usuarioId = null)
     {
         using var scope = _factory.Services.CreateScope();
         var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
-        var token = tokens.GenerarAccessToken(Guid.NewGuid(), "personal@gira.local", "Personal de Prueba", [rol]).Token;
+        var token = tokens.GenerarAccessToken(usuarioId ?? Guid.NewGuid(), "personal@gira.local", "Personal de Prueba", [rol]).Token;
         _cliente.UsarToken(token);
     }
 

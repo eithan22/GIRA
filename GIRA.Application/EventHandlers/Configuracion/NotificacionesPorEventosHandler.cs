@@ -2,7 +2,6 @@ using System.Globalization;
 using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.Events.Analitica;
 using GIRA.Application.Events.Inventario;
-using GIRA.Application.Events.Personal;
 using GIRA.Application.Interfaces.Services.Configuracion;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Enums.Inventario;
@@ -18,15 +17,11 @@ namespace GIRA.Application.EventHandlers.Configuracion;
 /// </summary>
 public class NotificacionesPorEventosHandler :
     INotificationHandler<AlertaInventarioGeneradaEvent>,
-    INotificationHandler<TurnoAsignadoEvent>,
-    INotificationHandler<TurnoModificadoEvent>,
-    INotificationHandler<SugerenciaTurnoGeneradaEvent>,
     INotificationHandler<RecomendacionGeneradaEvent>,
     INotificationHandler<EntrenamientoModeloFallidoEvent>
 {
     private static readonly string[] Gerencia = [Roles.Administrador, Roles.Gerente];
     private static readonly string[] GerenciaYSupervision = [Roles.Administrador, Roles.Gerente, Roles.Supervisor];
-    private const string MotivoEmpleado = "Empleado";
 
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<NotificacionesPorEventosHandler> _logger;
@@ -58,27 +53,6 @@ public class NotificacionesPorEventosHandler :
         };
     }, ct);
 
-    /// <summary>Turno asignado: avisa al empleado, si tiene cuenta.</summary>
-    public Task Handle(TurnoAsignadoEvent e, CancellationToken ct) => AvisarEmpleadoAsync(e.EmpleadoId,
-        new AvisoNuevo("TurnoAsignado", "Turno asignado",
-            $"Tienes turno el {Fecha(e.Fecha)} de {e.HoraInicio:HH\\:mm} a {e.HoraFin:HH\\:mm}."), ct);
-
-    /// <summary>Turno modificado o cancelado: avisa al empleado, si tiene cuenta.</summary>
-    public Task Handle(TurnoModificadoEvent e, CancellationToken ct) => AvisarEmpleadoAsync(e.EmpleadoId,
-        new AvisoNuevo("TurnoModificado", "Tu turno cambió", $"{e.Cambio}. Revisa «Mis turnos»."), ct);
-
-    /// <summary>Sugerencia de personal: avisa a Gerente, Supervisor y Administrador.</summary>
-    public Task Handle(SugerenciaTurnoGeneradaEvent e, CancellationToken ct) => AvisarRolesAsync(GerenciaYSupervision, async consulta =>
-    {
-        var franja = await consulta.NombreFranjaAsync(e.FranjaHorariaId, ct) ?? "una franja";
-        var cargo = await consulta.NombreCargoAsync(e.CargoId, ct) ?? "un cargo";
-        var cuantas = Math.Abs(e.Diferencia);
-        var personas = cuantas == 1 ? "persona" : "personas";
-        var texto = e.Diferencia > 0 ? $"faltan {cuantas} {personas}" : $"sobran {cuantas} {personas}";
-        return new AvisoNuevo("SugerenciaTurno", $"Sugerencia de personal: {cargo}",
-            $"{franja} del {Fecha(e.Fecha)}: {texto} de {cargo}. Revisa «Sugerencias».");
-    }, ct);
-
     /// <summary>Recomendación de Analítica: avisa a Gerente y Administrador.</summary>
     public Task Handle(RecomendacionGeneradaEvent e, CancellationToken ct) => AvisarRolesAsync(Gerencia,
         _ => Task.FromResult(new AvisoNuevo("Recomendacion", $"Recomendación ({e.Prioridad})", e.Mensaje)), ct);
@@ -96,19 +70,6 @@ public class NotificacionesPorEventosHandler :
         var destinatarios = await consulta.UsuariosConRolesAsync(roles, ct);
         var aviso = await armar(consulta);
         await scope.ServiceProvider.GetRequiredService<INotificacionService>().NotificarAsync(destinatarios, aviso, ct);
-    }
-
-    private async Task AvisarEmpleadoAsync(Guid empleadoId, AvisoNuevo aviso, CancellationToken ct)
-    {
-        using var scope = _scopes.CreateScope();
-        var usuarioId = await scope.ServiceProvider.GetRequiredService<IConsultaNotificaciones>().UsuarioDelEmpleadoAsync(empleadoId, ct);
-        if (usuarioId is null)
-        {
-            _logger.LogInformation("El empleado {EmpleadoId} no tiene una cuenta activa; el aviso {Tipo} no se envió.", empleadoId, aviso.Tipo);
-            return;
-        }
-        await scope.ServiceProvider.GetRequiredService<INotificacionService>()
-            .NotificarAsync([new DestinatarioNotificacion(usuarioId.Value, MotivoEmpleado)], aviso, ct);
     }
 
     private static string Numero(decimal valor) => valor.ToString("0.###", CultureInfo.InvariantCulture);
