@@ -137,7 +137,21 @@ public class CargoServiceTests
     }
 
     private static CargoService CrearServicio(ICargoRepository repo) =>
-        new(repo, new CargoRequestValidator());
+        new(repo, new EmpleadosVacios(), new CargoRequestValidator());
+
+    /// <summary>Sin empleados: cambiar el tipo de cuenta de un cargo no se bloquea.</summary>
+    private sealed class EmpleadosVacios : IEmpleadoRepository
+    {
+        public Task<IReadOnlyList<Empleado>> ListarAsync(bool soloActivos, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Empleado>>([]);
+
+        public Task<Empleado?> BuscarAsync(Guid id, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+        public Task<bool> ExisteCedulaAsync(string cedula, Guid? excluirId, CancellationToken cancellationToken) => throw new NotImplementedException();
+
+        public void Agregar(Empleado empleado) => throw new NotImplementedException();
+
+        public Task GuardarCambiosAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+    }
 
     /// <summary>Repositorio en memoria que imita el comportamiento que necesita el servicio.</summary>
     private sealed class RepositorioCargosEnMemoria : ICargoRepository

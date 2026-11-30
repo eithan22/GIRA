@@ -13,6 +13,9 @@ public interface IUsuarioService
     Task<OperationResult> CambiarEstadoAsync(Guid id, bool activo, CancellationToken ct = default);
     Task<OperationResult<UsuarioActualDto>> ObtenerActualAsync(Guid usuarioId, CancellationToken ct = default);
 
+    /// <summary>Cuenta vinculada a un empleado (la que nace al contratarlo en Personal); null si no tiene.</summary>
+    Task<UsuarioDto?> BuscarPorEmpleadoAsync(Guid empleadoId, CancellationToken ct = default);
+
     /// <summary>Indica si el usuario es el único Administrador activo (GI-132). Reutilizable por GI-99.</summary>
     Task<bool> EsUltimoAdministradorActivoAsync(Guid usuarioId, CancellationToken ct = default);
 

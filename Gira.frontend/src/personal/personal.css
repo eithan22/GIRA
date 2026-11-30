@@ -211,3 +211,28 @@
   margin: 6px 0 0;
   line-height: 1.5;
 }
+
+/* Contratar en 5 pasos (SRS 5.4, v1.7). */
+.pasos-contratar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.pasos-contratar li { flex: 1 1 140px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid #e9ebf2; font-size: 12px; color: #6b7588; }
+.pasos-contratar li b { display: block; font-size: 10px; letter-spacing: .6px; margin-bottom: 2px; }
+.pasos-contratar li.actual { border-color: #6f5bea; color: #3b2fa8; background: #f6f4ff; }
+.pasos-contratar li.hecho { color: #158f6b; }
+
+.contacto-emergencia { border: 1px solid #e3e7ee; border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.contacto-emergencia legend { padding: 0 4px; font: 700 13px Manrope, sans-serif; color: #293448; }
+.contacto-emergencia .form-grid { width: 100%; }
+
+/* Aviso de cuánta gente falta y resúmenes de la ficha. */
+.aviso-personal { padding: 12px 16px; font-size: 13px; color: #3b2fa8; background: #f6f4ff; }
+.aviso-personal p { margin: 0 0 6px; }
+.aviso-personal ul { margin: 6px 0 0; padding-left: 18px; }
+.aviso-personal.aviso-falta { color: #a3313a; background: #fdeeee; }
+
+.ficha-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.ficha-grid section { border: 1px solid #eef0f5; border-radius: 8px; padding: 12px 14px; }
+.ficha-grid h3 { margin: 0 0 8px; font: 700 13px Manrope, sans-serif; color: #293448; }
+.ficha-grid dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12px; }
+.ficha-grid dl > div { display: contents; }
+.ficha-grid dt { color: #6b7588; }
+.ficha-grid dd { margin: 0; color: #2c3647; font-weight: 600; }

@@ -192,6 +192,10 @@ public class UsuarioService : IUsuarioService
         if (usuario.Activo == activo)
             return OperationResult.Success();
 
+        // La cuenta de un empleado sigue su estado en Personal: no se activa si el empleado está inactivo.
+        if (activo && usuario.EmpleadoId.HasValue && await ValidarEmpleadoAsync(usuario.EmpleadoId, ct) is { } errorEmpleado)
+            return OperationResult.Failure(ErrorType.Conflict, $"{errorEmpleado} Actívalo primero en Personal.");
+
         // GI-132: no se puede desactivar al último Administrador activo.
         if (!activo && await EsUltimoAdministradorActivoAsync(id, ct))
             return OperationResult.Failure(ErrorType.Conflict,
@@ -388,6 +392,16 @@ public class UsuarioService : IUsuarioService
             usuario.DebeCambiarPassword));
 
     }
+    public async Task<UsuarioDto?> BuscarPorEmpleadoAsync(Guid empleadoId, CancellationToken ct = default)
+    {
+        var usuario = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.EmpleadoId == empleadoId, ct);
+        if (usuario is null)
+            return null;
+
+        var roles = await _userManager.GetRolesAsync(usuario);
+        return ADto(usuario, roles.ToList());
+    }
+
     private static UsuarioDto ADto(Usuario u, IReadOnlyList<string> roles) =>
         new(u.Id, u.Email ?? string.Empty, u.NombreCompleto, u.Activo, u.EmpleadoId, u.UltimoAcceso, roles);
 

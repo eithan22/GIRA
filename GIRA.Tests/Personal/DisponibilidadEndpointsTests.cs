@@ -92,10 +92,8 @@ public class DisponibilidadEndpointsTests : IAsyncLifetime
     {
         var cargo = await (await _cliente.PostAsJsonAsync("/api/cargos", new CargoRequest("Mesero", null)))
             .Content.ReadFromJsonAsync<CargoDto>();
-        var empleado = await (await _cliente.PostAsJsonAsync("/api/empleados",
-                new EmpleadoRequest("Ana", "Pérez", "001-0000001-1", null, null, cargo!.Id, new DateOnly(2026, 1, 15), 40)))
-            .Content.ReadFromJsonAsync<EmpleadoDto>();
-        return empleado!.Id;
+        var empleadoId = await _factory.CrearEmpleadoAsync(cargo!.Id);
+        return empleadoId;
     }
 
     private void Como(string rol)

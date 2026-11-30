@@ -1,4 +1,5 @@
 using GIRA.Domain.Constants;
+using GIRA.Domain.Entities.Personal;
 using GIRA.Infrastructure.Identity;
 using GIRA.Infrastructure.Persistence.Context;
 using GIRA.Infrastructure.Persistence.Interceptors;
@@ -75,5 +76,23 @@ public class GiraApiFactory : WebApplicationFactory<Program>
 
         await userManager.AddToRolesAsync(usuario, roles);
         return usuario.Id;
+    }
+
+    /// <summary>
+    /// Inserta un empleado activo directo en la base, sin horario ni cuenta, y devuelve su Id. Para pruebas de
+    /// turnos, ausencias y disponibilidad que no deben depender de contratar (que crea horario y cuenta).
+    /// </summary>
+    public async Task<Guid> CrearEmpleadoAsync(Guid cargoId, string cedula = "00100000011")
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+        var empleado = new Empleado
+        {
+            Nombre = "Ana", Apellido = "Pérez", Cedula = cedula, CargoId = cargoId,
+            FechaIngreso = new DateOnly(2026, 1, 15), HorasMaximasSemana = 40, Activo = true,
+        };
+        db.Add(empleado);
+        await db.SaveChangesAsync();
+        return empleado.Id;
     }
 }

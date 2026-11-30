@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { authService } from '../authService.js';
-import { personalService } from '../../personal/personalService.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import RoleSelector from '../components/RoleSelector.jsx';
@@ -10,21 +9,13 @@ export default function UserForm() {
   const { userId } = useParams();
   const navigate = useNavigate();
   const editing = Boolean(userId);
-  const [form, setForm] = useState({ nombre: '', email: '', roles: [], empleadoId: '' });
-  const [empleados, setEmpleados] = useState([]);
+  // Aquí solo se crean cuentas de Administrador; las de empleados nacen al contratarlos en Personal.
+  const [form, setForm] = useState({ nombre: '', email: '', roles: editing ? [] : ['Administrador'], empleadoId: '' });
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    personalService.listarEmpleados({ soloActivos: true })
-      .then((lista) => { if (active) setEmpleados(lista); })
-      .catch(() => { if (active) setEmpleados([]); });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     if (!editing) return undefined;
@@ -59,11 +50,11 @@ export default function UserForm() {
   return (
     <section className="page-section form-page enter">
       <Link to="/seguridad/usuarios" className="back-link"><Icon name="back" size={16} /> Volver a usuarios</Link>
-      <div className="page-heading-row form-heading"><div><span className="eyebrow">GESTIÓN DE CUENTAS</span><h1>{editing ? 'Editar usuario' : 'Crear usuario'}</h1><p>{editing ? 'Actualiza los datos y permisos de esta cuenta.' : 'Registra un nuevo miembro del equipo en GIRA.'}</p></div></div>
+      <div className="page-heading-row form-heading"><div><span className="eyebrow">GESTIÓN DE CUENTAS</span><h1>{editing ? 'Editar usuario' : 'Crear cuenta de Administrador'}</h1><p>{editing ? 'Actualiza los datos y permisos de esta cuenta.' : 'Registra un nuevo miembro del equipo en GIRA.'}</p></div></div>
       {error && <div className="notice-error" role="alert"><span>!</span>{error}</div>}
       <form className="panel user-form" onSubmit={submit}>
         <div className="form-section"><div className="form-section-title"><span className="form-step">01</span><div><h2>Información personal</h2><p>Datos de identificación para la cuenta.</p></div></div>
-          <div className="form-grid"><label className="form-field"><span>Nombre completo <i>*</i></span><input autoComplete="name" value={form.nombre} onChange={(event) => setForm({ ...form, nombre: event.target.value })} placeholder="Ej. Ana Rodríguez" required minLength={2} maxLength={120} /></label><label className="form-field"><span>Correo electrónico <i>*</i></span><input type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="nombre@empresa.com" required maxLength={254} /></label><label className="form-field"><span>Empleado vinculado</span><div className="select-wrap"><select value={form.empleadoId} onChange={(event) => setForm({ ...form, empleadoId: event.target.value })}><option value="">Sin empleado</option>{empleados.map((e) => <option key={e.id} value={e.id}>{e.nombre} {e.apellido}</option>)}</select></div><span className="field-hint">Vincula la cuenta con su registro de empleado para ver sus turnos y disponibilidad.</span></label></div>
+          <div className="form-grid"><label className="form-field"><span>Nombre completo <i>*</i></span><input autoComplete="name" value={form.nombre} onChange={(event) => setForm({ ...form, nombre: event.target.value })} placeholder="Ej. Ana Rodríguez" required minLength={2} maxLength={120} /></label><label className="form-field"><span>Correo electrónico <i>*</i></span><input type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="nombre@empresa.com" required maxLength={254} /></label></div><p className="field-hint">Para dar acceso a un empleado, contrátalo en Personal: su cuenta se crea sola con el rol de su cargo.</p>
         </div>
         <div className="form-section"><div className="form-section-title"><span className="form-step">02</span><div><h2>Roles y permisos</h2><p>Selecciona uno o más roles; sus descripciones te ayudan a elegir.</p></div></div><RoleSelector selected={form.roles} onChange={(roles) => setForm({ ...form, roles })} />{!form.roles.length && <span className="field-hint role-validation">Selecciona al menos un rol.</span>}</div>
         {!editing && <div className="form-tip"><span className="tip-icon"><Icon name="key" size={16} /></span><span><strong>Contraseña temporal</strong><small>Se generará al guardar y solo se mostrará una vez.</small></span></div>}

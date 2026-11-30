@@ -186,14 +186,12 @@ public class AusenciasTests : IAsyncLifetime
             .Content.ReadFromJsonAsync<CargoDto>();
         _cargoId = cargo!.Id;
 
-        var empleado = await (await _cliente.PostAsJsonAsync("/api/empleados",
-                new EmpleadoRequest("Ana", "Pérez", "001-0000001-1", null, null, cargo.Id, new DateOnly(2026, 1, 15), 40)))
-            .Content.ReadFromJsonAsync<EmpleadoDto>();
+        var empleadoId = await _factory.CrearEmpleadoAsync(cargo.Id);
 
-        await _cliente.PostAsJsonAsync($"/api/empleados/{empleado!.Id}/disponibilidad",
+        await _cliente.PostAsJsonAsync($"/api/empleados/{empleadoId}/disponibilidad",
             new DisponibilidadRequest(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(18, 0)));
 
-        return empleado.Id;
+        return empleadoId;
     }
 
     private void Como(string rol)

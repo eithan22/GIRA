@@ -27,6 +27,9 @@ public class CargoConfiguration : IEntityTypeConfiguration<Cargo>
         builder.Property(c => c.Descripcion)
             .HasMaxLength(250);
 
+        builder.Property(c => c.RolCuenta).HasMaxLength(50);
+        builder.Property(c => c.Modo).HasConversion<string>().HasMaxLength(20);
+
         builder.HasIndex(c => c.Nombre)
             .IsUnique()
             .HasFilter("[IsDeleted] = 0")

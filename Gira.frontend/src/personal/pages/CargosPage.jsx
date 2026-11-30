@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { personalService } from '../personalService.js';
-import { aEnvioCargo, mensajeDeError, validarCargo } from '../personalFormato.js';
+import { MODO, ROLES_DE_CARGO, aEnvioCargo, mensajeDeError, soloDigitos, soloLetras, validarCargo } from '../personalFormato.js';
 import '../personal.css';
 import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 
-const FORM_VACIO = { nombre: '', descripcion: '' };
+const FORM_VACIO = { nombre: '', descripcion: '', rolCuenta: '', modo: MODO.POR_TURNO, cantidadPorTurno: '1', mesasPorEmpleado: '1' };
+
+// "1 por turno" o "1 por cada 2 mesas de cada zona".
+const textoPersonal = (c) => (c.modo === MODO.POR_MESAS
+  ? `1 por cada ${c.mesasPorEmpleado} mesa(s) de cada zona`
+  : `${c.cantidadPorTurno} por turno`);
 
 // Catálogo de cargos (GI-362, RF-PER-02): listar, crear y editar.
 export default function CargosPage() {
@@ -30,7 +35,14 @@ export default function CargosPage() {
 
   function editar(cargo) {
     setEditandoId(cargo.id);
-    setForm({ nombre: cargo.nombre, descripcion: cargo.descripcion ?? '' });
+    setForm({
+      nombre: cargo.nombre,
+      descripcion: cargo.descripcion ?? '',
+      rolCuenta: cargo.rolCuenta ?? '',
+      modo: cargo.modo,
+      cantidadPorTurno: String(cargo.cantidadPorTurno),
+      mesasPorEmpleado: String(cargo.mesasPorEmpleado),
+    });
     setErrores({});
     setMensaje('');
   }
@@ -87,15 +99,45 @@ export default function CargosPage() {
           <div className="form-grid">
             <label className="form-field">
               <span>Nombre <i>*</i></span>
-              <input value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Ej. Mesero" maxLength={100} />
+              <input value={form.nombre} onChange={(e) => setForm({ ...form, nombre: soloLetras(e.target.value) })} placeholder="Ej. Mesero" maxLength={100} />
             </label>
             <label className="form-field">
               <span>Descripción</span>
               <input value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} placeholder="Opcional" maxLength={250} />
             </label>
+            <div className="form-field">
+              <span>Tipo de cuenta en GIRA</span>
+              <div className="select-wrap">
+                <select value={form.rolCuenta} onChange={(e) => setForm({ ...form, rolCuenta: e.target.value })}>
+                  <option value="">Sin cuenta (no se puede contratar)</option>
+                  {ROLES_DE_CARGO.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
+              <span className="field-hint">Al contratar, la cuenta del empleado recibe este rol.</span>
+            </div>
+            <div className="form-field">
+              <span>Cuánta gente hace falta</span>
+              <div className="select-wrap">
+                <select value={form.modo} onChange={(e) => setForm({ ...form, modo: Number(e.target.value) })}>
+                  <option value={MODO.POR_TURNO}>Una cantidad fija por turno</option>
+                  <option value={MODO.POR_MESAS}>Según las mesas de cada zona</option>
+                </select>
+              </div>
+            </div>
+            {form.modo === MODO.POR_MESAS ? (
+              <label className="form-field">
+                <span>Mesas por empleado</span>
+                <input value={form.mesasPorEmpleado} onChange={(e) => setForm({ ...form, mesasPorEmpleado: soloDigitos(e.target.value).slice(0, 2) })} inputMode="numeric" />
+              </label>
+            ) : (
+              <label className="form-field">
+                <span>Personas por turno</span>
+                <input value={form.cantidadPorTurno} onChange={(e) => setForm({ ...form, cantidadPorTurno: soloDigitos(e.target.value).slice(0, 2) })} inputMode="numeric" />
+              </label>
+            )}
           </div>
-          {errores.nombre && <p className="inline-error">{errores.nombre}</p>}
-          {errores.descripcion && <p className="inline-error">{errores.descripcion}</p>}
+          <p className="field-hint">Como cada quien libra un sábado sí y otro no, el sistema contrata el doble de lo que debe estar trabajando en cada turno.</p>
+          {Object.values(errores).map((texto) => <p key={texto} className="inline-error">{texto}</p>)}
 
           <div className="form-actions">
             {editandoId && <button type="button" className="button button-secondary" onClick={limpiar}>Cancelar edición</button>}
@@ -114,14 +156,16 @@ export default function CargosPage() {
         </div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Nombre</th><th>Descripción</th><th /></tr></thead>
+            <thead><tr><th>Nombre</th><th>Descripción</th><th>Cuenta</th><th>Personal</th><th /></tr></thead>
             <tbody>
               {cargando ? (
-                <tr><td colSpan="3" className="table-message"><span className="button-spinner" /> Cargando cargos…</td></tr>
+                <tr><td colSpan="5" className="table-message"><span className="button-spinner" /> Cargando cargos…</td></tr>
               ) : cargos.length ? cargos.map((cargo) => (
                 <tr key={cargo.id}>
                   <td><strong>{cargo.nombre}</strong></td>
                   <td>{cargo.descripcion ?? '—'}</td>
+                  <td>{cargo.rolCuenta ?? 'Sin cuenta'}</td>
+                  <td>{cargo.rolCuenta ? textoPersonal(cargo) : '—'}</td>
                   <td>
                     <div className="row-actions">
                       <button type="button" className="button button-secondary button-small" onClick={() => editar(cargo)}>Editar</button>
@@ -129,7 +173,7 @@ export default function CargosPage() {
                   </td>
                 </tr>
               )) : (
-                <tr><td colSpan="3"><div className="empty-state"><strong>Aún no hay cargos</strong><p>Crea el primero con el formulario de arriba.</p></div></td></tr>
+                <tr><td colSpan="5"><div className="empty-state"><strong>Aún no hay cargos</strong><p>Crea el primero con el formulario de arriba.</p></div></td></tr>
               )}
             </tbody>
           </table>

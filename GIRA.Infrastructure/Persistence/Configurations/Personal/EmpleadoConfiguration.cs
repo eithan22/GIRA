@@ -25,6 +25,19 @@ public class EmpleadoConfiguration : IEntityTypeConfiguration<Empleado>
         builder.Property(e => e.Cedula).HasMaxLength(20).IsRequired();
         builder.Property(e => e.Telefono).HasMaxLength(20);
         builder.Property(e => e.Email).HasMaxLength(256);
+        builder.Property(e => e.Sueldo).HasPrecision(12, 2);
+        builder.Property(e => e.Turno).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.DiaLibre).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Grupo).HasConversion<string>().HasMaxLength(1);
+
+        // Varios contactos de emergencia en una columna JSON: siempre se leen y guardan junto con el empleado.
+        builder.OwnsMany(e => e.Contactos, c =>
+        {
+            c.ToJson();
+            c.Property(x => x.Nombre).HasMaxLength(100);
+            c.Property(x => x.Parentesco).HasMaxLength(50);
+            c.Property(x => x.Telefono).HasMaxLength(20);
+        });
 
         builder.HasIndex(e => e.Cedula)
             .IsUnique()

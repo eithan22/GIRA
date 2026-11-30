@@ -14,12 +14,14 @@ public class CargoService : ICargoService
     private const string NombreDuplicado = "Ya existe un cargo con ese nombre.";
 
     private readonly ICargoRepository _repositorio;
+    private readonly IEmpleadoRepository _empleados;
     private readonly IValidator<CargoRequest> _validador;
 
-    /// <summary>Crea el servicio con el repositorio de cargos y el validador de datos.</summary>
-    public CargoService(ICargoRepository repositorio, IValidator<CargoRequest> validador)
+    /// <summary>Crea el servicio con los repositorios de cargos y empleados y el validador de datos.</summary>
+    public CargoService(ICargoRepository repositorio, IEmpleadoRepository empleados, IValidator<CargoRequest> validador)
     {
         _repositorio = repositorio;
+        _empleados = empleados;
         _validador = validador;
     }
 
@@ -54,7 +56,8 @@ public class CargoService : ICargoService
             return OperationResult.Failure<CargoDto>(ErrorType.Conflict, NombreDuplicado);
         }
 
-        var cargo = new Cargo { Nombre = nombre, Descripcion = Normalizar(request.Descripcion) };
+        var cargo = new Cargo();
+        Copiar(request, cargo);
         _repositorio.Agregar(cargo);
 
         try
@@ -90,8 +93,17 @@ public class CargoService : ICargoService
             return OperationResult.Failure<CargoDto>(ErrorType.Conflict, NombreDuplicado);
         }
 
-        cargo.Nombre = nombre;
-        cargo.Descripcion = Normalizar(request.Descripcion);
+        var rolNuevo = Normalizar(request.RolCuenta);
+        if ((rolNuevo != cargo.RolCuenta || request.Modo != cargo.Modo)
+            && (await _empleados.ListarAsync(true, cancellationToken)).Any(e => e.CargoId == id))
+        {
+            // Las cuentas y los puestos de quienes ya tienen el cargo quedarían descuadrados.
+            return OperationResult.Failure<CargoDto>(
+                ErrorType.Conflict,
+                "No se puede cambiar el tipo de cuenta ni la forma de calcular el personal de un cargo que tiene empleados activos.");
+        }
+
+        Copiar(request, cargo);
 
         try
         {
@@ -117,9 +129,20 @@ public class CargoService : ICargoService
         return OperationResult.Failure<CargoDto>(ErrorType.Validation, mensaje);
     }
 
-    private static string? Normalizar(string? descripcion) =>
-        string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
+    private static void Copiar(CargoRequest request, Cargo cargo)
+    {
+        cargo.Nombre = request.Nombre.Trim();
+        cargo.Descripcion = Normalizar(request.Descripcion);
+        cargo.RolCuenta = Normalizar(request.RolCuenta);
+        cargo.Modo = request.Modo;
+        cargo.CantidadPorTurno = request.CantidadPorTurno;
+        cargo.MesasPorEmpleado = request.MesasPorEmpleado;
+    }
+
+    private static string? Normalizar(string? texto) =>
+        string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
     /// <summary>Mapeo manual de la entidad al DTO.</summary>
-    private static CargoDto ToDto(Cargo cargo) => new(cargo.Id, cargo.Nombre, cargo.Descripcion);
+    private static CargoDto ToDto(Cargo c) =>
+        new(c.Id, c.Nombre, c.Descripcion, c.RolCuenta, c.Modo, c.CantidadPorTurno, c.MesasPorEmpleado);
 }

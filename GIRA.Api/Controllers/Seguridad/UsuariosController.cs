@@ -1,4 +1,5 @@
 ﻿using GIRA.Api.Common;
+using GIRA.Application.Common;
 using GIRA.Application.DTOs.Seguridad.Usuarios;
 using GIRA.Application.Interfaces.Services.Seguridad.Usuarios;
 using GIRA.Domain.Constants;
@@ -33,12 +34,15 @@ public class UsuariosController : ControllerBase
     /// <summary>Crea una cuenta con contraseña temporal generada.</summary>
     [HttpPost]
     public async Task<IActionResult> Crear([FromBody] CrearUsuarioRequest request, CancellationToken ct)
-        => (await _usuarios.CrearAsync(request, ct)).ToActionResult();
+        // Las cuentas de empleados nacen al contratarlos en Personal; aquí solo se crean cuentas de Administrador.
+        => request.EmpleadoId.HasValue
+            ? OperationResult.Failure(ErrorType.Validation, "La cuenta de un empleado se crea al contratarlo en Personal.").ToActionResult()
+            : (await _usuarios.CrearAsync(request, ct)).ToActionResult();
 
     /// <summary>Actualiza nombre, correo y empleado vinculado.</summary>
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Actualizar(Guid id, [FromBody] ActualizarUsuarioRequest request, CancellationToken ct)
-        => (await _usuarios.ActualizarAsync(id, request, ct)).ToActionResult();
+        => await DeEmpleadoAsync(id, ct) ?? (await _usuarios.ActualizarAsync(id, request, ct)).ToActionResult();
 
     /// <summary>Activa o desactiva un usuario.</summary>
     [HttpPatch("{id:guid}/estado")]
@@ -48,7 +52,19 @@ public class UsuariosController : ControllerBase
     /// <summary>Reemplaza los roles del usuario (GI-99); el cambio se refleja en su siguiente token.</summary>
     [HttpPut("{id:guid}/roles")]
     public async Task<IActionResult> AsignarRoles(Guid id, [FromBody] AsignarRolesRequest request, CancellationToken ct)
-        => (await _usuarios.AsignarRolesAsync(id, request, ct)).ToActionResult();
+        => await DeEmpleadoAsync(id, ct) ?? (await _usuarios.AsignarRolesAsync(id, request, ct)).ToActionResult();
+
+    /// <summary>
+    /// El correo, el nombre y el rol de la cuenta de un empleado salen de su ficha y su cargo en Personal (SRS 5.4, v1.7):
+    /// devuelve 409 si la cuenta es de un empleado, o null si se puede editar aquí.
+    /// </summary>
+    private async Task<IActionResult?> DeEmpleadoAsync(Guid id, CancellationToken ct)
+    {
+        var usuario = await _usuarios.ObtenerAsync(id, ct);
+        return usuario.Value?.EmpleadoId is null
+            ? null
+            : OperationResult.Failure(ErrorType.Conflict, "Esta cuenta es de un empleado: su correo, nombre y rol se cambian en Personal.").ToActionResult();
+    }
 
     /// <summary>
     /// Resetea la contraseña del usuario (GI-218): devuelve una temporal que deberá cambiar,

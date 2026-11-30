@@ -1588,6 +1588,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("CantidadPorTurno")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1607,10 +1610,22 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int>("MesasPorEmpleado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Modo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RolCuenta")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -1719,12 +1734,20 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DiaLibre")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<DateOnly>("FechaIngreso")
                         .HasColumnType("date");
+
+                    b.Property<string>("Grupo")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
 
                     b.Property<int>("HorasMaximasSemana")
                         .HasColumnType("int");
@@ -1742,7 +1765,15 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<decimal>("Sueldo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<string>("Telefono")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Turno")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -1750,6 +1781,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ZonaId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
@@ -2923,6 +2957,39 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CargoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.OwnsMany("GIRA.Domain.Entities.Personal.ContactoEmergencia", "Contactos", b1 =>
+                        {
+                            b1.Property<Guid>("EmpleadoId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<string>("Nombre")
+                                .IsRequired()
+                                .HasMaxLength(100);
+
+                            b1.Property<string>("Parentesco")
+                                .IsRequired()
+                                .HasMaxLength(50);
+
+                            b1.Property<string>("Telefono")
+                                .IsRequired()
+                                .HasMaxLength(20);
+
+                            b1.HasKey("EmpleadoId", "__synthesizedOrdinal");
+
+                            b1.ToTable("Empleado", "personal");
+
+                            b1
+                                .ToJson("Contactos")
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EmpleadoId");
+                        });
+
+                    b.Navigation("Contactos");
                 });
 
             modelBuilder.Entity("GIRA.Domain.Entities.Personal.MarcacionTurno", b =>

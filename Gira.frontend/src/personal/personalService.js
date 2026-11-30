@@ -23,6 +23,13 @@ export const personalService = {
     return response.data;
   },
 
+  // Cuántos hay y cuántos faltan por contratar en cada puesto (cargo, zona y turno).
+  async listarFaltantes() {
+    const response = await api.get('/api/empleados/faltantes');
+    return response.data;
+  },
+
+  // Contratar: devuelve { empleado, passwordTemporal }; la contraseña solo viene en esta respuesta.
   async crearEmpleado(datos) {
     const response = await api.post('/api/empleados', datos);
     return response.data;
