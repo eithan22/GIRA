@@ -6,6 +6,9 @@
 .dashboard-filtros small { margin-top: 5px; }
 .dashboard-filtros label { display: flex; flex-direction: column; gap: 5px; color: #657187; font-size: 11px; font-weight: 700; }
 .dashboard-filtros input { min-height: 40px; padding: 0 9px; color: #3c4658; border: 1px solid #e4e7ef; border-radius: 7px; background: #fff; }
+.dashboard-hoy { margin-bottom: 15px; }
+.dashboard-periodos-rapidos { display: flex; flex-wrap: wrap; gap: 8px; }
+.dashboard-hoy p { margin: 6px 0 0; color: #596579; font-size: 11px; line-height: 1.5; }
 .dashboard-nota { margin: 0 0 15px; }
 .dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 .dashboard-stat { display: flex; gap: 12px; min-height: 107px; padding: 17px; background: #fff; border: 1px solid #eceef4; border-radius: 10px; }
@@ -39,32 +42,73 @@
 .dashboard-recomendaciones { display: grid; gap: 12px; padding: 0; list-style: none; }
 .dashboard-recomendaciones li { display: grid; gap: 8px; padding: 12px; border: 1px solid #eceef4; border-radius: 8px; color: #354057; font-size: 12px; }
 .dashboard-recomendacion-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
-.dashboard-predicciones { margin-top: 16px; padding: 18px 20px; }
-.dashboard-predicciones h2 { margin: 0 0 6px; color: #354057; font-size: 14px; }
-.dashboard-predicciones p { color: #657187; font-size: 12px; line-height: 1.5; }
-.dashboard-fecha-prediccion { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.dashboard-fecha-prediccion label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; }
-.dashboard-fecha-prediccion :is(input, select) { min-height: 40px; padding: 0 9px; border: 1px solid #e4e7ef; border-radius: 7px; background: #fff; }
-.dashboard-prediccion-lista { display: grid; gap: 12px; padding: 0; list-style: none; }
-.dashboard-prediccion-lista li { display: grid; gap: 6px; padding: 12px; border: 1px solid #eceef4; border-radius: 8px; color: #354057; font-size: 12px; }
+.dashboard-predicciones { margin-top: 16px; padding: 24px; color: #182743; }
+.dashboard-predicciones h2 { margin: 0 0 6px; color: #182743; font-size: 20px; }
+.dashboard-predicciones p { color: #43516a; font-size: 13px; line-height: 1.5; }
+.dashboard-fecha-prediccion { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 20px; }
+.dashboard-fecha-prediccion label { display: flex; flex-direction: column; gap: 5px; color: #182743; font-size: 12px; font-weight: 700; }
+.dashboard-fecha-prediccion :is(input, select) { min-height: 44px; min-width: 175px; padding: 0 10px; color: #182743; border: 1px solid #777598; border-radius: 8px; background: #fff; }
+.dashboard-fecha-prediccion select:disabled { opacity: 1; color: #43516a; background: #f2f1f7; }
+.dashboard-predicciones .button { min-height: 44px; }
+.dashboard-predicciones .button-primary { color: #fff; background: #4936c4; }
+.dashboard-predicciones .button-secondary:hover:not(:disabled) { color: #4936c4; }
+.dashboard-predicciones :is(input, select, button):focus-visible { outline: 3px solid #4936c4; outline-offset: 2px; }
+.dashboard-prediccion-vacia { display: grid; justify-items: center; gap: 8px; margin-top: 22px; padding: 24px; color: #43516a; background: #f5f4fa; border-radius: 10px; text-align: center; }
+.dashboard-prediccion-vacia p { max-width: 480px; margin: 0; }
+.dashboard-comparacion h3 { margin: 24px 0 16px; color: #182743; font-size: 15px; }
+.dashboard-comparacion h3::first-letter { text-transform: uppercase; }
+.dashboard-comparacion-totales { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dashboard-comparacion-totales > div { display: grid; gap: 5px; min-width: 0; padding: 15px; background: #f3f2f9; border-radius: 10px; }
+.dashboard-comparacion-totales span, .dashboard-comparacion-barras span { color: #43516a; font-size: 12px; }
+.dashboard-comparacion-totales strong { color: #182743; font-size: 24px; }
+.dashboard-prediccion-lista { margin: 18px 0 0; padding: 0; list-style: none; }
+.dashboard-prediccion-lista li { display: grid; grid-template-columns: minmax(85px, 1fr) minmax(0, 5fr) auto; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid #e6e5ef; color: #182743; font-size: 12px; }
+.dashboard-comparacion-contenido { min-width: 0; }
+.dashboard-comparacion-contenido small { display: block; margin-top: 8px; color: #43516a; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.dashboard-comparacion-barras { display: grid; gap: 7px; }
+.dashboard-comparacion-barras > div { display: grid; grid-template-columns: 67px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+.dashboard-comparacion-barras strong { color: #182743; text-align: right; }
+.dashboard-comparacion-barra { height: 8px; overflow: hidden; background: #e8e7f2; border-radius: 8px; }
+.dashboard-comparacion-barra span { display: block; height: 100%; border-radius: inherit; }
+.dashboard-comparacion-barra .esperados { background: #aaa1e9; }
+.dashboard-comparacion-barra .vinieron { background: #5140cb; }
+.dashboard-comparacion-etiqueta { padding: 5px 9px; border-radius: 20px; font-size: 11px; white-space: nowrap; }
+.dashboard-comparacion-etiqueta.mas { color: #174483; background: #e2ebff; }
+.dashboard-comparacion-etiqueta.menos { color: #764300; background: #fff0d6; }
+.dashboard-comparacion-etiqueta.neutro { color: #39475c; background: #eaecf2; }
 .dashboard-modelos, .dashboard-feriados { margin-top: 16px; padding: 18px 20px; }
 .dashboard-modelos h2, .dashboard-feriados h2 { margin: 0 0 6px; color: #354057; font-size: 14px; }
 .dashboard-modelos p, .dashboard-feriados p { color: #596579; font-size: 11px; line-height: 1.5; }
-.dashboard-modelos-lista, .dashboard-entrenamiento ul, .dashboard-feriados-lista { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
-.dashboard-modelos-lista li, .dashboard-entrenamiento li, .dashboard-feriados-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px; border: 1px solid #eceef4; border-radius: 8px; color: #354057; font-size: 11px; }
-.dashboard-modelos-lista li > div, .dashboard-feriados-lista li > div { display: grid; gap: 4px; min-width: 0; }
-.dashboard-modelos-lista span, .dashboard-modelos-lista small, .dashboard-entrenamiento span, .dashboard-feriados-lista span { color: #596579; font-size: 10px; overflow-wrap: anywhere; }
-.dashboard-entrenamiento { margin-top: 12px; padding: 12px; background: #faf9ff; border: 1px solid #efecfb; border-radius: 8px; color: #354057; font-size: 11px; }
-.dashboard-modelos-rollback { margin-top: 14px; }
-.dashboard-modelos-rollback label, .dashboard-feriados-form label { display: flex; flex-direction: column; gap: 5px; color: #657187; font-size: 11px; font-weight: 700; }
-.dashboard-modelos-rollback input, .dashboard-feriados-form input { min-height: 40px; padding: 0 9px; color: #3c4658; border: 1px solid #e4e7ef; border-radius: 7px; background: #fff; }
+.dashboard-modelos-cabecera { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; }
+.dashboard-modelos-cabecera h2 { color: #182743; font-size: 18px; }
+.dashboard-modelos-cabecera p { margin: 0; }
+.dashboard-modelos-aviso { display: flex; align-items: start; gap: 12px; margin: 18px 0; padding: 15px; color: #8a4c00; background: #fff3df; border-radius: 9px; font-size: 12px; }
+.dashboard-modelos-aviso svg { flex: none; }
+.dashboard-modelos-aviso p { margin: 5px 0 0; color: #744919; }
+.dashboard-modelos-subtitulo { margin: 18px 0 4px; color: #182743; font-size: 13px; }
+.dashboard-modelos-avance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
+.dashboard-modelos-avance li { min-width: 0; padding: 13px; border: 1px solid #e6e3f2; border-radius: 9px; }
+.dashboard-modelos-franja { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; color: #182743; font-size: 12px; }
+.dashboard-modelos-franja span { padding: 3px 8px; color: #596579; background: #f0eff5; border-radius: 20px; font-size: 10px; }
+.dashboard-modelos-avance progress { display: block; width: 100%; height: 7px; margin: 10px 0 7px; border: 0; border-radius: 7px; overflow: hidden; background: #e8e5f4; }
+.dashboard-modelos-avance progress::-webkit-progress-bar { background: #e8e5f4; }
+.dashboard-modelos-avance progress::-webkit-progress-value { background: #6f5bea; }
+.dashboard-modelos-avance progress::-moz-progress-bar { background: #6f5bea; }
+.dashboard-modelos-avance small { color: #596579; font-size: 10px; }
+.dashboard-modelos .dashboard-modelos-nota { margin: 16px 0; padding: 12px; color: #354057; background: #f3f1fa; border-radius: 9px; }
+.dashboard-feriados-lista { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.dashboard-feriados-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px; border: 1px solid #eceef4; border-radius: 8px; color: #354057; font-size: 11px; }
+.dashboard-feriados-lista li > div { display: grid; gap: 4px; min-width: 0; }
+.dashboard-feriados-lista span { color: #596579; font-size: 10px; overflow-wrap: anywhere; }
+.dashboard-feriados-form label { display: flex; flex-direction: column; gap: 5px; color: #657187; font-size: 11px; font-weight: 700; }
+.dashboard-feriados-form input { min-height: 40px; padding: 0 9px; color: #3c4658; border: 1px solid #e4e7ef; border-radius: 7px; background: #fff; }
 .dashboard-feriados-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .dashboard-feriados-form label { flex: 1; min-width: 160px; }
 .dashboard-feriados-exito { padding: 10px; color: #256443 !important; background: #eef9f2; border-radius: 7px; }
 .dashboard-feriados-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .dashboard .eyebrow, .dashboard .count-badge { color: #5c47bd; }
 .dashboard .page-heading-row p, .dashboard .panel-heading p { color: #596579; }
-.dashboard :is(button, a, input):focus-visible { outline: 3px solid #5c47bd; outline-offset: 2px; }
+.dashboard :is(button, a, input, summary):focus-visible { outline: 3px solid #5c47bd; outline-offset: 2px; }
 body:has(.dashboard) { min-width: 0; }
 @media (max-width: 1050px) { .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
@@ -75,4 +119,14 @@ body:has(.dashboard) { min-width: 0; }
   .dashboard-filtros label { flex: 1; min-width: 130px; }
   .dashboard-contenido { grid-template-columns: 1fr; }
 }
-@media (max-width: 520px) { .dashboard-stats { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .dashboard-stats, .dashboard-modelos-avance { grid-template-columns: 1fr; }
+  .dashboard-predicciones { padding: 18px; }
+  .dashboard-fecha-prediccion label, .dashboard-fecha-prediccion .button { flex: 1 1 100%; }
+  .dashboard-fecha-prediccion :is(input, select) { width: 100%; min-width: 0; }
+  .dashboard-comparacion-totales { gap: 6px; }
+  .dashboard-comparacion-totales > div { padding: 10px; }
+  .dashboard-comparacion-totales strong { font-size: 20px; }
+  .dashboard-prediccion-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .dashboard-comparacion-contenido { grid-column: 1 / -1; grid-row: 2; }
+}

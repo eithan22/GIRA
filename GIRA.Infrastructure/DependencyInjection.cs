@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddInventarioRepositories();
         services.AddInventarioServicios(configuration);
         services.AddScoped<IRegistroAfluenciaRepository, RegistroAfluenciaRepository>();
+        services.AddScoped<IRecuperacionAfluenciaService, RecuperacionAfluenciaService>();
         services.AddScoped<ICapacidadOperativaRepository, CapacidadOperativaRepository>();
         services.AddScoped<IMarcacionTurnoRepository, MarcacionTurnoRepository>();
         services.AddScoped<IKpisRepository, KpisRepository>();
@@ -79,8 +80,6 @@ public static class DependencyInjection
             _ = GeneracionPrediccionRepository.ObtenerRestauranteId(configuration);
             services.AddHostedService<GeneracionPrediccionBackgroundService>();
         }
-        if (configuration.GetValue<bool?>("Analitica:Capacidad:Habilitada") != false)
-            services.AddHostedService<CapacidadOperativaBackgroundService>();
         if (configuration.GetValue<bool?>("Analitica:Entrenamiento:Habilitada") != false)
             services.AddHostedService<EntrenamientoModeloBackgroundService>();
 

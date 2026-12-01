@@ -53,7 +53,7 @@ public sealed class KpisSqlTranslationTests
                         .ContarAlertasAsync(DateTime.UtcNow.AddDays(-30), DateTime.UtcNow, default);
                     break;
                 case "capacidad":
-                    await kpis.ConsultarCapacidadAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), default);
+                    await new CapacidadOperativaRepository(contexto).CalcularCapacidadActualAsync(default);
                     break;
                 case "costos":
                     await kpis.ConsultarCostosAsync(DateTime.UtcNow.AddDays(-30), DateTime.UtcNow, default);

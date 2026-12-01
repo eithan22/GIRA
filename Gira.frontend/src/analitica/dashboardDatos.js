@@ -30,6 +30,24 @@ export function compararPredicciones(predicciones, historial) {
   }));
 }
 
+export function avanceEntrenamiento(franjas, historial, hoy) {
+  if (!Array.isArray(franjas) || !Array.isArray(historial)
+    || franjas.some((franja) => !franja || typeof franja.id !== 'string' || !franja.id
+      || typeof franja.nombre !== 'string' || !franja.nombre || typeof franja.activa !== 'boolean')
+    || historial.some((registro) => !registro || typeof registro.franjaHorariaId !== 'string'
+      || !registro.franjaHorariaId || !validarFechaPrediccion(registro.fecha, hoy)
+      || registro.fecha < sumarDias(hoy, -70) || registro.fecha >= hoy
+      || !Number.isInteger(registro.totalComensales) || registro.totalComensales < 0)) {
+    throw new Error('Respuesta de avance de entrenamiento inválida');
+  }
+  return franjas.filter((franja) => franja.activa).map((franja) => {
+    const fechas = new Set(historial
+      .filter((registro) => registro.franjaHorariaId === franja.id && registro.totalComensales > 0)
+      .map((registro) => registro.fecha));
+    return { id: franja.id, nombre: franja.nombre, observados: fechas.size };
+  });
+}
+
 export function validarPredicciones(datos, fecha) {
   if (!Array.isArray(datos)) throw new Error('Respuesta de predicciones inválida');
   const franjas = new Set();
@@ -53,7 +71,7 @@ export function validarPredicciones(datos, fecha) {
 
 export function validarKpis(datos, periodo) {
   const campos = ['comensalesAtendidos', 'tasaOcupacion', 'tasaNoShow', 'tasaCancelacion',
-    'proporcionWalkIns', 'precisionModelo', 'costoInsumosPorComensal', 'merma', 'horasPersonalPorComensal'];
+    'proporcionWalkIns', 'precisionModelo', 'costoInsumosPorComensal', 'horasPersonalPorComensal'];
   if (!datos || datos.desde !== periodo.desde || datos.hasta !== periodo.hasta
     || campos.some((campo) => datos[campo] !== null && !Number.isFinite(datos[campo]))
     || !Number.isInteger(datos.alertasAbiertas) || datos.alertasAbiertas < 0

@@ -5,6 +5,7 @@ using GIRA.Application.Interfaces.Repository.Analitica;
 using GIRA.Application.Interfaces.Services.Seguridad.Auth;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Entities.Analitica;
+using GIRA.Domain.Entities.Reservas;
 using GIRA.Infrastructure.Persistence.Context;
 using GIRA.Tests.Api;
 using Microsoft.AspNetCore.Hosting;
@@ -127,6 +128,123 @@ public sealed class HistorialAfluenciaEndpointsTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.InternalServerError, respuesta.StatusCode);
         Assert.DoesNotContain("fallo interno de prueba", contenido);
+    }
+
+    [Fact]
+    public async Task Recuperacion_ImportaHechosVerificablesSinDuplicarYAlimentaLosIndicadores()
+    {
+        var dia = new DateOnly(2026, 10, 10);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            db.FranjasHorarias.Add(new FranjaHoraria { Id = _franja, Nombre = "Almuerzo" });
+            var completada = new Reserva { Id = Guid.NewGuid(), Fecha = dia, FranjaHorariaId = _franja, Personas = 5 };
+            completada.HacerCheckIn(4, DateTime.UtcNow);
+            completada.Completar();
+            var noAsistida = new Reserva { Id = Guid.NewGuid(), Fecha = dia, FranjaHorariaId = _franja, Personas = 2 };
+            noAsistida.MarcarNoAsistio();
+            var cancelada = new Reserva { Id = Guid.NewGuid(), Fecha = dia, FranjaHorariaId = _franja, Personas = 3 };
+            cancelada.Cancelar(null);
+            db.Reservas.AddRange(completada, noAsistida, cancelada);
+            db.VisitasSinReserva.Add(new VisitaSinReserva
+            {
+                Id = Guid.NewGuid(), Fecha = dia, FranjaHorariaId = _franja, PersonasReales = 3
+            });
+            db.Set<RegistroAfluencia>().Add(new RegistroAfluencia
+            {
+                Id = Guid.NewGuid(), ReferenciaId = completada.Id, Origen = OrigenRegistroAfluencia.Reserva,
+                Tipo = TipoRegistroAfluencia.VisitaCompletada, Fecha = dia,
+                FranjaHorariaId = _franja, Personas = 4
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Como(Roles.Administrador);
+        const string url = "/api/analitica/historial/recuperacion?desde=2026-10-10&hasta=2026-10-10";
+        for (var i = 0; i < 2; i++)
+        {
+            var respuesta = await _client.PostAsync(url, null);
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            var revisados = await respuesta.Content.ReadFromJsonAsync<RecuperacionAfluenciaDto>();
+            Assert.Equal(new RecuperacionAfluenciaDto(1, 1, 1), revisados);
+        }
+
+        var historial = await _client.GetFromJsonAsync<List<HistorialAfluenciaDto>>(
+            "/api/analitica/historial?desde=2026-10-10&hasta=2026-10-10");
+        var fila = Assert.Single(historial!);
+        Assert.Equal(7, fila.TotalComensales);
+        Assert.Equal(3, fila.ComensalesSinReserva);
+        Assert.Equal(1, fila.ReservasNoAsistidas);
+        var kpis = await _client.GetFromJsonAsync<KpisDto>(
+            "/api/analitica/kpis?desde=2026-10-10&hasta=2026-10-10");
+        Assert.Equal(7, kpis!.ComensalesAtendidos);
+        Assert.Equal(50m, kpis.TasaNoShow);
+    }
+
+    [Fact]
+    public async Task Recuperacion_OrigenInvalido_RespondeErrorSinInsertarDatos()
+    {
+        var dia = new DateOnly(2026, 10, 10);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            db.VisitasSinReserva.AddRange(
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = dia, FranjaHorariaId = _franja, PersonasReales = 2 },
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = dia, FranjaHorariaId = _franja, PersonasReales = 0 });
+            await db.SaveChangesAsync();
+        }
+        Como(Roles.Administrador);
+
+        var respuesta = await _client.PostAsync(
+            "/api/analitica/historial/recuperacion?desde=2026-10-10&hasta=2026-10-10", null);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, respuesta.StatusCode);
+        using var verificacion = _factory.Services.CreateScope();
+        var contexto = verificacion.ServiceProvider.GetRequiredService<GiraDbContext>();
+        Assert.DoesNotContain(contexto.Set<RegistroAfluencia>(), r => r.Fecha == dia);
+    }
+
+    [Fact]
+    public async Task Recuperacion_RegistroContradictorio_NoLoSobrescribe()
+    {
+        var dia = new DateOnly(2026, 10, 10);
+        var referencia = Guid.NewGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            db.FranjasHorarias.Add(new FranjaHoraria { Id = _franja, Nombre = "Almuerzo" });
+            db.VisitasSinReserva.Add(new VisitaSinReserva
+            {
+                Id = referencia, Fecha = dia, FranjaHorariaId = _franja, PersonasReales = 2
+            });
+            db.Set<RegistroAfluencia>().Add(new RegistroAfluencia
+            {
+                Id = Guid.NewGuid(), ReferenciaId = referencia, Origen = OrigenRegistroAfluencia.VisitaSinReserva,
+                Tipo = TipoRegistroAfluencia.VisitaCompletada, Fecha = dia, FranjaHorariaId = _franja, Personas = 3
+            });
+            await db.SaveChangesAsync();
+        }
+        Como(Roles.Administrador);
+
+        var respuesta = await _client.PostAsync(
+            "/api/analitica/historial/recuperacion?desde=2026-10-10&hasta=2026-10-10", null);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, respuesta.StatusCode);
+        using var verificacion = _factory.Services.CreateScope();
+        var contexto = verificacion.ServiceProvider.GetRequiredService<GiraDbContext>();
+        Assert.Equal(3, contexto.Set<RegistroAfluencia>().Single(r => r.ReferenciaId == referencia).Personas);
+    }
+
+    [Fact]
+    public async Task Recuperacion_ExigeAdministradorYRechazaFechasFuturas()
+    {
+        const string url = "/api/analitica/historial/recuperacion?desde=2026-10-10&hasta=2026-10-10";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsync(url, null)).StatusCode);
+        Como(Roles.Gerente);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsync(url, null)).StatusCode);
+        Como(Roles.Administrador);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsync(
+            "/api/analitica/historial/recuperacion?desde=2999-01-01&hasta=2999-01-01", null)).StatusCode);
     }
 
     private sealed class FabricaConRepositorioFallido : GiraApiFactory

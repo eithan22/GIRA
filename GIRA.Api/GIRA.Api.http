@@ -47,6 +47,11 @@ Content-Type: application/json
 GET {{GIRA.Api_HostAddress}}/api/analitica/historial?desde=2026-11-01&hasta=2026-11-30
 Authorization: Bearer PEGA_AQUI_EL_TOKEN
 
+### Recuperar manualmente afluencia histórica (solo Administrador).
+### Escribe en la base conectada; verificar origen y respaldar antes de ejecutar.
+POST {{GIRA.Api_HostAddress}}/api/analitica/historial/recuperacion?desde=2026-11-01&hasta=2026-11-29
+Authorization: Bearer PEGA_AQUI_EL_TOKEN
+
 ### Encolar entrenamiento (Gerente o Administrador; responde 202 Accepted)
 POST {{GIRA.Api_HostAddress}}/api/analitica/modelos/entrenamientos
 Authorization: Bearer PEGA_AQUI_EL_TOKEN
