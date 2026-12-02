@@ -96,14 +96,14 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Gerente_ContrataPeroNoEditaNiDesactiva()
+    public async Task Gerente_ContrataYEditaPeroNoDesactiva()
     {
         Como(Roles.Gerente);
         var cargoId = await _factory.CargoFijoAsync("Gerente");
         var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
         var id = creado!.Empleado.Id;
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PutAsJsonAsync($"{Ruta}/{id}", Datos(cargoId))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _cliente.PutAsJsonAsync($"{Ruta}/{id}", Datos(cargoId))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PatchAsJsonAsync($"{Ruta}/{id}/estado", new CambiarEstadoEmpleadoRequest(false))).StatusCode);
     }
 

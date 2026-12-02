@@ -25,9 +25,9 @@ public sealed record EmpleadoDto(
     GrupoSabado? Grupo);
 
 /// <summary>
-/// Datos para contratar o editar un empleado (SRS 5.4, v1.7). Al contratar, el horario (zona, turno, día libre y grupo)
-/// lo asigna el sistema y estos cuatro campos se ignoran. Al editar (solo el Administrador) se respetan, salvo que
-/// cambie el cargo: entonces el sistema vuelve a asignarlos.
+/// Datos para contratar o editar un empleado (SRS 5.4, v1.7). El Gerente y el Administrador pueden elegir el horario
+/// (zona, turno, día libre y grupo): al contratar, si no se envía ninguno, el sistema lo asigna donde más falta gente.
+/// Al editar se respetan, salvo que cambie el cargo: entonces el sistema vuelve a asignarlos.
 /// </summary>
 public sealed record EmpleadoRequest(
     string Nombre,

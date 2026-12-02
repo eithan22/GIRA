@@ -65,7 +65,7 @@ export function validarPasoEmpleado(paso, form) {
 /** Errores de todos los pasos juntos (para guardar una edición). */
 export const validarEmpleado = (form) => ({ ...validarPasoEmpleado(1, form), ...validarPasoEmpleado(2, form), ...validarPasoEmpleado(3, form) });
 
-/** Cuerpo que espera la API para contratar o editar un empleado. Al contratar, el horario lo pone el sistema. */
+/** Cuerpo que espera la API para contratar o editar un empleado. Si el horario va vacío, el sistema lo asigna al contratar. */
 export function aEnvioEmpleado(form) {
   const numeroONull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
   return {

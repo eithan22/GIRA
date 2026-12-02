@@ -27,7 +27,9 @@ public static class Politicas
     public const string GestionarPersonal = nameof(GestionarPersonal);
     /// <summary>Leer cargos y empleados (solo lectura): Administrador, Gerente y Supervisor. El Supervisor necesita la lista para planificar.</summary>
     public const string LeerPersonal = nameof(LeerPersonal);
-    /// <summary>Editar, activar o desactivar un empleado ya contratado: solo el Administrador (SRS 5.4, v1.7).</summary>
+    /// <summary>Modificar los datos y el horario de un empleado ya contratado: Administrador y Gerente.</summary>
+    public const string ModificarEmpleados = nameof(ModificarEmpleados);
+    /// <summary>Activar o desactivar un empleado ya contratado: solo el Administrador (SRS 5.4, v1.7).</summary>
     public const string EditarEmpleados = nameof(EditarEmpleados);
     /// <summary>Ver el horario propio, marcar entrada y salida y pedir ausencias (todo el staff).</summary>
     public const string ConsultarMisTurnos = nameof(ConsultarMisTurnos);

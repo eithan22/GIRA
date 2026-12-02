@@ -35,6 +35,7 @@ public static class AutorizacionExtensions
             // Personal
             Agregar(Politicas.GestionarPersonal, Roles.Administrador, Roles.Gerente);
             Agregar(Politicas.LeerPersonal, Roles.Administrador, Roles.Gerente, Roles.Supervisor);
+            Agregar(Politicas.ModificarEmpleados, Roles.Administrador, Roles.Gerente);
             Agregar(Politicas.EditarEmpleados, Roles.Administrador);
             Agregar(Politicas.ConsultarMisTurnos, Roles.Todos);
 

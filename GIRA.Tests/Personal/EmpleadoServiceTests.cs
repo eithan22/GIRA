@@ -127,6 +127,65 @@ public class EmpleadoServiceTests
     }
 
     [Fact]
+    public async Task Crear_HorarioElegido_SeRespetaEnVezDeLaAsignacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Tarde, DiaLibre = DayOfWeek.Wednesday, Grupo = GrupoSabado.B }, default);
+
+        Assert.True(resultado.IsSuccess);
+        var empleado = empleados.Empleados.Single();
+        Assert.Equal(TurnoFijo.Tarde, empleado.Turno);
+        Assert.Equal(DayOfWeek.Wednesday, empleado.DiaLibre);
+        Assert.Equal(GrupoSabado.B, empleado.Grupo);
+    }
+
+    [Fact]
+    public async Task Crear_HorarioElegidoIncompleto_DevuelveValidacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Manana, DiaLibre = DayOfWeek.Monday, Grupo = null }, default);
+
+        Assert.Equal(ErrorType.Validation, resultado.Type);
+        Assert.Empty(empleados.Empleados);
+    }
+
+    [Fact]
+    public async Task Crear_DiaLibreSabado_DevuelveValidacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Manana, DiaLibre = DayOfWeek.Saturday, Grupo = GrupoSabado.A }, default);
+
+        Assert.Equal(ErrorType.Validation, resultado.Type);
+        Assert.Empty(empleados.Empleados);
+    }
+
+    [Fact]
+    public async Task Crear_HorarioElegidoEnPuestoCompleto_DevuelveConflicto()
+    {
+        // 1 por turno → 2 por turno. Con dos ya contratados en la Mañana, el puesto está completo.
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+        Assert.True((await servicio.CrearAsync(Elegido(cargoId, "00100000011", TurnoFijo.Manana, GrupoSabado.A), default)).IsSuccess);
+        Assert.True((await servicio.CrearAsync(Elegido(cargoId, "00100000022", TurnoFijo.Manana, GrupoSabado.B), default)).IsSuccess);
+
+        var tercero = await servicio.CrearAsync(Elegido(cargoId, "00100000033", TurnoFijo.Manana, GrupoSabado.A), default);
+
+        Assert.Equal(ErrorType.Conflict, tercero.Type);
+        Assert.Contains("ya está completo", tercero.Error);
+        Assert.Equal(2, empleados.Empleados.Count);
+    }
+
+    [Fact]
     public async Task Crear_LaCuentaFalla_BorraElEmpleadoRecienCreado()
     {
         var cargoId = Guid.NewGuid();
@@ -214,6 +273,9 @@ public class EmpleadoServiceTests
         Assert.Single(todos.Value!);
         Assert.False(usuarios.CuentaActiva);
     }
+
+    private static EmpleadoRequest Elegido(Guid cargoId, string cedula, TurnoFijo turno, GrupoSabado grupo) =>
+        Datos(cargoId, cedula) with { Turno = turno, DiaLibre = DayOfWeek.Sunday, Grupo = grupo };
 
     private static EmpleadoRequest Datos(Guid cargoId, string cedula = "00100000011") =>
         new("Ana", "Pérez", cedula, "8095550101", $"{cedula}@gira.test", cargoId, Ingreso, 25000,

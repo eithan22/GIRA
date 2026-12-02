@@ -20,11 +20,12 @@ const pesos = (n) => (n === null || n === undefined ? '—' : `RD$ ${Number(n).t
 const nombreCompleto = (e) => `${e.nombre} ${e.apellido}`;
 
 // Empleados (SRS 5.4, v1.7): contratar en 5 pasos con cuenta de GIRA, aviso de cuánta gente falta y ficha.
-// Contratan el Gerente y el Administrador; editar y desactivar es solo del Administrador; el Supervisor solo mira.
+// Contratan y modifican el Gerente y el Administrador; activar o desactivar es solo del Administrador; el Supervisor solo mira.
 export default function EmpleadosPage() {
   const { roles } = useAuth();
   const esAdmin = roles.includes('Administrador');
   const puedeContratar = esAdmin || roles.includes('Gerente');
+  const puedeModificar = puedeContratar;
   const [empleados, setEmpleados] = useState([]);
   const [cargos, setCargos] = useState([]);
   const [faltantes, setFaltantes] = useState([]);
@@ -188,12 +189,9 @@ export default function EmpleadosPage() {
           </div>
           <div className="modal-actions">
             <button type="button" className="button button-secondary" onClick={() => setFicha(null)}>Cerrar</button>
-            {esAdmin ? (
-              <>
-                <button type="button" className="button button-secondary" onClick={() => cambiarEstado(ficha)}>{ficha.activo ? 'Desactivar' : 'Activar'}</button>
-                <button type="button" className="button button-primary" onClick={() => editar(ficha)}>Editar</button>
-              </>
-            ) : <span className="field-hint">Solo el Administrador puede editar o desactivar.</span>}
+            {esAdmin && <button type="button" className="button button-secondary" onClick={() => cambiarEstado(ficha)}>{ficha.activo ? 'Desactivar' : 'Activar'}</button>}
+            {puedeModificar && <button type="button" className="button button-primary" onClick={() => editar(ficha)}>Editar</button>}
+            {!esAdmin && <span className="field-hint">Solo el Administrador puede activar o desactivar.</span>}
           </div>
         </Modal>
       )}
@@ -224,7 +222,7 @@ function Campo({ etiqueta, error, pista, children }) {
   );
 }
 
-// Contratar (sin id) o editar (con id, solo el Administrador) en 5 pasos. Al contratar, el horario lo asigna el servidor.
+// Contratar (sin id) o editar (con id) en 5 pasos. El horario es opcional: si se deja vacío, lo asigna el servidor.
 function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancelar }) {
   const editando = Boolean(id);
   const [d, setD] = useState(inicial);
@@ -251,9 +249,11 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
     if (paso === 3 && cargoSel?.rolCuenta && (!editando || cambiaCargo) && completo(cargoSel)) {
       e.cargoId = `No hace falta ningún ${cargoSel.nombre.toLowerCase()} más: ya están todos los que se necesitan para cubrir los turnos.`;
     }
-    if (paso === 4 && editando && !cambiaCargo) {
-      if (d.turno === '' || d.diaLibre === '' || d.grupo === '') e.horario = 'Elige turno, día libre y grupo del sábado.';
-      if (cargoSel?.modo === MODO.POR_MESAS && !d.zonaId) e.horario = 'Elige la zona: este cargo se reparte por mesas.';
+    if (paso === 4 && !cambiaCargo) {
+      // Horario opcional: si se deja todo vacío, el sistema lo asigna. Si se elige algo, hay que elegir turno, día libre y grupo.
+      const elegidos = [d.turno, d.diaLibre, d.grupo].filter((v) => v !== '').length;
+      if (elegidos > 0 && elegidos < 3) e.horario = 'Elige turno, día libre y grupo del sábado, o déjalos todos vacíos.';
+      if (elegidos === 3 && cargoSel?.modo === MODO.POR_MESAS && !d.zonaId) e.horario = 'Elige la zona: este cargo se reparte por mesas.';
     }
     setErrores(e);
     if (Object.keys(e).length) return;
@@ -333,7 +333,9 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
             </div>
           )}
 
-          {paso === 4 && (editando && !cambiaCargo ? (
+          {paso === 4 && (!cambiaCargo ? (
+            <>
+            <p className="field-hint">Déjalos vacíos para que el sistema lo ponga donde más falta gente, o elige los cuatro.</p>
             <div className="form-grid">
               {cargoSel?.modo === MODO.POR_MESAS && (
                 <div className="form-field"><span>Zona</span><div className="select-wrap">
@@ -351,24 +353,33 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
               </div></div>
               {errores.horario && <p className="inline-error">{errores.horario}</p>}
             </div>
+            </>
           ) : (
             <div className="aviso-personal">
-              <p><strong>El sistema le asigna el horario al guardar.</strong> Lo pone donde más falta gente de «{cargoSel?.nombre}»{cargoSel?.modo === MODO.POR_MESAS ? ' (zona y turno)' : ''}, con un día libre fijo de domingo a viernes y un sábado sí y otro no.</p>
+              <p><strong>Al cambiar de cargo, el sistema le asigna el horario.</strong> Lo pone donde más falta gente de «{cargoSel?.nombre}»{cargoSel?.modo === MODO.POR_MESAS ? ' (zona y turno)' : ''}, con un día libre fijo de domingo a viernes y un sábado sí y otro no.</p>
               <p>Turnos de 8 horas: Mañana de 8:00 a 16:00 y Tarde de 16:00 a 24:00. Se llega 15 minutos antes a ponchar.</p>
               <p>Ahora faltan {faltanDe(d.cargoId)} de este cargo.</p>
             </div>
           ))}
 
           {paso === 5 && (
-            <div className="ficha-grid">
-              <section><h3>Cuenta de GIRA</h3><dl>
-                <dt>Correo</dt><dd>{d.email}</dd><dt>Rol</dt><dd>{cargoSel?.rolCuenta}</dd>
-              </dl>
-              <p className="field-hint">{editando ? 'La cuenta ya existe. Si cambiaste el cargo o el correo, se actualiza sola.' : 'Se crea al guardar, con una contraseña temporal que verás una sola vez.'}</p></section>
-              <section><h3>Resumen</h3><dl>
-                <dt>Empleado</dt><dd>{nombreCompleto(d)}</dd><dt>Cargo</dt><dd>{cargoSel?.nombre}</dd>
-                <dt>Emergencia</dt><dd>{d.contactos.map((c) => `${c.nombre} · ${c.telefono}`).join(' / ')}</dd>
-              </dl></section>
+            <div className="acceso-grid">
+              <section className="acceso-card acceso-card-principal">
+                <h3>Cuenta de GIRA</h3>
+                <dl>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Correo</dt><dd>{d.email}</dd></div>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Rol</dt><dd>{cargoSel?.rolCuenta}</dd></div>
+                </dl>
+                <p className="acceso-nota">{editando ? 'La cuenta ya existe. Si cambiaste el cargo o el correo, se actualiza sola.' : 'Se crea al guardar, con una contraseña temporal que verás una sola vez.'}</p>
+              </section>
+              <section className="acceso-card acceso-card-principal">
+                <h3>Resumen</h3>
+                <dl>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Empleado</dt><dd>{nombreCompleto(d)}</dd></div>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Cargo</dt><dd>{cargoSel?.nombre}</dd></div>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Emergencia</dt><dd>{d.contactos.map((c) => `${c.nombre} · ${c.telefono}`).join(' / ')}</dd></div>
+                </dl>
+              </section>
             </div>
           )}
 

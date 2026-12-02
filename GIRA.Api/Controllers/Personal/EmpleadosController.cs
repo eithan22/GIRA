@@ -68,7 +68,7 @@ public class EmpleadosController : ControllerBase
 
     /// <summary>Edita un empleado por su identificador.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Politicas.EditarEmpleados)]
+    [Authorize(Policy = Politicas.ModificarEmpleados)]
     [ProducesResponseType<EmpleadoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

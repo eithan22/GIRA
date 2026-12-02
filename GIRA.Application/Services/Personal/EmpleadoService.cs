@@ -99,11 +99,29 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, CedulaDuplicada);
         }
 
-        // El sistema pone zona, turno y descanso donde más falta gente; si no falta nadie, no se contrata.
-        var asignacion = PlantillaPersonal.Asignar(cargo, await _empleados.ListarAsync(true, cancellationToken), await ZonasAsync(cancellationToken));
-        if (asignacion is null)
+        // Horario elegido por el Gerente o el Administrador; si no eligió ninguno, el sistema lo pone donde más falta gente.
+        var activos = await _empleados.ListarAsync(true, cancellationToken);
+        var zonas = await ZonasAsync(cancellationToken);
+        AsignacionHorario asignacion;
+        if (request.Turno is null && request.DiaLibre is null && request.Grupo is null)
         {
-            return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, CargoCompleto(cargo));
+            var automatica = PlantillaPersonal.Asignar(cargo, activos, zonas);
+            if (automatica is null)
+            {
+                return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, CargoCompleto(cargo));
+            }
+
+            asignacion = automatica;
+        }
+        else
+        {
+            var elegido = HorarioElegido(cargo, request, activos, zonas);
+            if (elegido.IsFailure)
+            {
+                return OperationResult.Failure<EmpleadoContratadoDto>(elegido.Type!.Value, elegido.Error!);
+            }
+
+            asignacion = elegido.Value!;
         }
 
         var empleado = new Empleado { Activo = true, HorasMaximasSemana = PlantillaPersonal.HorasMaximasSemana };
@@ -288,6 +306,47 @@ public class EmpleadoService : IEmpleadoService
     {
         empleado.IsDeleted = true;
         await _empleados.GuardarCambiosAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Valida el horario que eligió el Gerente o el Administrador al contratar: turno, día libre de domingo a viernes y grupo
+    /// (y zona, si el cargo se reparte por mesas). El puesto elegido debe existir y todavía tener hueco (RN-PER-13).
+    /// </summary>
+    private static OperationResult<AsignacionHorario> HorarioElegido(
+        Cargo cargo,
+        EmpleadoRequest request,
+        IReadOnlyCollection<Empleado> activos,
+        IReadOnlyCollection<ZonaMesas> zonas)
+    {
+        if (request.Turno is null || request.DiaLibre is null || request.Grupo is null)
+        {
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Elige turno, día libre y grupo del sábado, o deja que el sistema lo asigne.");
+        }
+
+        if (request.DiaLibre == DayOfWeek.Saturday)
+        {
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "El día libre va de domingo a viernes: el sábado lo define el grupo.");
+        }
+
+        var porMesas = cargo.Modo == ModoPersonal.PorMesas;
+        if (porMesas && request.ZonaId is null)
+        {
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Elige la zona: este cargo se reparte por mesas.");
+        }
+
+        var zonaId = porMesas ? request.ZonaId : null;
+        var puesto = PlantillaPersonal.Puestos([cargo], activos, zonas).FirstOrDefault(p => p.ZonaId == zonaId && p.Turno == request.Turno);
+        if (puesto is null)
+        {
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Ese turno no existe para este cargo en la zona elegida.");
+        }
+
+        if (puesto.Faltan == 0)
+        {
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Conflict, $"Ese puesto ya está completo: no hace falta otro {cargo.Nombre.ToLowerInvariant()} en ese turno.");
+        }
+
+        return OperationResult.Success(new AsignacionHorario(zonaId, request.Turno.Value, request.DiaLibre.Value, request.Grupo.Value));
     }
 
     private static string CargoCompleto(Cargo cargo) =>
