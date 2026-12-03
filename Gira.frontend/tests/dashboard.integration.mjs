@@ -1,5 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
@@ -20,6 +21,38 @@ after(async () => {
   await server?.close();
 });
 
+async function comprobarAccesibilidad(panel) {
+  const resultado = await panel.evaluate((elemento) => {
+    const color = (valor) => valor.match(/[\d.]+/g)?.map(Number);
+    const luminancia = (rgb) => rgb.slice(0, 3).map((v) => {
+      const canal = v / 255;
+      return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+    }).reduce((suma, canal, i) => suma + canal * [0.2126, 0.7152, 0.0722][i], 0);
+    const errores = [];
+    for (const nodo of elemento.querySelectorAll('*')) {
+      const texto = [...nodo.childNodes].some((hijo) => hijo.nodeType === Node.TEXT_NODE && hijo.textContent.trim());
+      if ((!texto && !nodo.matches('input, select, button')) || !nodo.getClientRects().length) continue;
+      const estilo = getComputedStyle(nodo);
+      let fondo = nodo;
+      let rgbFondo;
+      while (fondo && !rgbFondo) {
+        const valor = color(getComputedStyle(fondo).backgroundColor);
+        if (valor && (valor.length < 4 || valor[3] === 1)) rgbFondo = valor;
+        fondo = fondo.parentElement;
+      }
+      const rgbTexto = color(estilo.color);
+      if (!rgbTexto || !rgbFondo) continue;
+      const [claro, oscuro] = [luminancia(rgbTexto), luminancia(rgbFondo)].sort((a, b) => b - a);
+      const contraste = (claro + 0.05) / (oscuro + 0.05);
+      if (contraste < 4.5) errores.push(`${nodo.tagName} ${nodo.textContent.trim().slice(0, 35)}: ${contraste.toFixed(2)}`);
+      if (nodo.matches('input, select, button') && nodo.getBoundingClientRect().height < 43.99)
+        errores.push(`${nodo.tagName} ${nodo.textContent.trim()}: ${nodo.getBoundingClientRect().height}px`);
+    }
+    return errores;
+  });
+  assert.deepEqual(resultado, []);
+}
+
 async function pagina(role = 'Gerente') {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -31,7 +64,7 @@ async function pagina(role = 'Gerente') {
   let descartada = false;
   let primeraFecha = null;
   let feriados = [];
-  let modelos = [
+  const modelos = [
     { id: 'modelo-vigente', franjaHorariaId: 'franja-prueba', franja: 'Almuerzo', version: 'ssa-vigente',
       entrenamientoDesde: '2026-09-01', entrenamientoHasta: '2026-10-26',
       validacionDesde: '2026-10-27', validacionHasta: '2026-11-09',
@@ -41,11 +74,22 @@ async function pagina(role = 'Gerente') {
       validacionDesde: '2026-09-26', validacionHasta: '2026-10-09',
       mae: 3, rmse: 4, creadoEn: '2026-10-10T12:00:00Z', activo: false },
   ];
-  let trabajoEntrenamiento = null;
-  let entrenamientoSinDatos = false;
+  let historialAvance = [];
+  let fallarAvance = false;
+  let casoComparacion = null;
+  let fallarHistorial = false;
   const consultas = [];
   const consultasPrediccion = [];
   let variasFranjas = false;
+  await page.route('**/hubs/notificaciones/negotiate?**', (route) => route.fulfill({
+    json: { negotiateVersion: 1, connectionId: 'prueba', connectionToken: 'prueba',
+      availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text'] }] },
+  }));
+  await page.routeWebSocket('**/hubs/notificaciones?**', (socket) => {
+    socket.onMessage((mensaje) => {
+      if (typeof mensaje === 'string' && mensaje.includes('"protocol"')) socket.send('{}\u001e');
+    });
+  });
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -56,6 +100,8 @@ async function pagina(role = 'Gerente') {
     let status = 200;
     if (url.pathname === '/api/auth/me') {
       data = { id: 'usuario-prueba', nombre: 'Gerente', roles: [role], activo: true };
+    } else if (url.pathname === '/api/notificaciones/mias') {
+      data = { notificaciones: [], noLeidas: 0 };
     } else if (url.pathname === '/api/analitica/kpis') {
       status = fallarKpis ? 503 : 200;
       data = { desde, hasta, comensalesAtendidos: 21, tasaOcupacion: null, tasaNoShow: 0,
@@ -77,12 +123,34 @@ async function pagina(role = 'Gerente') {
         afluenciaEstimada: 8, limiteInferior: null, limiteSuperior: null,
         bajaConfianza: false, generadaEn: '2026-11-20T12:00:00Z', versionModelo: 'ssa-prueba',
       });
+      if (casoComparacion) {
+        predicciones.splice(0, predicciones.length, ...casoComparacion.predicciones.map((item) => ({
+          fecha: desde, limiteInferior: null, limiteSuperior: null, bajaConfianza: false,
+          generadaEn: '2026-11-20T12:00:00Z', versionModelo: 'ssa-prueba', ...item,
+        })));
+      }
       data = fallar ? { detail: 'detalle interno que no debe mostrarse' }
         : vacio ? []
           : predicciones.filter((prediccion) => !url.searchParams.get('franjaId')
             || prediccion.franjaHorariaId === url.searchParams.get('franjaId'));
     } else if (url.pathname === '/api/analitica/historial') {
-      data = desde === hasta ? [{ fecha: desde, franjaHorariaId: 'franja-prueba', totalComensales: 7 }] : [];
+      const inicioAvance = new Date(`${hasta}T00:00:00Z`);
+      inicioAvance.setUTCDate(inicioAvance.getUTCDate() - 69);
+      if (desde === inicioAvance.toISOString().slice(0, 10)) {
+        status = fallarAvance ? 503 : 200;
+        data = historialAvance.map((registro) => ({ ...registro, fecha: hasta }));
+      } else {
+        status = fallarHistorial ? 503 : 200;
+        data = desde === hasta ? (casoComparacion
+          ? casoComparacion.reales.map((registro) => ({ ...registro, fecha: desde }))
+          : [{ fecha: desde, franjaHorariaId: 'franja-prueba', totalComensales: 7 }]) : [];
+      }
+    } else if (url.pathname === '/api/reservas/franjas') {
+      data = [
+        { id: 'franja-prueba', nombre: 'Almuerzo', activa: true },
+        { id: 'franja-cena', nombre: 'Cena', activa: true },
+        { id: 'franja-inactiva', nombre: 'Cerrada', activa: false },
+      ];
     } else if (url.pathname === '/api/analitica/recomendaciones' && request.method() === 'GET') {
       data = descartada ? [] : [{ id: 'recomendacion-prueba', fecha: desde || '2026-11-20', tipo: 'Analítica',
         mensaje: 'Se necesitan más datos.', prioridad: 'Media', estado: 'Nueva', origen: 'Predicción',
@@ -92,26 +160,6 @@ async function pagina(role = 'Gerente') {
       status = 204;
     } else if (url.pathname === '/api/analitica/modelos' && request.method() === 'GET') {
       data = modelos;
-    } else if (url.pathname === '/api/analitica/modelos/entrenamientos' && request.method() === 'POST') {
-      status = 202;
-      data = { id: 'entrenamiento-prueba', estado: 'EnCola' };
-      trabajoEntrenamiento = {
-        id: 'entrenamiento-prueba', estado: 'Completado',
-        solicitadoEn: '2026-11-20T12:00:00Z', iniciadoEn: '2026-11-20T12:01:00Z',
-        finalizadoEn: '2026-11-20T12:02:00Z', error: null,
-        resultados: entrenamientoSinDatos
-          ? [{ franjaHorariaId: 'franja-prueba', franja: 'Almuerzo', estado: 'DatosInsuficientes',
-            observacionesEntrenamiento: 0, observacionesValidacion: 0, mae: null, rmse: null,
-            maeReferencia: null, versionModelo: null }]
-          : [{ franjaHorariaId: 'franja-prueba', franja: 'Almuerzo', estado: 'Activado',
-            observacionesEntrenamiento: 56, observacionesValidacion: 14, mae: 1, rmse: 2,
-            maeReferencia: 2, versionModelo: 'ssa-nuevo' }],
-      };
-    } else if (url.pathname === '/api/analitica/modelos/entrenamientos/entrenamiento-prueba') {
-      data = trabajoEntrenamiento;
-    } else if (url.pathname === '/api/analitica/modelos/modelo-anterior/activar' && request.method() === 'POST') {
-      modelos = modelos.map((modelo) => ({ ...modelo, activo: modelo.id === 'modelo-anterior' }));
-      status = 204;
     } else if (url.pathname === '/api/feriados' && request.method() === 'GET') {
       data = feriados;
     } else if (url.pathname === '/api/feriados' && request.method() === 'POST') {
@@ -132,7 +180,10 @@ async function pagina(role = 'Gerente') {
   });
   return { context, page, consultas, consultasPrediccion,
     variasFranjas: (valor) => { variasFranjas = valor; },
-    entrenamientoSinDatos: (valor) => { entrenamientoSinDatos = valor; },
+    casoComparacion: (valor) => { casoComparacion = valor; },
+    fallarHistorial: (valor) => { fallarHistorial = valor; },
+    historialAvance: (valor) => { historialAvance = valor; },
+    fallarAvance: (valor) => { fallarAvance = valor; },
     fallar: (valor) => { fallar = valor; }, vacio: (valor) => { vacio = valor; },
     fallarKpis: (valor) => { fallarKpis = valor; }, demorarPrediccion: (valor) => { demorarPrediccion = valor; } };
 }
@@ -144,34 +195,34 @@ test('gerencia consulta KPI y predicciones, cambia fecha y maneja vacío, error 
     await page.goto(`${base}/gerencia/dashboard`);
     await page.getByRole('heading', { name: 'Dashboard gerencial' }).waitFor();
     await page.getByText('Se necesitan más datos.').waitFor();
-    await page.getByText('Afluencia real: 7 comensales').waitFor();
+    await page.locator('.dashboard-comparacion-totales > div').nth(1).getByText('7', { exact: true }).waitFor();
     assert.equal(await page.locator('.dashboard-stat').filter({ hasText: 'Comensales registrados' }).locator('strong').innerText(), '21');
-    assert.equal(await page.getByText('Baja confianza', { exact: false }).count(), 1);
-    const campo = page.getByLabel('Fecha de predicción o comparación');
+    assert.equal(await page.locator('.dashboard-stat').count(), 9);
+    assert.equal(await page.locator('.dashboard-stat').getByText('Merma', { exact: true }).count(), 0);
+    assert.match(await page.locator('.dashboard-stat').filter({ hasText: 'Tasa de ocupación' }).innerText(), /capacidad y horarios actuales/);
+    assert.equal(await page.locator('.dashboard-predicciones').getByText('Baja confianza', { exact: false }).count(), 1);
+    const campo = page.getByLabel('Día', { exact: true });
     const anterior = await campo.inputValue();
     const siguiente = new Date(`${anterior}T00:00:00Z`);
     siguiente.setUTCDate(siguiente.getUTCDate() + 1);
     const nueva = siguiente.toISOString().slice(0, 10);
     prueba.demorarPrediccion(true);
     await campo.fill(nueva);
-    await page.getByRole('button', { name: 'Consultar predicción' }).click();
+    await page.getByRole('button', { name: 'Ver comparación' }).click();
     await page.getByText('Cargando predicción…').waitFor();
-    await page.getByText('Fecha consultada:', { exact: false }).waitFor();
-    await page.waitForFunction((d) => document.querySelector('.dashboard-predicciones')?.textContent.includes(d),
-      `${nueva.slice(8, 10)}/${nueva.slice(5, 7)}/${nueva.slice(0, 4)}`);
-    assert.equal(await page.getByText('Estimación: 19 comensales').count(), 0);
-    await page.getByText('Estimación: 27 comensales').waitFor();
+    assert.equal(await page.locator('.dashboard-prediccion-lista').count(), 0);
+    await page.locator('.dashboard-prediccion-lista li').getByText('27', { exact: true }).waitFor();
     prueba.demorarPrediccion(false);
 
     prueba.fallar(true);
-    await page.getByRole('button', { name: 'Consultar predicción' }).click();
+    await page.getByRole('button', { name: 'Ver comparación' }).click();
     await page.getByText('No se pudo consultar las predicciones. Intenta nuevamente.').waitFor();
-    assert.equal(await page.getByText('Estimación: 27 comensales').count(), 0);
+    assert.equal(await page.locator('.dashboard-prediccion-lista').count(), 0);
     assert.equal(await page.getByText('detalle interno que no debe mostrarse').count(), 0);
     prueba.fallar(false);
     prueba.vacio(true);
     await page.getByRole('button', { name: 'Reintentar predicción' }).click();
-    await page.getByText('No hay predicciones disponibles para esta fecha.').waitFor();
+    await page.getByText('No hay predicción guardada para el', { exact: false }).waitFor();
     await page.getByRole('button', { name: 'Descartar', exact: true }).click();
     await page.getByText('No hay recomendaciones vigentes.').waitFor();
   } finally {
@@ -183,7 +234,7 @@ test('el período principal sincroniza la fecha de predicción sin impedir consu
   const { page, context, consultasPrediccion } = await pagina();
   try {
     await page.goto(`${base}/gerencia/dashboard`);
-    await page.getByText('Estimación: 19 comensales').waitFor();
+    await page.locator('.dashboard-prediccion-lista li').getByText('19', { exact: true }).waitFor();
     const hasta = await page.getByLabel('Hasta', { exact: true }).inputValue();
     const anterior = new Date(`${hasta}T00:00:00Z`);
     anterior.setUTCDate(anterior.getUTCDate() - 3);
@@ -193,10 +244,69 @@ test('el período principal sincroniza la fecha de predicción sin impedir consu
     await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
     await page.waitForFunction((valor) =>
       document.querySelector('.dashboard-predicciones input[type="date"]')?.value === valor, fecha);
-    await page.getByText('Estimación: 27 comensales').waitFor();
+    await page.locator('.dashboard-prediccion-lista li').getByText('27', { exact: true }).waitFor();
     assert.equal(consultasPrediccion.at(-1).desde, fecha);
     assert.equal(consultasPrediccion.at(-1).hasta, fecha);
-    assert.equal(await page.getByText('Afluencia real: 7 comensales').count(), 1);
+    assert.equal(await page.locator('.dashboard-comparacion-totales > div').nth(1).getByText('7', { exact: true }).count(), 1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Hoy aplica la fecha actual a ambos filtros y limpia errores del período', async () => {
+  const { page, context } = await pagina();
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const desde = page.getByLabel('Desde', { exact: true });
+    const hasta = page.getByLabel('Hasta', { exact: true });
+    const hoy = await hasta.inputValue();
+    assert.equal(await page.locator('.dashboard-filtros').getByRole('button', { name: 'Hoy', exact: true }).count(), 0);
+    const hoyMostrado = `${hoy.slice(8, 10)}/${hoy.slice(5, 7)}/${hoy.slice(0, 4)}`;
+    assert.equal(await page.locator('.dashboard-hoy p').innerText(), `Fecha de hoy: ${hoyMostrado}`);
+    const ayer = new Date(`${hoy}T00:00:00Z`);
+    ayer.setUTCDate(ayer.getUTCDate() - 1);
+    await desde.fill(hoy);
+    await hasta.fill(ayer.toISOString().slice(0, 10));
+    await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
+    await page.getByText('Selecciona un intervalo válido que no incluya fechas futuras.').waitFor();
+
+    const respuesta = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/analitica/kpis'
+        && url.searchParams.get('desde') === hoy && url.searchParams.get('hasta') === hoy;
+    });
+    await page.getByRole('button', { name: 'Hoy', exact: true }).click();
+    await respuesta;
+    assert.equal(await desde.inputValue(), hoy);
+    assert.equal(await hasta.inputValue(), hoy);
+    assert.equal(await page.getByText('Selecciona un intervalo válido que no incluya fechas futuras.').count(), 0);
+    await page.waitForFunction((fecha) => document.querySelector('.dashboard-predicciones input[type="date"]')?.value === fecha, hoy);
+  } finally {
+    await context.close();
+  }
+});
+
+test('los períodos rápidos consultan 5, 7 y 30 días incluyendo hoy', async () => {
+  const { page, context } = await pagina();
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const desde = page.getByLabel('Desde', { exact: true });
+    const hasta = page.getByLabel('Hasta', { exact: true });
+    const hoy = await hasta.inputValue();
+    for (const dias of [5, 7, 30]) {
+      const inicio = new Date(`${hoy}T00:00:00Z`);
+      inicio.setUTCDate(inicio.getUTCDate() - dias + 1);
+      const esperado = inicio.toISOString().slice(0, 10);
+      const respuesta = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return url.pathname === '/api/analitica/kpis'
+          && url.searchParams.get('desde') === esperado && url.searchParams.get('hasta') === hoy;
+      });
+      await page.getByRole('button', { name: `Últimos ${dias} días`, exact: true }).click();
+      await respuesta;
+      assert.equal(await desde.inputValue(), esperado);
+      assert.equal(await hasta.inputValue(), hoy);
+    }
   } finally {
     await context.close();
   }
@@ -206,14 +316,14 @@ test('permite comparar un pronóstico histórico con la afluencia real de la mis
   const { page, context } = await pagina();
   try {
     await page.goto(`${base}/gerencia/dashboard`);
-    await page.getByText('Estimación: 19 comensales').waitFor();
-    const campo = page.getByLabel('Fecha de predicción o comparación');
+    await page.locator('.dashboard-prediccion-lista li').getByText('19', { exact: true }).waitFor();
+    const campo = page.getByLabel('Día', { exact: true });
     const fechaAyer = new Date(`${await campo.inputValue()}T00:00:00Z`);
     fechaAyer.setUTCDate(fechaAyer.getUTCDate() - 2);
     await campo.fill(fechaAyer.toISOString().slice(0, 10));
-    await page.getByRole('button', { name: 'Consultar predicción' }).click();
-    await page.getByText('Estimación: 27 comensales').waitFor();
-    await page.getByText('Afluencia real: 7 comensales').waitFor();
+    await page.getByRole('button', { name: 'Ver comparación' }).click();
+    await page.locator('.dashboard-prediccion-lista li').getByText('27', { exact: true }).waitFor();
+    await page.locator('.dashboard-comparacion-totales > div').nth(1).getByText('7', { exact: true }).waitFor();
   } finally {
     await context.close();
   }
@@ -225,17 +335,105 @@ test('filtra predicciones por franja usando el parámetro franjaId de la API', a
   const { page, context } = prueba;
   try {
     await page.goto(`${base}/gerencia/dashboard`);
-    await page.getByText('Estimación: 19 comensales').waitFor();
+    await page.locator('.dashboard-prediccion-lista li').filter({ hasText: 'Almuerzo' }).getByText('19', { exact: true }).waitFor();
     assert.equal(await page.locator('.dashboard-prediccion-lista > li').count(), 2);
 
-    await page.getByLabel('Franja horaria').selectOption('franja-cena');
-    await page.getByText('Estimación: 8 comensales').waitFor();
+    await page.getByRole('combobox', { name: 'Turno', exact: true }).selectOption('franja-cena');
+    await page.locator('.dashboard-prediccion-lista li').getByText('8', { exact: true }).waitFor();
     assert.equal(await page.locator('.dashboard-prediccion-lista > li').count(), 1);
     assert.deepEqual(prueba.consultasPrediccion.slice(-1)[0], {
-      desde: await page.getByLabel('Fecha de predicción o comparación').inputValue(),
-      hasta: await page.getByLabel('Fecha de predicción o comparación').inputValue(),
+      desde: await page.getByLabel('Día', { exact: true }).inputValue(),
+      hasta: await page.getByLabel('Día', { exact: true }).inputValue(),
       franjaId: 'franja-cena',
     });
+  } finally {
+    await context.close();
+  }
+});
+
+test('compara solo turnos con asistencia y distingue más, menos, igual y pendiente', async () => {
+  const prueba = await pagina();
+  const caso = {
+    predicciones: [
+      { franjaHorariaId: 'almuerzo', franja: 'Almuerzo', afluenciaEstimada: 40 },
+      { franjaHorariaId: 'cena', franja: 'Cena', afluenciaEstimada: 60 },
+      { franjaHorariaId: 'tarde', franja: 'Tarde', afluenciaEstimada: 18 },
+      { franjaHorariaId: 'noche', franja: 'Noche', afluenciaEstimada: 25 },
+    ],
+    reales: [
+      { franjaHorariaId: 'almuerzo', totalComensales: 44 },
+      { franjaHorariaId: 'cena', totalComensales: 55 },
+      { franjaHorariaId: 'tarde', totalComensales: 18 },
+    ],
+  };
+  prueba.casoComparacion(caso);
+  const { page, context } = prueba;
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const panel = page.locator('.dashboard-predicciones');
+    await panel.getByText('4 más', { exact: true }).waitFor();
+    assert.deepEqual(await panel.locator('.dashboard-comparacion-totales strong').allInnerTexts(), ['118', '117', '-1']);
+    for (const [turno, etiqueta] of [['Almuerzo', '4 más'], ['Cena', '5 menos'], ['Tarde', 'Igual'], ['Noche', 'Pendiente']]) {
+      await panel.locator('.dashboard-prediccion-lista li').filter({ hasText: turno }).getByText(etiqueta, { exact: true }).waitFor();
+    }
+    assert.equal(await panel.locator('.dashboard-prediccion-lista li').filter({ hasText: 'Noche' })
+      .locator('.dashboard-comparacion-barras strong').nth(1).innerText(), '—');
+    await panel.getByText('Los totales no incluyen los turnos sin afluencia real.').waitFor();
+    await comprobarAccesibilidad(panel);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await comprobarAccesibilidad(panel);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+
+    if (process.env.GIRA_CAPTURAS_DIR) {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.addStyleTag({ content: '.topbar { position: static !important; }' });
+      await panel.screenshot({ path: path.join(process.env.GIRA_CAPTURAS_DIR, 'comparacion-con-prediccion.png') });
+    }
+
+    prueba.casoComparacion({ ...caso, reales: [] });
+    await panel.getByRole('button', { name: 'Ver comparación' }).click();
+    await panel.getByText('Pendiente', { exact: true }).first().waitFor();
+    assert.deepEqual(await panel.locator('.dashboard-comparacion-totales strong').allInnerTexts(), ['—', '—', '—']);
+
+    prueba.casoComparacion({ ...caso, reales: [{ franjaHorariaId: 'almuerzo', totalComensales: 0 }] });
+    await panel.getByRole('button', { name: 'Ver comparación' }).click();
+    await panel.getByText('40 menos', { exact: true }).waitFor();
+    assert.deepEqual(await panel.locator('.dashboard-comparacion-totales strong').allInnerTexts(), ['40', '0', '-40']);
+
+    prueba.fallarHistorial(true);
+    await panel.getByRole('button', { name: 'Ver comparación' }).click();
+    await panel.getByText('No se pudo consultar la afluencia real. Intenta nuevamente.').waitFor();
+    assert.deepEqual(await panel.locator('.dashboard-comparacion-totales strong').allInnerTexts(), ['—', '—', '—']);
+    assert.equal(await panel.getByText('No disponible', { exact: true }).count(), 4);
+    assert.equal(await panel.getByText('Pendiente', { exact: true }).count(), 0);
+    await panel.getByRole('button', { name: 'Reintentar predicción' }).hover();
+    await comprobarAccesibilidad(panel);
+    await panel.getByRole('button', { name: 'Ver comparación' }).hover();
+    await comprobarAccesibilidad(panel);
+  } finally {
+    await context.close();
+  }
+});
+
+test('sin predicción muestra el día completo, explica el turno desactivado y conserva contraste', async () => {
+  const prueba = await pagina();
+  prueba.vacio(true);
+  const { page, context } = prueba;
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const panel = page.locator('.dashboard-predicciones');
+    const dia = await panel.getByLabel('Día', { exact: true }).inputValue();
+    const completo = new Intl.DateTimeFormat('es-DO', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+    }).format(new Date(`${dia}T00:00:00Z`));
+    await panel.getByText(`No hay predicción guardada para el ${completo}. Prueba con otro día.`).waitFor();
+    assert.equal(await panel.getByRole('combobox', { name: 'Turno', exact: true }).isDisabled(), true);
+    await panel.getByText('El turno se activa cuando hay una predicción para ese día.').waitFor();
+    assert.equal(await panel.getByText('se generan solas', { exact: false }).count(), 0);
+    await comprobarAccesibilidad(panel);
+    if (process.env.GIRA_CAPTURAS_DIR) {
+      await panel.screenshot({ path: path.join(process.env.GIRA_CAPTURAS_DIR, 'comparacion-sin-prediccion.png') });
+    }
   } finally {
     await context.close();
   }
@@ -278,20 +476,10 @@ test('sin sesión o con rol no autorizado no muestra el dashboard ni solicita su
   }
 });
 
-test('gerencia solicita entrenamiento, revisa métricas, registra feriado y audita rollback', async () => {
+test('gerencia registra y quita un feriado', async () => {
   const { page, context } = await pagina();
   try {
     await page.goto(`${base}/gerencia/dashboard`);
-    await page.getByRole('heading', { name: 'Modelos de afluencia' }).waitFor();
-
-    await page.getByRole('button', { name: 'Solicitar entrenamiento' }).click();
-    await page.getByText('Entrenamiento Completado').waitFor();
-    await page.getByText('Almuerzo · Modelo activado', { exact: false }).waitFor();
-
-    await page.getByLabel('Motivo del rollback').fill('La versión vigente empeoró.');
-    await page.getByRole('button', { name: 'Reactivar versión' }).click();
-    await page.getByText('Almuerzo · ssa-anterior · Activo').waitFor();
-
     const hasta = await page.getByLabel('Hasta', { exact: true }).inputValue();
     const futuro = new Date(`${hasta}T00:00:00Z`);
     futuro.setUTCDate(futuro.getUTCDate() + 5);
@@ -307,14 +495,43 @@ test('gerencia solicita entrenamiento, revisa métricas, registra feriado y audi
   }
 });
 
-test('informa que no se entrenó un modelo cuando faltan observaciones', async () => {
+test('el avance usa historial real por franja y actualizar no solicita entrenamiento', async () => {
   const prueba = await pagina();
-  prueba.entrenamientoSinDatos(true);
+  prueba.historialAvance([
+    { franjaHorariaId: 'franja-prueba', totalComensales: 4 },
+    { franjaHorariaId: 'franja-cena', totalComensales: 0 },
+  ]);
   try {
     await prueba.page.goto(`${base}/gerencia/dashboard`);
-    await prueba.page.getByRole('button', { name: 'Solicitar entrenamiento' }).click();
-    await prueba.page.getByText('Entrenamiento finalizado: datos insuficientes en todas las franjas').waitFor();
-    await prueba.page.getByText('Almuerzo · Datos insuficientes').waitFor();
+    const panel = prueba.page.locator('.dashboard-modelos');
+    await panel.getByText('1 de 70 días con comensales · faltan 69').waitFor();
+    await panel.getByText('0 de 70 días con comensales · faltan 70').waitFor();
+    assert.equal(await panel.locator('progress').count(), 2);
+    await panel.getByText('Modelo activo').waitFor();
+    assert.equal(await panel.getByText('Ver detalles técnicos').count(), 0);
+    assert.equal(await panel.getByRole('button', { name: 'Solicitar entrenamiento' }).count(), 0);
+    assert.equal(await panel.getByRole('button', { name: 'Reactivar versión' }).count(), 0);
+    assert.equal(await panel.getByText('Cerrada', { exact: true }).count(), 0);
+    assert.equal(await panel.getByLabel('Avance de Almuerzo').getAttribute('value'), '1');
+    await panel.getByRole('button', { name: 'Actualizar ahora' }).click();
+    await panel.getByText('1 de 70 días con comensales · faltan 69').waitFor();
+    assert.equal(prueba.consultas.filter((ruta) => ruta === '/api/analitica/modelos/entrenamientos').length, 0);
+  } finally {
+    await prueba.context.close();
+  }
+});
+
+test('el avance informa errores sin mostrarlos como cero y permite reintentar', async () => {
+  const prueba = await pagina();
+  prueba.fallarAvance(true);
+  try {
+    await prueba.page.goto(`${base}/gerencia/dashboard`);
+    const panel = prueba.page.locator('.dashboard-modelos');
+    await panel.getByText('No se pudo consultar el avance del entrenamiento. Intenta nuevamente.').waitFor();
+    assert.equal(await panel.locator('progress').count(), 0);
+    prueba.fallarAvance(false);
+    await panel.getByRole('button', { name: 'Reintentar avance' }).click();
+    assert.equal(await panel.locator('progress').count(), 2);
   } finally {
     await prueba.context.close();
   }
@@ -324,7 +541,8 @@ test('el dashboard es responsive y sus acciones se operan por teclado', async ()
   const { page, context } = await pagina();
   const erroresConsola = [];
   page.on('console', (mensaje) => {
-    if (mensaje.type() === 'error') erroresConsola.push(mensaje.text());
+    if (mensaje.type() === 'error' && !mensaje.text().includes('The connection was stopped during negotiation.'))
+      erroresConsola.push(mensaje.text());
   });
   page.on('pageerror', (error) => erroresConsola.push(error.message));
 
@@ -367,9 +585,9 @@ test('el dashboard es responsive y sus acciones se operan por teclado', async ()
       assert.equal(resultado.seSuperponen, false, `Tarjetas superpuestas en ${viewport.width}px`);
     }
 
-    const fechaPrediccion = page.getByLabel('Fecha de predicción o comparación');
+    const fechaPrediccion = page.getByLabel('Día', { exact: true });
     await fechaPrediccion.focus();
-    const accion = page.getByRole('button', { name: 'Consultar predicción' });
+    const accion = page.getByRole('button', { name: 'Ver comparación' });
     for (let intento = 0; intento < 5
       && !await accion.evaluate((elemento) => elemento === document.activeElement); intento++) {
       await page.keyboard.press('Tab');
@@ -378,7 +596,7 @@ test('el dashboard es responsive y sus acciones se operan por teclado', async ()
       `El foco quedó en ${await page.evaluate(() => document.activeElement?.outerHTML)}`);
     assert.ok(Number.parseFloat(await accion.evaluate((elemento) => getComputedStyle(elemento).outlineWidth)) >= 2);
     await page.keyboard.press('Enter');
-    await page.getByText('Fecha consultada:', { exact: false }).waitFor();
+    await page.locator('.dashboard-comparacion h3').waitFor();
     assert.deepEqual(erroresConsola, []);
   } finally {
     await context.close();

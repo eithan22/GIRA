@@ -4,6 +4,7 @@ using GIRA.Application.DTOs.Analitica;
 using GIRA.Application.Interfaces.Services.Seguridad.Auth;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Entities.Analitica;
+using GIRA.Domain.Entities.Configuracion;
 using GIRA.Domain.Entities.Inventario;
 using GIRA.Domain.Entities.Reservas;
 using GIRA.Domain.Enums.Inventario;
@@ -99,6 +100,44 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
         Assert.Null(kpis.ProporcionWalkIns);
         Assert.Empty(kpis.AfluenciaPromedio);
         Assert.Equal(1, kpis.AlertasAbiertas);
+    }
+
+    [Fact]
+    public async Task Ocupacion_UsaCapacidadActualYExcluyeDiasCerrados_SinCapturas()
+    {
+        Guid mesaId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            var zona = new Zona { Id = Guid.NewGuid(), Nombre = "Activa", Activa = true };
+            var zonaInactiva = new Zona { Id = Guid.NewGuid(), Nombre = "Inactiva", Activa = false };
+            var mesa = new Mesa { Id = Guid.NewGuid(), ZonaId = zona.Id, Numero = 1, Capacidad = 5, Activa = true };
+            mesaId = mesa.Id;
+            db.Zonas.AddRange(zona, zonaInactiva);
+            db.Mesas.AddRange(mesa,
+                new Mesa { Id = Guid.NewGuid(), ZonaId = zona.Id, Numero = 2, Capacidad = 100, Activa = false },
+                new Mesa { Id = Guid.NewGuid(), ZonaId = zonaInactiva.Id, Numero = 3, Capacidad = 100, Activa = true });
+            db.FranjasHorarias.AddRange(
+                new FranjaHoraria { Id = Guid.NewGuid(), Nombre = "Cena", Activa = true },
+                new FranjaHoraria { Id = Guid.NewGuid(), Nombre = "Inactiva", Activa = false });
+            db.DiasCerrados.Add(new DiaCerrado { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 3) });
+            await db.SaveChangesAsync();
+        }
+
+        Como(Roles.Gerente);
+        const string url = "/api/analitica/kpis?desde=2026-11-02&hasta=2026-11-03";
+        var kpis = await _client.GetFromJsonAsync<KpisDto>(url);
+        Assert.Equal(100m, kpis!.TasaOcupacion);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            var mesa = await db.Mesas.FindAsync(mesaId);
+            mesa!.Capacidad = 10;
+            await db.SaveChangesAsync();
+        }
+        kpis = await _client.GetFromJsonAsync<KpisDto>(url);
+        Assert.Equal(50m, kpis!.TasaOcupacion);
     }
 
     [Theory]

@@ -94,7 +94,7 @@ public sealed class DependencyInjectionAnaliticaTests
 
         var procesos = proveedor.GetServices<IHostedService>().ToList();
         Assert.Single(procesos.OfType<GeneracionPrediccionBackgroundService>());
-        Assert.Single(procesos.OfType<CapacidadOperativaBackgroundService>());
+        Assert.Empty(procesos.OfType<CapacidadOperativaBackgroundService>());
         Assert.Single(procesos.OfType<EntrenamientoModeloBackgroundService>());
         Assert.Single(procesos.OfType<RecomendacionesBackgroundService>());
     }

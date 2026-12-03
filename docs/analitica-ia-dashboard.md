@@ -1,6 +1,6 @@
 # Analítica e IA y Dashboard Gerencial
 
-**Estado de referencia:** 21 de noviembre de 2026.
+**Estado de referencia del código y los cambios locales:** 30 de noviembre de 2026.
 
 ## 1. Objetivo y alcance
 
@@ -47,7 +47,15 @@ Ubicaciones principales: [entidades](../GIRA.Domain/Entities/Analitica),
   revisión y conciliación. MediatR en memoria **no garantiza entrega durable
   ni recuperación automática después de una caída**.
 - La ausencia de eventos no se interpreta automáticamente como un día con
-  cero asistentes. El historial anterior a la captura no se reconstruye.
+  cero asistentes. Un administrador puede recuperar manualmente un intervalo
+  de reservas completadas, no asistidas y visitas sin reserva no eliminadas.
+  Se usan las personas reales de las visitas y las personas reservadas en las
+  no asistencias. Verificar el origen de los datos y respaldar antes de ejecutar.
+  La recuperación no borra ni modifica datos de Reservas, no genera eventos
+  para otros módulos y no vuelve a generar predicciones pasadas. Las referencias
+  existentes se comprueban sin duplicarlas; si hay datos inválidos o
+  contradicciones, se informa el error. El proceso puede haber guardado parte
+  de los registros y se puede reintentar tras corregir el problema.
 
 Código: [manejador de eventos](../GIRA.Application/EventHandlers/Analitica/AfluenciaPorReservasHandler.cs)
 y [repositorio de afluencia](../GIRA.Infrastructure/Persistence/Repositories/Analitica/RegistroAfluenciaRepository.cs).
@@ -59,7 +67,7 @@ y [repositorio de afluencia](../GIRA.Infrastructure/Persistence/Repositories/Ana
 - El entrenamiento requiere 70 fechas observadas consecutivas por franja:
   56 para entrenar y 14 para validar. Se calculan MAE y RMSE; el candidato se
   activa cuando su MAE es igual o mejor que la referencia vigente.
-- Los trabajos se solicitan desde el dashboard o API, se procesan en segundo
+- Los trabajos se solicitan desde la API, se procesan en segundo
   plano y conservan estado, resultados y errores. El procesador está habilitado
   en la configuración base, pero **el entrenamiento se solicita bajo demanda**;
   no existe un programador diario de entrenamiento.
@@ -99,7 +107,8 @@ Los campos nuevos son opcionales en los constructores para mantener el código
 existente compatible; los eventos antiguos o construidos sin ellos contienen
 `null`. Los consumidores que los necesiten deben validar su presencia, versión
 y restaurante antes de actuar. Los eventos producidos por Analítica incluyen
-los metadatos; falta coordinar y probar el consumidor de Personal con Jean.
+los metadatos; DEV ya no incluye el consumidor de Personal para generar
+sugerencias de turnos a partir de ellos.
 El restaurante es único y se configura externamente, no se inventa ni se valida
 contra un catálogo de restaurantes. El equipo debe mantener el mismo ID para
 las publicaciones pendientes, incluidos los reintentos.
@@ -118,24 +127,25 @@ inventar un valor.
 | Indicador | Fuente y cálculo implementado |
 |---|---|
 | Comensales atendidos | Personas de visitas completadas con y sin reserva. |
-| Ocupación | Comensales del período / capacidad acumulada × 100. Requiere una captura de capacidad para cada fecha del período. |
+| Ocupación | Comensales del período / capacidad estimada con la configuración actual × 100. |
 | No-show | Reservas no asistidas / (reservas completadas + no asistidas) × 100. |
 | Cancelación | Reservas creadas en el período que están canceladas al consultar / reservas creadas en el período × 100. |
 | Sin reserva | Comensales de visitas sin reserva / comensales atendidos × 100. |
 | Precisión del modelo | MAE: promedio de la diferencia absoluta entre predicción y asistencia real por fecha y franja; se usa el pronóstico más reciente generado antes del inicio local del día. Un MAE menor indica menor error. |
 | Costo por comensal | Costo de salidas y mermas / comensales atendidos. |
-| Merma | Costo de mermas / costo total de salidas y mermas × 100. |
 | Alertas abiertas | Conteo actual de alertas abiertas de Inventario. |
 | Horas por comensal | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
 
 También se presenta el promedio de asistencia por día de semana y franja,
 usando fechas observadas. Las franjas se muestran con sus nombres actuales.
 
-La capacidad diaria se captura antes de la apertura usando la suma de
-capacidades de mesas activas en zonas activas, multiplicada por el número de
-franjas activas. Un día cerrado se captura con capacidad cero. No se rellenan
-fechas pasadas con la configuración actual; si la API no está disponible antes
-de abrir, puede faltar la captura de ese día.
+La capacidad estimada usa la suma de capacidades de mesas activas en zonas
+activas, multiplicada por el número de franjas activas y los días abiertos del
+período según la configuración actual. No requiere capturas diarias. Es una
+estimación: los cambios de mesas, franjas, horarios o cierres pueden modificar
+la tasa de períodos pasados. Si la capacidad es cero, la tasa no está disponible.
+El campo de merma se conserva en la respuesta de la API por compatibilidad, pero
+ya no se muestra como tarjeta; sus costos siguen formando parte del costo por comensal.
 
 Inventario registra costos en los movimientos. Para insumos perecederos se
 valora el consumo por lote FEFO y costo promedio ponderado; una entrada sin
@@ -146,7 +156,7 @@ distribución de un turno entre varias fechas.
 
 Código: [cálculo de KPI](../GIRA.Application/Services/Analitica/KpisService.cs),
 [fuentes SQL](../GIRA.Infrastructure/Persistence/Repositories/Analitica/KpisRepository.cs),
-[capacidad](../GIRA.Application/Services/Analitica/CapacidadOperativaService.cs)
+[capacidad actual](../GIRA.Infrastructure/Persistence/Repositories/Analitica/CapacidadOperativaRepository.cs)
 y [movimientos de inventario](../GIRA.Application/Services/Inventario/MovimientoInventarioService.cs).
 
 ### 2.5 Recomendaciones
@@ -180,9 +190,24 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
   consultar otra fecha y filtrar por franja.
 - La comparación de predicción y asistencia se relaciona por fecha y franja;
   indica versión, confianza, límites y fecha de generación cuando existen.
+  Los totales comparan únicamente turnos con afluencia real registrada; los
+  demás se indican como pendientes y no se convierten en ceros.
+- La sección «¿Cuánta gente esperábamos y cuánta vino?» permite seleccionar
+  día y turno y consultar predicciones ya guardadas. Si no existen, muestra un
+  estado vacío; no crea predicciones desde el botón de consulta. La comparación
+  presenta barras por turno y la diferencia entre asistencia y estimación con
+  etiquetas «más», «menos» o «Igual», además de los totales comparables.
 - Se diferencian carga, error, ausencia de datos y baja confianza; se ofrece
-  reintento. Los mensajes de entrenamiento distinguen un trabajo finalizado de
-  un modelo que no pudo entrenarse por datos insuficientes.
+  reintento.
+- El avance del modelo cuenta, por franja activa, los días con comensales de
+  los 70 días anteriores a hoy, igual que la ventana del entrenamiento. El
+  botón «Actualizar ahora» vuelve a consultar el avance y las versiones; no
+  inicia un entrenamiento ni genera predicciones. La solicitud manual de
+  entrenamiento, las métricas de modelos y el rollback no están disponibles en
+  el dashboard.
+- Se retiró «Ver detalles técnicos» de la interfaz, incluidas las acciones de
+  entrenamiento manual y reactivación. Sus endpoints y servicios permanecen
+  disponibles con los permisos correspondientes.
 - Se ajustaron los estilos para escritorio y móvil y la navegación por teclado.
   La gráfica principal de afluencia muestra los últimos 14 días del período.
 - Los feriados reutilizan la configuración de días cerrados existente.
@@ -196,8 +221,9 @@ Código: [dashboard](../Gira.frontend/src/analitica/Dashboard.jsx),
 
 Se dejó una base de marcaciones para el usuario autenticado: consultar turno
 abierto, marcar entrada y cerrar con minutos de pausa. La pantalla «Mi turno»
-usa esos servicios y Analítica consume los turnos cerrados. No incluye
-planificación de horarios, nómina ni una gestión completa de personal.
+usa esos servicios y Analítica consume los turnos cerrados. Personal utiliza
+horarios fijos; DEV retiró el planificador y las sugerencias basadas en
+predicciones.
 
 Notificaciones dispone de los eventos mencionados en la sección 2.5, pero
 falta que su responsable implemente el consumidor y acuerde destinatarios,
@@ -217,6 +243,7 @@ y política correspondiente.
 | Operación | Ruta | Acceso |
 |---|---|---|
 | Consultar historial | `GET /api/analitica/historial?desde=&hasta=` | Gerente, Administrador |
+| Recuperar historial manualmente | `POST /api/analitica/historial/recuperacion?desde=&hasta=` | Administrador |
 | Consultar indicadores | `GET /api/analitica/kpis?desde=&hasta=` | Gerente, Administrador |
 | Consultar predicciones | `GET /api/analitica/prediccion?desde=&hasta=&franjaId=` | Supervisor, Gerente, Administrador |
 | Solicitar entrenamiento | `POST /api/analitica/modelos/entrenamientos` | Gerente, Administrador |
@@ -241,20 +268,19 @@ consulta su resultado por separado. La activación requiere un motivo.
 3. Configurar horarios, cierres, zonas, mesas y franjas reales. Verificar los
    costos de entrada y que las visitas y marcaciones se registren al operar.
 4. Iniciar la API y el frontend. La API debe permanecer activa para capturar
-   capacidad, procesar entrenamientos, generar predicciones y recomendaciones.
+   procesar entrenamientos, generar predicciones y recomendaciones.
 5. Solicitar entrenamiento cuando exista historial suficiente y consultar el
    resultado por franja. Tras validar la generación con Inventario, habilitarla
    y revisar su ejecución después del cierre y los logs si no aparecen resultados.
 
 En [appsettings.json](../GIRA.Api/appsettings.json) la generación está
-desactivada (`Analitica:Generacion:Habilitada=false`). Capacidad, entrenamiento
+desactivada (`Analitica:Generacion:Habilitada=false`). Entrenamiento
 y recomendaciones están habilitados. Las variables o archivos del entorno
 pueden sobrescribir esos valores. Estar habilitado no garantiza que existan
 observaciones, un modelo entrenado ni una ejecución exitosa.
 
 | Proceso habilitado | Frecuencia | Efecto |
 |---|---|---|
-| Capacidad | Al iniciar y cada minuto | Captura capacidad diaria antes de la apertura cuando corresponde. |
 | Entrenamiento | Procesa solicitudes pendientes; espera 5 segundos cuando no hay trabajo | Guarda estados y resultados de entrenamientos solicitados. |
 | Recomendaciones | Al iniciar y cada 5 minutos | Guarda o actualiza recomendaciones y publica eventos de las nuevas. |
 
@@ -263,6 +289,13 @@ posterior al cierre y las publicaciones pendientes hacia Inventario. Antes de
 habilitarla, coordinar con Inventario y Personal y configurar
 `Analitica:RestauranteId` (o `Analitica__RestauranteId`) con un GUID real no
 vacío. Si falta o es inválido, la API no inicia con generación habilitada.
+
+Tras integrar `origin/DEV` el 30 de noviembre de 2026, la API que seguía
+ejecutándose en el entorno de trabajo correspondía a una compilación anterior.
+Las migraciones de DEV no se aplicaron a la base actual; una elimina tablas de
+planificación de Personal. Revisarlas y respaldar la base antes de cualquier
+actualización autorizada. Este estado del entorno es una referencia de esa
+fecha, no una garantía sobre ejecuciones posteriores.
 
 ## 5. Validaciones realizadas
 
@@ -276,6 +309,30 @@ vacío. Si falta o es inválido, la API no inicia con generación habilitada.
   Server y navegador. No equivale a una validación de operación real continua.
 - En una validación anterior pasaron 207 pruebas unitarias frontend, lint y
   build. El build informó una advertencia de bundle JavaScript mayor a 500 kB.
+- Tras el rediseño de «Predicción y afluencia real» pasaron 14 pruebas de
+  integración del dashboard, 8 pruebas de datos, lint y build de frontend.
+  Las capturas de los estados con y sin predicción utilizaron respuestas
+  simuladas y no demuestran que existan predicciones guardadas.
+
+### Demostración aislada del promedio básico
+
+El 30 de noviembre de 2026 se calculó una vista previa con el historial
+existente, que incluye visitas de prueba. Se ejecutó `PrediccionBase.Generar`
+con los registros disponibles hasta esa fecha, sin esperar al cierre:
+
+- La única observación comparable con comensales fue la cena del lunes 30 de
+  noviembre, con 8 comensales y 4 reservas completadas.
+- El cálculo estimó 8 comensales para la cena de los lunes 7 y 14 de diciembre,
+  con baja confianza. No se comprobó si esos días eran operativos.
+- En una vista temporal del dashboard se mostró el 7 de diciembre con
+  asistencia real pendiente. La respuesta de predicción se sustituyó únicamente
+  en esa vista; no se guardó ninguna predicción en la base de datos.
+
+Esta demostración usa el **promedio básico, no SSA**. No ejecutó el flujo
+completo de generación posterior al cierre ni valida la precisión del modelo.
+No se eliminaron las restricciones de SSA: siguen siendo 56 días para
+entrenamiento y 14 para validación por franja. Los 14 días de horizonte de
+predicción son una condición distinta.
 
 Los comandos y requisitos de pruebas se encuentran en el
 [README](../README.md). La prueba de navegador con respuestas controladas no
@@ -286,9 +343,9 @@ demuestra por sí sola el funcionamiento de la API o de SQL Server.
 | Prioridad | Pendiente | Responsable o dependencia |
 |---|---|---|
 | Alta | Confirmar el SRS oficial y conciliar sus criterios con GI-8 y las ocho historias. Aclarar las referencias a varios restaurantes frente al alcance actual de un único restaurante. | Equipo funcional y arquitectura |
-| Alta | Validar con datos operativos reales el registro de visitas y no-shows, cancelaciones, costos, capturas de capacidad y marcaciones; comprobar los indicadores con sus responsables. | Reservas, Inventario, Personal y gerencia |
+| Alta | Validar con datos operativos reales el registro de visitas y no-shows, cancelaciones, costos, capacidad actual y marcaciones; comprobar los indicadores con sus responsables. | Reservas, Inventario, Personal y gerencia |
 | Alta | Validar con Inventario antes de habilitar la generación. Mantener la API activa antes de la apertura y después del cierre para comprobar la captura y la generación en condiciones reales; monitorear errores y definir alertas operativas. | Inventario, infraestructura y Analítica |
-| Alta | Revisar con el responsable de Inventario los cambios de costo en movimientos y lotes, y las migraciones relacionadas, antes de integrar a DEV. | Inventario |
+| Alta | Revisar con el responsable de Inventario los cambios locales de costo en movimientos y lotes y las migraciones relacionadas antes de desplegarlos. | Inventario |
 | Alta | Integrar Notificaciones con los eventos de recomendaciones y fallos de entrenamiento; definir entrega y reintentos. | Responsable de Notificaciones, GI-93 |
 | Alta | Diseñar y acordar entrega durable o conciliación para eventos de afluencia perdidos; MediatR en memoria no recupera eventos tras una caída. | Reservas, Analítica e infraestructura |
 | Alta | Ampliar e integrar Personal/Turnos según el alcance aprobado; conservar el contrato de horas reales o adaptar la consulta de Analítica de forma coordinada. | Responsable de Personal, GI-92 |

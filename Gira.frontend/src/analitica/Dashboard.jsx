@@ -70,6 +70,14 @@ export default function Dashboard() {
     setPeriodo({ ...formulario });
   }
 
+  function seleccionarUltimosDias(cantidad) {
+    const fechaActual = hoyLocal();
+    const seleccion = { desde: sumarDias(fechaActual, 1 - cantidad), hasta: fechaActual };
+    setFormulario(seleccion);
+    setErrorRango('');
+    setPeriodo(seleccion);
+  }
+
   return (
     <section className="page-section dashboard enter">
       <div className="page-heading-row">
@@ -82,6 +90,17 @@ export default function Dashboard() {
         <label>Hasta <input type="date" required max={hoy} value={formulario.hasta} onChange={(e) => setFormulario({ ...formulario, hasta: e.target.value })} /></label>
         <button type="submit" className="button button-primary">Aplicar</button>
       </form>
+      <div className="dashboard-hoy">
+        <div className="dashboard-periodos-rapidos">
+          <button type="button" className="button button-secondary" onClick={() => seleccionarUltimosDias(1)}>Hoy</button>
+          {[5, 7, 30].map((dias) => (
+            <button type="button" className="button button-secondary" key={dias} onClick={() => seleccionarUltimosDias(dias)}>
+              Últimos {dias} días
+            </button>
+          ))}
+        </div>
+        <p>Fecha de hoy: {fecha(hoy)}</p>
+      </div>
       {errorRango && <div className="notice-error" role="alert">{errorRango}</div>}
       {!errorRango && <>
       {(estado.errorHistorial || estado.errorAlertas || estado.errorKpis) && (
@@ -90,18 +109,17 @@ export default function Dashboard() {
           <button type="button" className="button button-secondary button-small" onClick={() => setRecarga((valor) => valor + 1)}>Reintentar</button>
         </div>
       )}
-      <p className="dashboard-nota">La afluencia muestra los eventos registrados desde que se active Analítica; el historial anterior y la recuperación de eventos pendientes todavía no están disponibles.</p>
+      <p className="dashboard-nota">La afluencia muestra los eventos registrados por Analítica. Los hechos anteriores disponibles en Reservas pueden recuperarse manualmente; no se recuperan automáticamente.</p>
       <p className="dashboard-nota">Período mostrado: {fecha(periodo.desde)} al {fecha(periodo.hasta)}.</p>
       <p className="dashboard-nota">Los indicadores corresponden al período seleccionado, salvo las alertas abiertas, que son actuales. Para comparar con los períodos del SRS, selecciona un día, semana o mes según el indicador.</p>
       <div className="dashboard-stats" aria-live="polite">
         <Tarjeta titulo="Comensales registrados" valor={valorKpi(estado.kpis?.comensalesAtendidos)} detalle="Con y sin reserva" icono="users" />
-        <Tarjeta titulo="Tasa de ocupación" valor={valorKpi(estado.kpis?.tasaOcupacion, porcentaje)} detalle="Requiere snapshots diarios; no se reconstruyen fechas anteriores" icono="users" />
+        <Tarjeta titulo="Tasa de ocupación" valor={valorKpi(estado.kpis?.tasaOcupacion, porcentaje)} detalle="Estimación con capacidad y horarios actuales; puede cambiar en fechas pasadas" icono="users" />
         <Tarjeta titulo="No asistieron" valor={valorKpi(estado.kpis?.tasaNoShow, porcentaje)} detalle="De las reservas resueltas · semana o mes" icono="calendar" tono="amber" />
         <Tarjeta titulo="Cancelación" valor={valorKpi(estado.kpis?.tasaCancelacion, porcentaje)} detalle="Reservas creadas en el período y canceladas a la fecha · semana o mes" icono="calendar" tono="amber" />
         <Tarjeta titulo="Sin reserva" valor={valorKpi(estado.kpis?.proporcionWalkIns, porcentaje)} detalle="De los comensales atendidos · semana o mes" icono="users" tono="green" />
         <Tarjeta titulo="Precisión del modelo" valor={valorKpi(estado.kpis?.precisionModelo)} detalle={detallePrecision} icono="calendar" />
         <Tarjeta titulo="Costo por comensal" valor={valorKpi(estado.kpis?.costoInsumosPorComensal, dinero)} detalle="No disponible si hay salidas o mermas sin costo registrado" icono="users" />
-        <Tarjeta titulo="Merma" valor={valorKpi(estado.kpis?.merma, porcentaje)} detalle="Requiere costos completos de salidas y mermas · mes" icono="alert" tono="amber" />
         <Tarjeta titulo="Alertas abiertas" valor={valorKpi(estado.kpis?.alertasAbiertas)} detalle="Inventario · estado actual" icono="alert" tono="amber" />
         <Tarjeta titulo="Horas de personal por comensal" valor={valorKpi(estado.kpis?.horasPersonalPorComensal, (v) => v === null || v === undefined ? '—' : `${numero(v, 2)} h`)} detalle="Se calcula con turnos que tengan entrada y salida registradas" icono="users" />
       </div>
@@ -149,7 +167,7 @@ export default function Dashboard() {
       <Predicciones key={`${periodo.desde}|${periodo.hasta}`} hoy={hoy}
         fechaInicial={periodo.hasta} recarga={recarga} />
       <Recomendaciones recarga={recarga} />
-      <ModelosAnalitica recarga={recarga} />
+      <ModelosAnalitica hoy={hoy} recarga={recarga} />
       <CalendarioFeriados hoy={hoy} recarga={recarga} />
     </section>
   );
