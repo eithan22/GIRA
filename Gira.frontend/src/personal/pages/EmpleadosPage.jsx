@@ -5,7 +5,7 @@ import {
   aEnvioEmpleado, etiquetaEstado, mensajeDeError, soloDigitos, soloLetras, textoDescanso, textoTurno, validarPasoEmpleado,
 } from '../personalFormato.js';
 import { useAuth } from '../../security/AuthContext.jsx';
-import Modal from '../../security/components/Modal.jsx';
+import ModalPersonal from '../components/ModalPersonal.jsx';
 import '../personal.css';
 import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 
@@ -123,6 +123,20 @@ export default function EmpleadosPage() {
 
       {mensaje && <p className="form-success" role="status">{mensaje}</p>}
 
+      {contratado && (
+        <section className="panel aviso-personal aviso-contratado" role="status" aria-label="Empleado contratado">
+          <div className="created-user-info">
+            <span className="eyebrow">PERSONAL Y TURNOS</span>
+            <h2>Empleado contratado</h2>
+            <p><strong>{nombreCompleto(contratado.empleado)}</strong> quedó en el turno {textoTurno(contratado.empleado.turno)} y descansa {textoDescanso(contratado.empleado).toLowerCase()}. Su cuenta de GIRA ya existe; entrégale esta contraseña temporal en persona: no volverá a mostrarse.</p>
+            <label className="field-label" htmlFor="password-contratado">CONTRASEÑA TEMPORAL</label>
+            <div className="temporary-password"><code id="password-contratado">{contratado.passwordTemporal}</code></div>
+            <span className="field-hint">Se le pedirá cambiarla la primera vez que entre.</span>
+          </div>
+          <div className="form-actions"><button type="button" className="button button-primary" onClick={() => setContratado(null)}>Listo</button></div>
+        </section>
+      )}
+
       {!cargando && (
         <div className={`panel aviso-personal ${totalFaltan ? 'aviso-falta' : ''}`} role="status">
           {totalFaltan ? (
@@ -171,7 +185,7 @@ export default function EmpleadosPage() {
       </div>
 
       {ficha && (
-        <Modal title={nombreCompleto(ficha)} eyebrow="FICHA DEL EMPLEADO" wide onClose={() => setFicha(null)}>
+        <ModalPersonal title={nombreCompleto(ficha)} eyebrow="FICHA DEL EMPLEADO" wide onClose={() => setFicha(null)}>
           <div className="ficha-grid">
             <section><h3>Datos personales</h3><dl>
               <dt>Cédula</dt><dd>{ficha.cedula}</dd><dt>Teléfono</dt><dd>{ficha.telefono ?? '—'}</dd><dt>Correo</dt><dd>{ficha.email ?? '—'}</dd>
@@ -193,19 +207,7 @@ export default function EmpleadosPage() {
             {puedeModificar && <button type="button" className="button button-primary" onClick={() => editar(ficha)}>Editar</button>}
             {!esAdmin && <span className="field-hint">Solo el Administrador puede activar o desactivar.</span>}
           </div>
-        </Modal>
-      )}
-
-      {contratado && (
-        <Modal title="Empleado contratado" eyebrow="PERSONAL Y TURNOS" onClose={() => setContratado(null)}>
-          <div className="created-user-info">
-            <p><strong>{nombreCompleto(contratado.empleado)}</strong> quedó en el turno {textoTurno(contratado.empleado.turno)} y descansa {textoDescanso(contratado.empleado).toLowerCase()}. Su cuenta de GIRA ya existe; entrégale esta contraseña temporal en persona: no volverá a mostrarse.</p>
-            <label className="field-label" htmlFor="password-contratado">CONTRASEÑA TEMPORAL</label>
-            <div className="temporary-password"><code id="password-contratado">{contratado.passwordTemporal}</code></div>
-            <span className="field-hint">Se le pedirá cambiarla la primera vez que entre.</span>
-          </div>
-          <div className="modal-actions"><button type="button" className="button button-primary" onClick={() => setContratado(null)}>Listo</button></div>
-        </Modal>
+        </ModalPersonal>
       )}
     </section>
   );

@@ -250,3 +250,8 @@
 @media (max-width: 720px) {
   .acceso-fila { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* Contraseña temporal tras contratar: panel dentro de la página, sin fondo ni modal. */
+.aviso-contratado { padding: 20px 24px; margin: 0 0 16px; border: 1px solid #d9d3fb; border-left: 4px solid #6f5bea; }
+.aviso-contratado h2 { margin: 4px 0 8px; font: 800 18px Manrope, sans-serif; color: #1f2937; }
+.aviso-contratado .form-actions { margin-top: 12px; }
