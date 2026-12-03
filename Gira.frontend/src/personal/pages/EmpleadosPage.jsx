@@ -5,7 +5,7 @@ import {
   aEnvioEmpleado, etiquetaEstado, mensajeDeError, soloDigitos, soloLetras, textoDescanso, textoTurno, validarPasoEmpleado,
 } from '../personalFormato.js';
 import { useAuth } from '../../security/AuthContext.jsx';
-import ModalPersonal from '../components/ModalPersonal.jsx';
+import Modal from '../../security/components/Modal.jsx';
 import '../personal.css';
 import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 
@@ -185,7 +185,7 @@ export default function EmpleadosPage() {
       </div>
 
       {ficha && (
-        <ModalPersonal title={nombreCompleto(ficha)} eyebrow="FICHA DEL EMPLEADO" wide onClose={() => setFicha(null)}>
+        <Modal title={nombreCompleto(ficha)} eyebrow="FICHA DEL EMPLEADO" wide onClose={() => setFicha(null)}>
           <div className="ficha-grid">
             <section><h3>Datos personales</h3><dl>
               <dt>Cédula</dt><dd>{ficha.cedula}</dd><dt>Teléfono</dt><dd>{ficha.telefono ?? '—'}</dd><dt>Correo</dt><dd>{ficha.email ?? '—'}</dd>
@@ -207,7 +207,7 @@ export default function EmpleadosPage() {
             {puedeModificar && <button type="button" className="button button-primary" onClick={() => editar(ficha)}>Editar</button>}
             {!esAdmin && <span className="field-hint">Solo el Administrador puede activar o desactivar.</span>}
           </div>
-        </ModalPersonal>
+        </Modal>
       )}
     </section>
   );
