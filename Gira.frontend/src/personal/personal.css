@@ -218,6 +218,10 @@
 .pasos-contratar li b { display: block; font-size: 10px; letter-spacing: .6px; margin-bottom: 2px; }
 .pasos-contratar li.actual { border-color: #6f5bea; color: #3b2fa8; background: #f6f4ff; }
 .pasos-contratar li.hecho { color: #158f6b; }
+/* Al editar, cada paso es un botón para ir directo a él. */
+.pasos-contratar .paso-boton { all: unset; display: block; box-sizing: border-box; width: 100%; cursor: pointer; color: inherit; font: inherit; }
+.pasos-contratar .paso-boton:focus-visible { outline: 2px solid #6f5bea; outline-offset: 2px; border-radius: 4px; }
+.pasos-contratar li:has(.paso-boton):hover { border-color: #6f5bea; }
 
 .contacto-emergencia { border: 1px solid #e3e7ee; border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .contacto-emergencia legend { padding: 0 4px; font: 700 13px Manrope, sans-serif; color: #293448; }

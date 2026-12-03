@@ -245,18 +245,37 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
   const faltanDe = (cargoId) => faltantes.filter((f) => f.cargoId === cargoId).reduce((s, f) => s + f.faltan, 0);
   const completo = (c) => c.rolCuenta && faltanDe(c.id) === 0;
 
-  async function siguiente() {
-    const e = validarPasoEmpleado(paso, d);
-    if (paso === 3 && cargoSel && !cargoSel.rolCuenta) e.cargoId = `«${cargoSel.nombre}» no tiene tipo de cuenta y no se puede contratar.`;
-    if (paso === 3 && cargoSel?.rolCuenta && (!editando || cambiaCargo) && completo(cargoSel)) {
+  // Reglas de un paso. Se usan al avanzar y, al guardar, para revisar todos los pasos.
+  function validarPaso(n) {
+    const e = validarPasoEmpleado(n, d);
+    if (n === 3 && cargoSel && !cargoSel.rolCuenta) e.cargoId = `«${cargoSel.nombre}» no tiene tipo de cuenta y no se puede contratar.`;
+    if (n === 3 && cargoSel?.rolCuenta && (!editando || cambiaCargo) && completo(cargoSel)) {
       e.cargoId = `No hace falta ningún ${cargoSel.nombre.toLowerCase()} más: ya están todos los que se necesitan para cubrir los turnos.`;
     }
-    if (paso === 4 && !cambiaCargo) {
+    if (n === 4 && !cambiaCargo) {
       // Horario opcional: si se deja todo vacío, el sistema lo asigna. Si se elige algo, hay que elegir turno, día libre y grupo.
       const elegidos = [d.turno, d.diaLibre, d.grupo].filter((v) => v !== '').length;
       if (elegidos > 0 && elegidos < 3) e.horario = 'Elige turno, día libre y grupo del sábado, o déjalos todos vacíos.';
       if (elegidos === 3 && cargoSel?.modo === MODO.POR_MESAS && !d.zonaId) e.horario = 'Elige la zona: este cargo se reparte por mesas.';
     }
+    return e;
+  }
+
+  // Al editar se salta a cualquier paso con la lista de arriba; las reglas se revisan todas al guardar.
+  function irAPaso(n) {
+    setErrores({});
+    setPaso(n);
+  }
+
+  async function siguiente() {
+    if (paso === 5) {
+      // Al guardar se revisan todos los pasos: si uno tiene errores, se vuelve a ese paso.
+      for (const n of [1, 2, 3, 4]) {
+        const enPaso = validarPaso(n);
+        if (Object.keys(enPaso).length) { setPaso(n); setErrores(enPaso); return; }
+      }
+    }
+    const e = validarPaso(paso);
     setErrores(e);
     if (Object.keys(e).length) return;
     if (paso < 5) { setPaso(paso + 1); return; }
@@ -279,12 +298,19 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
         <div>
           <span className="eyebrow">PERSONAL Y TURNOS</span>
           <h1>{editando ? `Editar a ${nombreCompleto(inicial)}` : 'Contratar empleado'}</h1>
-          <p>{editando ? 'Solo el Administrador puede cambiar estos datos.' : 'Todo se registra una sola vez al contratar. Después solo el Administrador puede modificarlo.'}</p>
+          <p>{editando ? 'Haz clic en un paso para ir directo a él. Los datos se revisan todos al guardar.' : 'Todo se registra una sola vez al contratar. Después solo el Administrador puede modificarlo.'}</p>
         </div>
       </div>
 
       <ol className="pasos-contratar">
-        {PASOS_CONTRATAR.map((p, i) => <li key={p} className={i + 1 === paso ? 'actual' : i + 1 < paso ? 'hecho' : ''} aria-current={i + 1 === paso ? 'step' : undefined}><b>PASO {i + 1}</b>{p}</li>)}
+        {PASOS_CONTRATAR.map((p, i) => {
+          const contenido = <><b>PASO {i + 1}</b>{p}</>;
+          return (
+            <li key={p} className={i + 1 === paso ? 'actual' : i + 1 < paso ? 'hecho' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
+              {editando ? <button type="button" className="paso-boton" onClick={() => irAPaso(i + 1)}>{contenido}</button> : contenido}
+            </li>
+          );
+        })}
       </ol>
 
       <div className="panel">
