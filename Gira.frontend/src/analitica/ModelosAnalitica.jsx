@@ -1,27 +1,31 @@
 import { useEffect, useState } from 'react';
-import { fechaHora, numero } from '../inventario/inventarioFormato.js';
+import { sumarDias } from '../inventario/inventarioFormato.js';
+import Icon from '../security/components/Icon.jsx';
+import { reservasPersonalService } from '../reservas/personal/reservasPersonalService.js';
 import { analiticaService } from './analiticaService.js';
-import { mensajeErrorAnalitica } from './dashboardDatos.js';
+import { avanceEntrenamiento, mensajeErrorAnalitica } from './dashboardDatos.js';
 
-const estadosFinales = new Set(['Completado', 'Fallido']);
-const resultadoTexto = {
-  DatosInsuficientes: 'Datos insuficientes',
-  Activado: 'Modelo activado',
-  NoMejoraModeloVigente: 'No mejora el modelo de referencia',
-};
-
-export default function ModelosAnalitica({ recarga }) {
+export default function ModelosAnalitica({ hoy, recarga }) {
   const [revision, setRevision] = useState(0);
   const [modelos, setModelos] = useState(null);
   const [errorModelos, setErrorModelos] = useState('');
-  const [errorAccion, setErrorAccion] = useState('');
-  const [guardando, setGuardando] = useState(false);
-  const [entrenamientoId, setEntrenamientoId] = useState(null);
-  const [entrenamiento, setEntrenamiento] = useState(null);
-  const [errorEntrenamiento, setErrorEntrenamiento] = useState('');
-  const [reintentoEntrenamiento, setReintentoEntrenamiento] = useState(0);
-  const [motivoRollback, setMotivoRollback] = useState('');
-  const [activando, setActivando] = useState(null);
+  const [avance, setAvance] = useState(null);
+  const [errorAvance, setErrorAvance] = useState('');
+  useEffect(() => {
+    let activo = true;
+    setAvance(null);
+    setErrorAvance('');
+    Promise.all([
+      reservasPersonalService.listarFranjasOperativas(),
+      analiticaService.historial({ desde: sumarDias(hoy, -70), hasta: sumarDias(hoy, -1) }),
+    ])
+      .then(([franjas, historial]) => avanceEntrenamiento(franjas, historial, hoy))
+      .then((resultado) => { if (activo) setAvance(resultado); })
+      .catch((error) => {
+        if (activo) setErrorAvance(mensajeErrorAnalitica(error, 'el avance del entrenamiento'));
+      });
+    return () => { activo = false; };
+  }, [hoy, recarga, revision]);
 
   useEffect(() => {
     let activo = true;
@@ -38,142 +42,44 @@ export default function ModelosAnalitica({ recarga }) {
     return () => { activo = false; };
   }, [recarga, revision]);
 
-  useEffect(() => {
-    if (!entrenamientoId) return undefined;
-    let activo = true;
-    let temporizador;
-
-    async function consultar() {
-      try {
-        const estado = await analiticaService.entrenamiento(entrenamientoId);
-        if (!Array.isArray(estado.resultados)) throw new Error('La API devolvió métricas de entrenamiento inválidas.');
-        if (!activo) return;
-        setEntrenamiento(estado);
-        setErrorEntrenamiento('');
-        if (estadosFinales.has(estado.estado)) {
-          setEntrenamientoId(null);
-          setRevision((valor) => valor + 1);
-          return;
-        }
-        temporizador = setTimeout(consultar, 3000);
-      } catch (error) {
-        if (activo) setErrorEntrenamiento(mensajeErrorAnalitica(error, 'el estado del entrenamiento'));
-      }
-    }
-
-    consultar();
-    return () => {
-      activo = false;
-      clearTimeout(temporizador);
-    };
-  }, [entrenamientoId, reintentoEntrenamiento]);
-
-  async function solicitarEntrenamiento() {
-    setGuardando(true);
-    setErrorAccion('');
-    setErrorEntrenamiento('');
-    setEntrenamiento(null);
-    try {
-      const solicitud = await analiticaService.solicitarEntrenamiento();
-      if (!solicitud?.id) throw new Error('La API no devolvió el identificador del entrenamiento.');
-      setEntrenamientoId(solicitud.id);
-      setEntrenamiento({ id: solicitud.id, estado: solicitud.estado, resultados: [] });
-    } catch (error) {
-      setErrorAccion(mensajeErrorAnalitica(error, 'la solicitud de entrenamiento'));
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  async function activarModelo(modelo) {
-    if (!motivoRollback.trim()) {
-      setErrorAccion('Escribe el motivo del rollback para dejarlo auditado.');
-      return;
-    }
-    setActivando(modelo.id);
-    setErrorAccion('');
-    try {
-      await analiticaService.activarModelo(modelo.id, motivoRollback.trim());
-      setMotivoRollback('');
-      setRevision((valor) => valor + 1);
-    } catch (error) {
-      setErrorAccion(mensajeErrorAnalitica(error, 'el rollback del modelo'));
-    } finally {
-      setActivando(null);
-    }
-  }
-
   const activoPorFranja = new Map((modelos ?? []).filter((modelo) => modelo.activo)
     .map((modelo) => [modelo.franjaHorariaId, modelo]));
-  const anteriores = (modelos ?? []).filter((modelo) => {
-    const vigente = activoPorFranja.get(modelo.franjaHorariaId);
-    return !modelo.activo && vigente && Date.parse(modelo.creadoEn) < Date.parse(vigente.creadoEn);
-  });
-  const sinDatosSuficientes = entrenamiento?.estado === 'Completado'
-    && entrenamiento.resultados?.length > 0
-    && entrenamiento.resultados.every((resultado) => resultado.estado === 'DatosInsuficientes');
 
   return (
     <section className="panel dashboard-modelos">
-      <div className="panel-heading">
-        <div><h2>Modelos de afluencia</h2><p>Entrenamiento SSA, métricas de validación y versiones activas.</p></div>
+      <div className="dashboard-modelos-cabecera">
+        <div><h2>Predicción de afluencia</h2><p>Cuántos comensales esperar en los próximos 14 días.</p></div>
+        <button type="button" className="button button-primary" disabled={avance === null && !errorAvance}
+          onClick={() => setRevision((valor) => valor + 1)}>Actualizar ahora</button>
       </div>
-      <p>Se requieren 56 días observados para entrenar y 14 días separados para validar por franja. Los días sin registros no se convierten en ceros.</p>
+      {avance?.length > 0 && avance.some((franja) => franja.observados < 70) && (
+        <div className="dashboard-modelos-aviso">
+          <Icon name="alert" size={18} />
+          <div><strong>Todavía no hay suficiente historial para entrenar todas las franjas</strong>
+            <p>Se necesitan 70 días consecutivos con comensales registrados por franja. Si la generación está habilitada y hay datos comparables, puede usarse una estimación de baja confianza.</p></div>
+        </div>
+      )}
+      <h3 className="dashboard-modelos-subtitulo">Avance por franja</h3>
+      <p>Últimos 70 días anteriores a hoy; los días sin comensales no cuentan para el entrenamiento.</p>
+      {errorAvance && <div role="alert" className="notice-error">{errorAvance}{' '}
+        <button type="button" className="button button-secondary button-small" onClick={() => setRevision((valor) => valor + 1)}>Reintentar avance</button>
+      </div>}
       {errorModelos && <div role="alert" className="notice-error">{errorModelos}{' '}
-        <button type="button" className="button button-secondary button-small" onClick={() => setRevision((valor) => valor + 1)}>Reintentar</button>
+        <button type="button" className="button button-secondary button-small" onClick={() => setRevision((valor) => valor + 1)}>Reintentar modelos</button>
       </div>}
-      {errorAccion && <p role="alert" className="notice-error">{errorAccion}</p>}
-      {errorEntrenamiento && <div role="alert" className="notice-error">
-        {errorEntrenamiento}{' '}
-        <button type="button" className="button button-secondary button-small"
-          onClick={() => setReintentoEntrenamiento((valor) => valor + 1)}>Reintentar consulta</button>
-      </div>}
-      <button type="button" className="button button-primary" disabled={guardando || !!entrenamientoId}
-        onClick={solicitarEntrenamiento}>
-        {guardando ? 'Solicitando…' : entrenamientoId ? 'Entrenamiento en proceso…' : 'Solicitar entrenamiento'}
-      </button>
-      {entrenamiento && <div className="dashboard-entrenamiento" role="status">
-        <strong>{sinDatosSuficientes
-          ? 'Entrenamiento finalizado: datos insuficientes en todas las franjas'
-          : `Entrenamiento ${entrenamiento.estado}`}</strong>
-        {entrenamiento.error && <p>{entrenamiento.error}</p>}
-        {entrenamiento.resultados?.length > 0 && <ul>
-          {entrenamiento.resultados.map((resultado) => <li key={resultado.franjaHorariaId}>
-            <strong>{resultado.franja} · {resultadoTexto[resultado.estado] ?? resultado.estado}</strong>
-            {resultado.mae === null
-              ? <span>Observaciones: {resultado.observacionesEntrenamiento}/56 de entrenamiento y {resultado.observacionesValidacion}/14 de validación.</span>
-              : <span>MAE {numero(resultado.mae, 2)} · RMSE {numero(resultado.rmse, 2)} · referencia {numero(resultado.maeReferencia, 2)}</span>}
-          </li>)}
-        </ul>}
-      </div>}
-      {modelos === null && !errorModelos && <p role="status">Cargando versiones…</p>}
-      {modelos?.length === 0 && <p>No hay modelos SSA entrenados. El modelo base solo genera predicciones de baja confianza cuando existen observaciones comparables.</p>}
-      {modelos?.length > 0 && <ul className="dashboard-modelos-lista">
-        {modelos.map((modelo) => <li key={modelo.id}>
-          <div>
-            <strong>{modelo.franja} · {modelo.version}{modelo.activo ? ' · Activo' : ''}</strong>
-            <span>MAE {numero(modelo.mae, 2)} · RMSE {numero(modelo.rmse, 2)} · Entrenado {fechaHora(modelo.creadoEn)}</span>
-            <small>Validación: {modelo.validacionDesde} a {modelo.validacionHasta}</small>
+      {avance === null && !errorAvance && <p role="status">Cargando avance…</p>}
+      {avance?.length === 0 && <p>No hay franjas activas.</p>}
+      {avance?.length > 0 && <ul className="dashboard-modelos-avance">
+        {avance.map((franja) => <li key={franja.id}>
+          <div className="dashboard-modelos-franja">
+            <strong>{franja.nombre}</strong>
+            <span>{activoPorFranja.has(franja.id) ? 'Modelo activo' : franja.observados === 0 ? 'Sin datos' : franja.observados === 70 ? 'Historial completo' : 'En progreso'}</span>
           </div>
+          <progress aria-label={`Avance de ${franja.nombre}`} value={franja.observados} max={70} />
+          <small>{franja.observados} de 70 días con comensales · faltan {70 - franja.observados}</small>
         </li>)}
       </ul>}
-      {anteriores.length > 0 && <div className="dashboard-modelos-rollback">
-        <label>Motivo del rollback
-          <input type="text" maxLength={500} value={motivoRollback}
-            onChange={(evento) => setMotivoRollback(evento.target.value)} />
-        </label>
-        <ul className="dashboard-modelos-lista">
-          {anteriores.map((modelo) => <li key={modelo.id}>
-            <div><strong>Versión anterior · {modelo.franja} · {modelo.version}</strong>
-              <span>MAE {numero(modelo.mae, 2)} · creada {fechaHora(modelo.creadoEn)}</span></div>
-            <button type="button" className="button button-secondary button-small"
-              disabled={!motivoRollback.trim() || activando !== null}
-              onClick={() => activarModelo(modelo)}>
-              {activando === modelo.id ? 'Activando…' : 'Reactivar versión'}
-            </button>
-          </li>)}
-        </ul>
-      </div>}
+      <p className="dashboard-modelos-nota">Si la generación automática está habilitada, las predicciones se revisan después del cierre. Actualizar ahora solo vuelve a consultar los datos.</p>
     </section>
   );
 }

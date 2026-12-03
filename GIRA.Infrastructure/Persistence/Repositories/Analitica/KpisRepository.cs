@@ -69,16 +69,6 @@ public sealed class KpisRepository(GiraDbContext contexto) : IKpisRepository
         return errores.Count == 0 ? null : errores.Average();
     }
 
-    public async Task<(int DiasRegistrados, int CapacidadTotal)> ConsultarCapacidadAsync(
-        DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
-    {
-        var capacidades = await contexto.Set<CapacidadOperativaDiaria>().AsNoTracking()
-            .Where(c => c.Fecha >= desde && c.Fecha <= hasta)
-            .Select(c => c.CapacidadTotal)
-            .ToListAsync(cancellationToken);
-        return (capacidades.Count, capacidades.Sum());
-    }
-
     public async Task<(decimal? CostoSalidas, decimal? CostoMermas)> ConsultarCostosAsync(
         DateTime desdeUtc, DateTime hastaUtcExclusivo, CancellationToken cancellationToken)
     {

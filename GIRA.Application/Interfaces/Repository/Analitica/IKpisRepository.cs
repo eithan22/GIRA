@@ -14,9 +14,6 @@ public interface IKpisRepository
     Task<decimal?> CalcularPrecisionModeloAsync(
         DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
 
-    Task<(int DiasRegistrados, int CapacidadTotal)> ConsultarCapacidadAsync(
-        DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
-
     Task<(decimal? CostoSalidas, decimal? CostoMermas)> ConsultarCostosAsync(
         DateTime desdeUtc, DateTime hastaUtcExclusivo, CancellationToken cancellationToken);
 

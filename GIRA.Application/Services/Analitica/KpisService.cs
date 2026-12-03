@@ -2,11 +2,16 @@ using GIRA.Application.Common;
 using GIRA.Application.DTOs.Analitica;
 using GIRA.Application.Interfaces.Repository.Analitica;
 using GIRA.Application.Interfaces.Services.Analitica;
+using GIRA.Application.Interfaces.Services.Reservas;
 
 namespace GIRA.Application.Services.Analitica;
 
 /// <summary>Calcula indicadores con los datos disponibles, sin inventar datos ausentes.</summary>
-public sealed class KpisService(IHistorialAfluenciaService historial, IKpisRepository datos) : IKpisService
+public sealed class KpisService(
+    IHistorialAfluenciaService historial,
+    IKpisRepository datos,
+    ICapacidadOperativaRepository capacidadOperativa,
+    IParametrosReservaService parametros) : IKpisService
 {
     public async Task<KpisDto> ConsultarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
     {
@@ -16,7 +21,8 @@ public sealed class KpisService(IHistorialAfluenciaService historial, IKpisRepos
         var reservas = await datos.ContarReservasAsync(desdeUtc, hastaUtc, cancellationToken);
         var alertas = await datos.ContarAlertasAbiertasAsync(cancellationToken);
         var precision = await datos.CalcularPrecisionModeloAsync(desde, hasta, cancellationToken);
-        var capacidad = await datos.ConsultarCapacidadAsync(desde, hasta, cancellationToken);
+        var capacidadDiaria = await capacidadOperativa.CalcularCapacidadActualAsync(cancellationToken);
+        var configuracion = await parametros.ObtenerAsync(cancellationToken);
         var costos = await datos.ConsultarCostosAsync(desdeUtc, hastaUtc, cancellationToken);
         var horasPersonal = await datos.ConsultarHorasPersonalAsync(desdeUtc, hastaUtc, cancellationToken);
         var franjas = await datos.ObtenerFranjasAsync(registros.Select(r => r.FranjaHorariaId).Distinct().ToList(), cancellationToken);
@@ -33,11 +39,16 @@ public sealed class KpisService(IHistorialAfluenciaService historial, IKpisRepos
                 g.Average(r => (decimal)r.TotalComensales), g.Count()))
             .ToList();
 
-        var diasDelPeriodo = hasta.DayNumber - desde.DayNumber + 1;
-        decimal? ocupacion = registros.Count == 0 || capacidad.DiasRegistrados != diasDelPeriodo ||
-            capacidad.CapacidadTotal == 0
+        var diasAbiertos = 0;
+        for (var dia = desde.DayNumber; dia <= hasta.DayNumber; dia++)
+        {
+            if (configuracion.EstaAbierto(DateOnly.FromDayNumber(dia)))
+                diasAbiertos++;
+        }
+        var capacidadTotal = (decimal)capacidadDiaria * diasAbiertos;
+        decimal? ocupacion = registros.Count == 0 || capacidadTotal == 0
                 ? null
-                : comensales * 100m / capacidad.CapacidadTotal;
+                : comensales * 100m / capacidadTotal;
         decimal? costoPorComensal = comensales <= 0 ||
             costos.CostoSalidas is null || costos.CostoMermas is null
                 ? null

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import { deepStrictEqual, throws } from 'node:assert';
-import { compararPredicciones, diasGrafico, validarFechaPrediccion, validarKpis, validarPredicciones, validarRecomendaciones } from './dashboardDatos.js';
+import { avanceEntrenamiento, compararPredicciones, diasGrafico, validarFechaPrediccion, validarKpis, validarPredicciones, validarRecomendaciones } from './dashboardDatos.js';
+import { sumarDias } from '../inventario/inventarioFormato.js';
 
 test('distingue fechas sin registros de ceros recibidos y suma las franjas', () => {
   const registros = [
@@ -36,6 +37,21 @@ test('compara por fecha y franja sin cruzar días ni inventar asistencia', () =>
     { fecha: '2026-11-20', franjaHorariaId: 'a', afluenciaEstimada: 10, real: null },
     { fecha: '2026-11-20', franjaHorariaId: 'b', afluenciaEstimada: 0, real: 0 },
   ]);
+});
+
+test('el avance cuenta fechas con comensales en los 70 días previos por franja activa', () => {
+  const hoy = '2026-11-30';
+  const franjas = [{ id: 'a', nombre: 'Cena', activa: true }, { id: 'b', nombre: 'Cerrada', activa: false }];
+  const completo = Array.from({ length: 70 }, (_, indice) => ({
+    fecha: sumarDias(hoy, indice - 70), franjaHorariaId: 'a', totalComensales: 2,
+  }));
+  deepStrictEqual(avanceEntrenamiento(franjas, completo, hoy), [{ id: 'a', nombre: 'Cena', observados: 70 }]);
+  deepStrictEqual(avanceEntrenamiento(franjas, [...completo.slice(1), { ...completo[1] }], hoy),
+    [{ id: 'a', nombre: 'Cena', observados: 69 }]);
+  deepStrictEqual(avanceEntrenamiento(franjas, [{ ...completo[0], totalComensales: 0 }], hoy),
+    [{ id: 'a', nombre: 'Cena', observados: 0 }]);
+  throws(() => avanceEntrenamiento(franjas, [{ ...completo[0], fecha: hoy }], hoy));
+  throws(() => avanceEntrenamiento(franjas, [{ ...completo[0], totalComensales: null }], hoy));
 });
 
 test('rechaza respuestas incompletas, de otra fecha o franjas duplicadas', () => {
