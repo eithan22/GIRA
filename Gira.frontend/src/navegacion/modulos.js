@@ -85,6 +85,7 @@ export const MODULOS = [
     pantallas: [
       { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION_Y_SUPERVISION },
       { etiqueta: 'Ausencias', ruta: '/personal/ausencias', roles: GESTION },
+      { etiqueta: 'Cargos', ruta: '/personal/cargos', roles: SOLO_ADMINISTRADOR },
     ],
   },
   {

@@ -8,6 +8,12 @@ export const personalService = {
     return response.data;
   },
 
+  // Agrega un cargo además de los sembrados (Administrador). Responde 409 si el nombre ya existe.
+  async crearCargo(datos) {
+    const response = await api.post('/api/cargos', datos);
+    return response.data;
+  },
+
   async listarEmpleados({ soloActivos = false } = {}) {
     const response = await api.get('/api/empleados', { params: { soloActivos } });
     return response.data;
@@ -54,6 +60,18 @@ export const personalService = {
   // Horario fijo del empleado que inició sesión (v1.7). El API toma el empleado del usuario.
   async obtenerMiHorario() {
     const response = await api.get('/api/mi/horario');
+    return response.data;
+  },
+
+  // Estado en vivo del equipo: empleados activos y si están trabajando (solo Administrador).
+  async listarEquipoEnVivo() {
+    const response = await api.get('/api/personal/marcaciones/equipo');
+    return response.data;
+  },
+
+  // Calendario del empleado que inició sesión entre dos fechas (YYYY-MM-DD, máximo 62 días) (v1.7).
+  async obtenerMiCalendario({ desde, hasta }) {
+    const response = await api.get('/api/mi/calendario', { params: { desde, hasta } });
     return response.data;
   },
 

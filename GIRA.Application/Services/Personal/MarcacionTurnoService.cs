@@ -10,11 +10,29 @@ public sealed class MarcacionTurnoService(
     IMarcacionTurnoRepository repositorio,
     TimeProvider reloj) : IMarcacionTurnoService
 {
+    /// <summary>
+    /// Tiempo abierto a partir del cual un turno se marca para revisión en la lista del equipo
+    /// (un turno normal no pasa de unas horas; si pasa, suele ser un ponche de salida olvidado).
+    /// </summary>
+    public static readonly TimeSpan UmbralTurnoProlongado = TimeSpan.FromHours(12);
+
     public async Task<MarcacionTurnoDto?> ObtenerAbiertaAsync(
         Guid usuarioId, CancellationToken cancellationToken)
     {
         var turno = await repositorio.ObtenerAbiertaAsync(usuarioId, cancellationToken);
         return turno is null ? null : ToDto(turno, null);
+    }
+
+    public async Task<IReadOnlyList<EquipoEnVivoDto>> ListarEquipoEnVivoAsync(CancellationToken cancellationToken)
+    {
+        var ahora = reloj.GetUtcNow();
+        var equipo = await repositorio.ListarEquipoEnVivoAsync(cancellationToken);
+        return equipo
+            .Select(e => e with
+            {
+                TurnoProlongado = e.InicioEn is { } inicio && ahora - inicio >= UmbralTurnoProlongado
+            })
+            .ToList();
     }
 
     public async Task<OperationResult<MarcacionTurnoDto>> MarcarEntradaAsync(

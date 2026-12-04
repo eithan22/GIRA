@@ -16,6 +16,9 @@ public interface IUsuarioService
     /// <summary>Cuenta vinculada a un empleado (la que nace al contratarlo en Personal); null si no tiene.</summary>
     Task<UsuarioDto?> BuscarPorEmpleadoAsync(Guid empleadoId, CancellationToken ct = default);
 
+    /// <summary>Ids de los empleados que tienen cuenta de GIRA, en una sola consulta (para el listado de Personal).</summary>
+    Task<IReadOnlySet<Guid>> EmpleadosConCuentaAsync(CancellationToken ct = default);
+
     /// <summary>Indica si el usuario es el único Administrador activo (GI-132). Reutilizable por GI-99.</summary>
     Task<bool> EsUltimoAdministradorActivoAsync(Guid usuarioId, CancellationToken ct = default);
 

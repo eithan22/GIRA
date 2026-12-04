@@ -19,9 +19,9 @@ const MENSAJE_TELEFONO = 'Usa un teléfono dominicano: 809, 829 u 849 y 7 dígit
 
 // La API envía los enums como números: TurnoFijo, GrupoSabado y ModoPersonal empiezan en 0; DayOfWeek 0 = domingo.
 export const TURNOS = [{ valor: 0, etiqueta: 'Mañana (8:00 a 16:00)' }, { valor: 1, etiqueta: 'Tarde (16:00 a 24:00)' }];
-export const GRUPOS = [{ valor: 0, etiqueta: 'Grupo A (libra la semana 1)' }, { valor: 1, etiqueta: 'Grupo B (libra la semana 2)' }];
 export const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 export const MODO = { POR_TURNO: 0, POR_MESAS: 1 };
+export const GRUPOS = [{ valor: 0, etiqueta: 'Grupo A (libra la semana 1)' }, { valor: 1, etiqueta: 'Grupo B (libra la semana 2)' }];
 
 /** "Martes y un sábado sí y otro no (grupo A)". */
 export function textoDescanso(e) {
@@ -30,6 +30,89 @@ export function textoDescanso(e) {
 }
 
 export const textoTurno = (valor) => TURNOS.find((t) => t.valor === valor)?.etiqueta ?? '—';
+
+// Cargos (Administrador): tipos de cuenta que se pueden elegir. El Administrador no se asigna por cargo.
+export const ROLES_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina'];
+
+/** Errores del formulario de cargo nuevo: { campo: mensaje }. Vacío si es válido. */
+export function validarCargo(form) {
+  const errores = {};
+  const nombre = texto(form.nombre);
+  if (!nombre) errores.nombre = 'Escribe el nombre del cargo.';
+  else if (nombre.length > 100) errores.nombre = 'El nombre no puede superar 100 caracteres.';
+  if (texto(form.descripcion).length > 250) errores.descripcion = 'La descripción no puede superar 250 caracteres.';
+  if (!ROLES_CARGO.includes(form.rolCuenta)) errores.rolCuenta = 'Elige el tipo de cuenta de este cargo.';
+  const cantidad = Number(form.cantidad);
+  if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 50) {
+    errores.cantidad = Number(form.modo) === MODO.POR_MESAS ? 'Indica entre 1 y 50 mesas por persona.' : 'Indica entre 1 y 50 personas por turno.';
+  }
+  return errores;
+}
+
+/** Cuerpo que espera la API para crear un cargo: la cantidad va en el campo que corresponde a su modo. */
+export function aEnvioCargo(form) {
+  const porMesas = Number(form.modo) === MODO.POR_MESAS;
+  const cantidad = Number(form.cantidad);
+  return {
+    nombre: texto(form.nombre),
+    descripcion: texto(form.descripcion) || null,
+    rolCuenta: form.rolCuenta,
+    modo: Number(form.modo),
+    cantidadPorTurno: porMesas ? 0 : cantidad,
+    mesasPorEmpleado: porMesas ? cantidad : 1,
+  };
+}
+
+/** "Por turno: 2 personas a la vez" o "Por mesas: 2 mesas por persona". */
+export function textoModoCargo(c) {
+  if (c.modo === MODO.POR_MESAS) return `Por mesas: ${c.mesasPorEmpleado} ${c.mesasPorEmpleado === 1 ? 'mesa' : 'mesas'} por persona`;
+  return `Por turno: ${c.cantidadPorTurno} ${c.cantidadPorTurno === 1 ? 'persona' : 'personas'} a la vez`;
+}
+
+/** Por cargo: cuántos hay, cuántos se necesitan y cuántos faltan, sumando sus zonas y turnos. Sin puestos, sinPuestos = true. */
+export function resumenPorCargo(cargos, faltantes) {
+  return cargos.map((c) => {
+    const puestos = faltantes.filter((f) => f.cargoId === c.id);
+    const suma = (campo) => puestos.reduce((total, f) => total + f[campo], 0);
+    return {
+      id: c.id,
+      nombre: c.nombre,
+      descripcion: c.descripcion ?? null,
+      rolCuenta: c.rolCuenta,
+      modo: textoModoCargo(c),
+      hay: suma('hay'),
+      necesarios: suma('necesarios'),
+      faltan: suma('faltan'),
+      sinPuestos: puestos.length === 0,
+    };
+  });
+}
+
+// Calendario de Mi horario (v1.7): estado de cada día para el empleado. Mismos valores que EstadoDiaHorario en la API.
+export const ESTADO_DIA = { TRABAJA: 0, LIBRA: 1, CERRADO: 2 };
+export const ETIQUETA_ESTADO_DIA = { [ESTADO_DIA.TRABAJA]: 'Trabajas', [ESTADO_DIA.LIBRA]: 'Libras', [ESTADO_DIA.CERRADO]: 'Cerrado' };
+export const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+// Fecha en formato YYYY-MM-DD, la que usa la API.
+const iso = (anio, mes, dia) => `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+
+/** Primer y último día del mes (mes de 1 a 12), en el formato de la API. */
+export function rangoDelMes(anio, mes) {
+  const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  return { desde: iso(anio, mes, 1), hasta: iso(anio, mes, ultimo) };
+}
+
+/** Semanas del mes (filas de 7 días, de domingo a sábado). Las celdas vacías son null. */
+export function semanasDelMes(anio, mes) {
+  const primero = new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay();
+  const dias = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  const celdas = Array(primero).fill(null);
+  for (let d = 1; d <= dias; d++) celdas.push(iso(anio, mes, d));
+  while (celdas.length % 7 !== 0) celdas.push(null);
+  const semanas = [];
+  for (let i = 0; i < celdas.length; i += 7) semanas.push(celdas.slice(i, i + 7));
+  return semanas;
+}
 
 export const PASOS_CONTRATAR = ['Datos personales', 'Contacto de emergencia', 'Contrato', 'Horario de trabajo', 'Acceso a GIRA'];
 
@@ -44,7 +127,12 @@ export function validarPasoEmpleado(paso, form) {
     if (!esTexto(form.apellido)) errores.apellido = 'Escribe el apellido solo con letras.';
     if (!/^\d{11}$/.test(texto(form.cedula))) errores.cedula = 'La cédula debe tener 11 dígitos.';
     if (!telefonoValido(form.telefono)) errores.telefono = MENSAJE_TELEFONO;
-    if (!PATRON_CORREO.test(texto(form.email))) errores.email = 'Escribe un correo válido: con él entra a GIRA.';
+    // Con cuenta el correo es obligatorio; fuera de plataforma es opcional, pero si se escribe debe ser válido.
+    const correo = texto(form.email);
+    const conCuenta = form.conCuenta !== false;
+    if ((conCuenta || correo) && !PATRON_CORREO.test(correo)) {
+      errores.email = conCuenta ? 'Escribe un correo válido: con él entra a GIRA.' : 'El correo no tiene un formato válido.';
+    }
   }
   if (paso === 2) {
     if (!form.contactos?.length) errores.contactos = 'Agrega al menos un contacto de emergencia.';
@@ -65,7 +153,7 @@ export function validarPasoEmpleado(paso, form) {
 /** Errores de todos los pasos juntos (para guardar una edición). */
 export const validarEmpleado = (form) => ({ ...validarPasoEmpleado(1, form), ...validarPasoEmpleado(2, form), ...validarPasoEmpleado(3, form) });
 
-/** Cuerpo que espera la API para contratar o editar un empleado. Al contratar, el horario lo pone el sistema. */
+/** Cuerpo que espera la API para contratar o editar un empleado. Si el horario va vacío, el sistema lo asigna al contratar. */
 export function aEnvioEmpleado(form) {
   const numeroONull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
   return {
@@ -82,6 +170,7 @@ export function aEnvioEmpleado(form) {
     turno: numeroONull(form.turno),
     diaLibre: numeroONull(form.diaLibre),
     grupo: numeroONull(form.grupo),
+    conCuenta: form.conCuenta !== false,
   };
 }
 
@@ -89,6 +178,11 @@ export function aEnvioEmpleado(form) {
 export function mensajeDeError(error, porDefecto) {
   const detalle = error?.response?.data?.detail;
   return typeof detalle === 'string' && detalle.trim() ? detalle : porDefecto;
+}
+
+/** Cuenta de GIRA del empleado: "Con usuario" si tiene cuenta para entrar, "Sin usuario" si es fuera de plataforma. */
+export function etiquetaCuenta(tieneCuenta) {
+  return tieneCuenta ? 'Con usuario' : 'Sin usuario';
 }
 
 export function etiquetaEstado(activo) {
@@ -138,6 +232,23 @@ export function aEnvioAusencia(form) {
     tipo: Number(form.tipo),
     motivo: texto(form.motivo) || null,
   };
+}
+
+/**
+ * Tiempo transcurrido desde el ponche de entrada, en horas y minutos: "47 min", "2 h 05 min".
+ * Sin segundos, para que el reloj del equipo se vea como hora/minuto.
+ * Se detiene a medianoche del día del ponche (hora local): si nadie ponchó la salida, no sigue contando al día siguiente.
+ */
+export function duracionDesde(inicioIso, ahora = new Date()) {
+  const inicio = new Date(inicioIso);
+  if (Number.isNaN(inicio.getTime())) return '—';
+  const finDelDia = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + 1).getTime();
+  const hasta = Math.min(ahora.getTime(), finDelDia);
+  const minutos = Math.max(0, Math.floor((hasta - inicio.getTime()) / 60000));
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  if (h === 0) return `${m} min`;
+  return `${h} h ${String(m).padStart(2, '0')} min`;
 }
 
 /** Horas decimales que devuelve la API, en texto legible: "5 min", "1 h 30 min" o "2 h". */
