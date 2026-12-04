@@ -402,6 +402,16 @@ public class UsuarioService : IUsuarioService
         return ADto(usuario, roles.ToList());
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlySet<Guid>> EmpleadosConCuentaAsync(CancellationToken ct = default)
+    {
+        var ids = await _db.Users.AsNoTracking()
+            .Where(u => u.EmpleadoId != null)
+            .Select(u => u.EmpleadoId!.Value)
+            .ToListAsync(ct);
+        return ids.ToHashSet();
+    }
+
     private static UsuarioDto ADto(Usuario u, IReadOnlyList<string> roles) =>
         new(u.Id, u.Email ?? string.Empty, u.NombreCompleto, u.Activo, u.EmpleadoId, u.UltimoAcceso, roles);
 

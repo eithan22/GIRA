@@ -232,6 +232,11 @@
 .aviso-personal p { margin: 0 0 6px; }
 .aviso-personal ul { margin: 6px 0 0; padding-left: 18px; }
 .aviso-personal.aviso-falta { color: #a3313a; background: #fdeeee; }
+/* Faltantes por puesto y turno (prueba de tabla simple). */
+.tabla-faltantes { width: auto; max-width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 13px; color: #5c1d24; background: #fff; border-radius: 8px; overflow: hidden; }
+.tabla-faltantes th { text-align: left; padding: 8px 12px; font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: #a3313a; background: #fbe3e3; }
+.tabla-faltantes td { padding: 8px 12px; border-top: 1px solid #f3dede; }
+.tabla-faltantes .numero { text-align: right; font-weight: 700; width: 1%; white-space: nowrap; }
 
 .ficha-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
 .ficha-grid section { border: 1px solid #eef0f5; border-radius: 8px; padding: 12px 14px; }
@@ -259,3 +264,30 @@
 .aviso-contratado { padding: 20px 24px; margin: 0 0 16px; border: 1px solid #d9d3fb; border-left: 4px solid #6f5bea; }
 .aviso-contratado h2 { margin: 4px 0 8px; font: 800 18px Manrope, sans-serif; color: #1f2937; }
 .aviso-contratado .form-actions { margin-top: 12px; }
+
+/* Calendario de Mi horario (v1.7): días que trabajas, que libras y cierres del restaurante. */
+.calendario-horario { margin-top: 20px; padding: 0 20px; }
+.calendario-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.calendario-mes { font-size: 16px; }
+.calendario-tabla { width: calc(100% + 12px); margin: 0 -6px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+.calendario-tabla th { font-size: 11px; color: #6b7588; font-weight: 700; text-align: center; padding: 4px 0 10px; }
+.calendario-tabla td { padding: 0; }
+.dia-calendario { min-height: 60px; border-radius: 10px; border: 1px solid #e9ebf2; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; background: #fff; }
+.dia-numero { font-size: 13px; font-weight: 700; color: #2c3647; }
+.dia-calendario small { font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.dia-calendario.estado-0 { background: #eaf7f1; border-color: #bfe6d2; }
+.dia-calendario.estado-0 small { color: #125e46; }
+.dia-calendario.estado-1 { background: #f6f4ff; border-color: #d9d3fb; }
+.dia-calendario.estado-1 small { color: #3b2fa8; }
+.dia-calendario.estado-2 { background: #f1f2f5; border-color: #d8dbe3; }
+.dia-calendario.estado-2 small { color: #5b6170; }
+.dia-calendario.hoy { box-shadow: inset 0 0 0 2px #6f5bea; }
+.calendario-leyenda { display: flex; gap: 20px; flex-wrap: wrap; list-style: none; padding: 0; margin: 18px 0 0; font-size: 13px; }
+.calendario-leyenda li { display: flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid #e9ebf2; }
+.leyenda-0 { color: #125e46; font-weight: 700; }
+.leyenda-1 { color: #3b2fa8; font-weight: 700; }
+.leyenda-2 { color: #5b6170; font-weight: 700; }
+.swatch.estado-0 { background: #eaf7f1; border-color: #7fcca6; }
+.swatch.estado-1 { background: #f6f4ff; border-color: #a79cf0; }
+.swatch.estado-2 { background: #f1f2f5; border-color: #9aa0ae; }

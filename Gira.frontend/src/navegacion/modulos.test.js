@@ -46,7 +46,7 @@ const CONTRATO = {
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa', 'Configuración'],
-      personal: ['Empleados', 'Ausencias'],
+      personal: ['Empleados', 'Ausencias', 'Cargos'],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: ['Usuarios'],

@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  rangoDelMes,
+  semanasDelMes,
+  duracionDesde,
   formatearHoras,
   aEnvioAusencia,
   aEnvioEmpleado,
@@ -13,6 +16,11 @@ import {
   soloLetras,
   soloDigitos,
   textoDescanso,
+  validarCargo,
+  aEnvioCargo,
+  textoModoCargo,
+  resumenPorCargo,
+  etiquetaCuenta,
 } from './personalFormato.js';
 
 
@@ -59,19 +67,58 @@ test('sin cargo o sin fecha de ingreso se marcan los campos', () => {
 });
 
 test('el envío limpia espacios, manda el sueldo como número y el horario vacío como null', () => {
-  const envio = aEnvioEmpleado({ ...empleadoValido, nombre: '  Ana  ', turno: '', diaLibre: '2', grupo: 0 });
+  const envio = aEnvioEmpleado({ ...empleadoValido, nombre: '  Ana  ', turno: '', diaLibre: '2' });
   assert.equal(envio.nombre, 'Ana');
   assert.equal(envio.sueldo, 25000);
   assert.equal(envio.contactos.length, 1);
   assert.equal(envio.turno, null);
   assert.equal(envio.diaLibre, 2);
-  assert.equal(envio.grupo, 0);
   assert.equal(envio.zonaId, null);
 });
 
 test('el descanso se muestra con el día libre y el grupo del sábado', () => {
   assert.equal(textoDescanso({ diaLibre: 2, grupo: 1 }), 'Martes y un sábado sí y otro no (grupo B)');
   assert.equal(textoDescanso({ diaLibre: null }), 'Sin horario');
+});
+
+test('fuera de plataforma el correo es opcional, pero si se escribe debe ser válido', () => {
+  const sinCorreo = { ...empleadoValido, email: '', conCuenta: false };
+  assert.equal(validarPasoEmpleado(1, sinCorreo).email, undefined);
+  assert.equal(validarPasoEmpleado(1, { ...sinCorreo, email: 'no-es-correo' }).email, 'El correo no tiene un formato válido.');
+  assert.ok(validarPasoEmpleado(1, { ...empleadoValido, email: '', conCuenta: true }).email);
+  assert.equal(aEnvioEmpleado({ ...empleadoValido, conCuenta: false }).conCuenta, false);
+  assert.equal(aEnvioEmpleado(empleadoValido).conCuenta, true);
+});
+
+test('validarCargo pide nombre, tipo de cuenta y una cantidad de 1 a 50', () => {
+  assert.deepEqual(Object.keys(validarCargo({ nombre: '  ', rolCuenta: 'Administrador', modo: 0, cantidad: 0 })).sort(), ['cantidad', 'nombre', 'rolCuenta']);
+  assert.deepEqual(validarCargo({ nombre: 'Bartender', rolCuenta: 'Mesero', modo: 0, cantidad: 2 }), {});
+  assert.equal(validarCargo({ nombre: 'Bartender', rolCuenta: 'Mesero', modo: 1, cantidad: 60 }).cantidad, 'Indica entre 1 y 50 mesas por persona.');
+});
+
+test('aEnvioCargo manda la cantidad en el campo de su modo', () => {
+  const porTurno = aEnvioCargo({ nombre: ' Anfitrión ', descripcion: '', rolCuenta: 'Mesero', modo: 0, cantidad: '3' });
+  assert.deepEqual(porTurno, { nombre: 'Anfitrión', descripcion: null, rolCuenta: 'Mesero', modo: 0, cantidadPorTurno: 3, mesasPorEmpleado: 1 });
+  const porMesas = aEnvioCargo({ nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidad: '2' });
+  assert.deepEqual(porMesas, { nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidadPorTurno: 0, mesasPorEmpleado: 2 });
+});
+
+test('textoModoCargo y resumenPorCargo suman los puestos de cada cargo', () => {
+  const mesero = { id: 'a', nombre: 'Mesero', rolCuenta: 'Mesero', modo: 1, cantidadPorTurno: 0, mesasPorEmpleado: 1 };
+  const cocinero = { id: 'b', nombre: 'Cocinero', rolCuenta: 'Cocina', modo: 0, cantidadPorTurno: 2, mesasPorEmpleado: 1 };
+  const nuevo = { id: 'c', nombre: 'Bartender', rolCuenta: 'Mesero', modo: 0, cantidadPorTurno: 1, mesasPorEmpleado: 1 };
+  assert.equal(textoModoCargo(mesero), 'Por mesas: 1 mesa por persona');
+  assert.equal(textoModoCargo(cocinero), 'Por turno: 2 personas a la vez');
+  const faltantes = [
+    { cargoId: 'a', zonaId: 'z1', turno: 0, hay: 2, necesarios: 3, faltan: 1 },
+    { cargoId: 'a', zonaId: 'z1', turno: 1, hay: 1, necesarios: 3, faltan: 2 },
+    { cargoId: 'b', zonaId: null, turno: 0, hay: 2, necesarios: 2, faltan: 0 },
+  ];
+  const resumen = resumenPorCargo([mesero, cocinero, nuevo], faltantes);
+  assert.deepEqual(resumen[0], { id: 'a', nombre: 'Mesero', descripcion: null, rolCuenta: 'Mesero', modo: 'Por mesas: 1 mesa por persona', hay: 3, necesarios: 6, faltan: 3, sinPuestos: false });
+  assert.equal(resumen[1].faltan, 0);
+  assert.equal(resumen[2].sinPuestos, true);
+  assert.equal(resumen[2].faltan, 0);
 });
 
 test('el mensaje de error usa el detalle del servidor cuando existe', () => {
@@ -111,4 +158,49 @@ test('formatearHoras muestra horas decimales en texto legible', () => {
   assert.equal(formatearHoras(1.5), '1 h 30 min');
   assert.equal(formatearHoras(2), '2 h');
   assert.equal(formatearHoras(null), '—');
+});
+
+test('rangoDelMes: primer y último día del mes, incluido febrero bisiesto', () => {
+  assert.deepEqual(rangoDelMes(2027, 1), { desde: '2027-01-01', hasta: '2027-01-31' });
+  assert.deepEqual(rangoDelMes(2028, 2), { desde: '2028-02-01', hasta: '2028-02-29' });
+});
+
+test('semanasDelMes: enero de 2027 empieza en viernes, tiene 31 días y filas de 7', () => {
+  const semanas = semanasDelMes(2027, 1);
+  assert.ok(semanas.every((s) => s.length === 7));
+  assert.equal(semanas[0][0], null);
+  assert.equal(semanas[0][5], '2027-01-01');
+  assert.equal(semanas.flat().filter(Boolean).length, 31);
+  assert.equal(semanas[0][6], '2027-01-02');
+});
+
+test('duracionDesde muestra horas y minutos sin segundos', () => {
+  const inicio = '2027-01-04T12:00:00Z';
+  assert.equal(duracionDesde(inicio, new Date('2027-01-04T12:47:30Z')), '47 min');
+  assert.equal(duracionDesde(inicio, new Date('2027-01-04T14:05:00Z')), '2 h 05 min');
+  assert.equal(duracionDesde(inicio, new Date('2027-01-04T12:00:00Z')), '0 min');
+});
+
+test('duracionDesde no muestra tiempo negativo ni fechas inválidas', () => {
+  assert.equal(duracionDesde('2027-01-04T12:00:00Z', new Date('2027-01-04T11:00:00Z')), '0 min');
+  assert.equal(duracionDesde('no es fecha', new Date()), '—');
+});
+
+test('aEnvioEmpleado envía el grupo del sábado como número o null', () => {
+  assert.equal(aEnvioEmpleado({ ...empleadoValido, grupo: 1 }).grupo, 1);
+  assert.equal(aEnvioEmpleado({ ...empleadoValido, grupo: '' }).grupo, null);
+  assert.equal(aEnvioEmpleado(empleadoValido).grupo, null);
+});
+
+test('duracionDesde se detiene a medianoche del día del ponche', () => {
+  const entrada = new Date(2027, 0, 4, 20, 0).toISOString();
+  assert.equal(duracionDesde(entrada, new Date(2027, 0, 4, 22, 30)), '2 h 30 min');
+  assert.equal(duracionDesde(entrada, new Date(2027, 0, 5, 9, 0)), '4 h 00 min');
+  assert.equal(duracionDesde(entrada, new Date(2027, 0, 9, 9, 0)), '4 h 00 min');
+});
+
+test('etiquetaCuenta: con usuario o sin usuario según tenga cuenta de GIRA', () => {
+  assert.equal(etiquetaCuenta(true), 'Con usuario');
+  assert.equal(etiquetaCuenta(false), 'Sin usuario');
+  assert.equal(etiquetaCuenta(undefined), 'Sin usuario');
 });

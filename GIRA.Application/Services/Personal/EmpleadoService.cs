@@ -51,7 +51,8 @@ public class EmpleadoService : IEmpleadoService
     public async Task<OperationResult<IReadOnlyList<EmpleadoDto>>> ListarAsync(bool soloActivos, CancellationToken cancellationToken)
     {
         var empleados = await _empleados.ListarAsync(soloActivos, cancellationToken);
-        return OperationResult.Success<IReadOnlyList<EmpleadoDto>>(empleados.Select(ToDto).ToList());
+        var conCuenta = await _usuarios.EmpleadosConCuentaAsync(cancellationToken);
+        return OperationResult.Success<IReadOnlyList<EmpleadoDto>>(empleados.Select(e => ToDto(e) with { TieneCuenta = conCuenta.Contains(e.Id) }).ToList());
     }
 
     /// <inheritdoc />
@@ -134,6 +135,12 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoContratadoDto>(guardado.Type!.Value, guardado.Error!);
         }
 
+        if (!request.ConCuenta)
+        {
+            // Contrato fuera de plataforma: no hay usuario ni contraseña temporal; el empleado queda sin acceso a GIRA.
+            return OperationResult.Success(new EmpleadoContratadoDto(ToDto(empleado), null));
+        }
+
         // shortcut: sin transacción entre módulos; si la cuenta falla se borra (lógicamente) el empleado recién creado.
         // Si algún día hay una unidad de trabajo compartida, usarla aquí.
         var cuenta = await _usuarios.CrearAsync(
@@ -160,7 +167,9 @@ public class EmpleadoService : IEmpleadoService
     /// <inheritdoc />
     public async Task<OperationResult<EmpleadoDto>> ActualizarAsync(Guid id, EmpleadoRequest request, CancellationToken cancellationToken)
     {
-        var validacion = await ValidarAsync(request, cancellationToken);
+        // Editar nunca crea cuenta: el correo solo es obligatorio si el empleado ya tiene una.
+        var tieneCuenta = await _usuarios.BuscarPorEmpleadoAsync(id, cancellationToken) is not null;
+        var validacion = await ValidarAsync(request with { ConCuenta = tieneCuenta }, cancellationToken);
         if (validacion is not null)
         {
             return Fallo<EmpleadoDto>(validacion);

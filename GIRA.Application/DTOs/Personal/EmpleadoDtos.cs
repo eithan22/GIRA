@@ -22,7 +22,8 @@ public sealed record EmpleadoDto(
     Guid? ZonaId,
     TurnoFijo? Turno,
     DayOfWeek? DiaLibre,
-    GrupoSabado? Grupo);
+    GrupoSabado? Grupo,
+    bool TieneCuenta = false);
 
 /// <summary>
 /// Datos para contratar o editar un empleado (SRS 5.4, v1.7). El Gerente y el Administrador pueden elegir el horario
@@ -42,10 +43,14 @@ public sealed record EmpleadoRequest(
     Guid? ZonaId = null,
     TurnoFijo? Turno = null,
     DayOfWeek? DiaLibre = null,
-    GrupoSabado? Grupo = null);
+    GrupoSabado? Grupo = null,
+    bool ConCuenta = true);
 
-/// <summary>Resultado de contratar: el empleado y la contraseña temporal de su cuenta de GIRA, que se muestra una sola vez.</summary>
-public sealed record EmpleadoContratadoDto(EmpleadoDto Empleado, string PasswordTemporal);
+/// <summary>
+/// Resultado de contratar: el empleado y la contraseña temporal de su cuenta de GIRA, que se muestra una sola vez.
+/// Es null si se contrató fuera de plataforma (sin cuenta).
+/// </summary>
+public sealed record EmpleadoContratadoDto(EmpleadoDto Empleado, string? PasswordTemporal);
 
 /// <summary>Lo que falta por contratar en un puesto; alimenta el aviso «Te faltan…» de Empleados.</summary>
 public sealed record PuestoFaltanteDto(Guid CargoId, string Cargo, Guid? ZonaId, string? Zona, TurnoFijo Turno, int Hay, int Necesarios, int Faltan);

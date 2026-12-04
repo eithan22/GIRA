@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { personalService } from '../personalService.js';
 import {
   DIAS, GRUPOS, MODO, PASOS_CONTRATAR, TURNOS,
-  aEnvioEmpleado, etiquetaEstado, mensajeDeError, soloDigitos, soloLetras, textoDescanso, textoTurno, validarPasoEmpleado,
+  aEnvioEmpleado, etiquetaCuenta, etiquetaEstado, mensajeDeError, soloDigitos, soloLetras, textoDescanso, textoTurno, validarPasoEmpleado,
 } from '../personalFormato.js';
 import { useAuth } from '../../security/AuthContext.jsx';
 import Modal from '../../security/components/Modal.jsx';
@@ -14,7 +14,7 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 const nuevoForm = () => ({
   nombre: '', apellido: '', cedula: '', telefono: '', email: '',
   contactos: [CONTACTO_VACIO], cargoId: '', fechaIngreso: hoy(), sueldo: '',
-  zonaId: '', turno: '', diaLibre: '', grupo: '',
+  zonaId: '', turno: '', diaLibre: '', grupo: '', conCuenta: true,
 });
 const pesos = (n) => (n === null || n === undefined ? '—' : `RD$ ${Number(n).toLocaleString('es-DO')}`);
 const nombreCompleto = (e) => `${e.nombre} ${e.apellido}`;
@@ -62,6 +62,13 @@ export default function EmpleadosPage() {
   const nombreZona = (id) => zonas.find(([z]) => z === id)?.[1] ?? '—';
   const conFalta = faltantes.filter((f) => f.faltan > 0).sort((a, b) => b.faltan - a.faltan);
   const totalFaltan = conFalta.reduce((s, f) => s + f.faltan, 0);
+  // Una fila por puesto (cargo y zona), con el faltante de cada turno en su columna.
+  const faltantesPorPuesto = Object.values(conFalta.reduce((grupos, f) => {
+    const clave = `${f.cargoId}|${f.zonaId ?? ''}`;
+    grupos[clave] ??= { cargo: f.cargo, zona: f.zona, porTurno: {} };
+    grupos[clave].porTurno[f.turno] = f.faltan;
+    return grupos;
+  }, {}));
 
   async function cambiarEstado(empleado) {
     try {
@@ -82,7 +89,7 @@ export default function EmpleadosPage() {
         ...e,
         telefono: e.telefono ?? '', email: e.email ?? '', sueldo: String(e.sueldo ?? ''),
         contactos: e.contactos.length ? e.contactos : [CONTACTO_VACIO],
-        zonaId: e.zonaId ?? '', turno: e.turno ?? '', diaLibre: e.diaLibre ?? '', grupo: e.grupo ?? '',
+        zonaId: e.zonaId ?? '', turno: e.turno ?? '', diaLibre: e.diaLibre ?? '', grupo: e.grupo ?? '', conCuenta: Boolean(e.email),
       },
     });
   }
@@ -116,7 +123,12 @@ export default function EmpleadosPage() {
           <h1>Empleados</h1>
           <p>Toda la información de cada empleado en un solo lugar.</p>
         </div>
-        {puedeContratar && <button type="button" className="button button-primary" onClick={() => setFormulario({ inicial: nuevoForm() })}>+ Contratar empleado</button>}
+        {puedeContratar && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="button button-primary" onClick={() => setFormulario({ inicial: nuevoForm() })}>+ Contratar empleado</button>
+            <button type="button" className="button button-secondary" onClick={() => setFormulario({ inicial: { ...nuevoForm(), conCuenta: false } })}>+ Contrato fuera de plataforma</button>
+          </div>
+        )}
       </div>
 
       <PestanasModulo moduloId="personal" />
@@ -128,10 +140,16 @@ export default function EmpleadosPage() {
           <div className="created-user-info">
             <span className="eyebrow">PERSONAL Y TURNOS</span>
             <h2>Empleado contratado</h2>
-            <p><strong>{nombreCompleto(contratado.empleado)}</strong> quedó en el turno {textoTurno(contratado.empleado.turno)} y descansa {textoDescanso(contratado.empleado).toLowerCase()}. Su cuenta de GIRA ya existe; entrégale esta contraseña temporal en persona: no volverá a mostrarse.</p>
-            <label className="field-label" htmlFor="password-contratado">CONTRASEÑA TEMPORAL</label>
-            <div className="temporary-password"><code id="password-contratado">{contratado.passwordTemporal}</code></div>
-            <span className="field-hint">Se le pedirá cambiarla la primera vez que entre.</span>
+            <p><strong>{nombreCompleto(contratado.empleado)}</strong> quedó en el turno {textoTurno(contratado.empleado.turno)} y descansa {textoDescanso(contratado.empleado).toLowerCase()}. {contratado.passwordTemporal
+              ? 'Su cuenta de GIRA ya existe; entrégale esta contraseña temporal en persona: no volverá a mostrarse.'
+              : 'Quedó fuera de plataforma: no tiene cuenta de GIRA ni contraseña.'}</p>
+            {contratado.passwordTemporal && (
+              <>
+                <label className="field-label" htmlFor="password-contratado">CONTRASEÑA TEMPORAL</label>
+                <div className="temporary-password"><code id="password-contratado">{contratado.passwordTemporal}</code></div>
+                <span className="field-hint">Se le pedirá cambiarla la primera vez que entre.</span>
+              </>
+            )}
           </div>
           <div className="form-actions"><button type="button" className="button button-primary" onClick={() => setContratado(null)}>Listo</button></div>
         </section>
@@ -141,10 +159,16 @@ export default function EmpleadosPage() {
         <div className={`panel aviso-personal ${totalFaltan ? 'aviso-falta' : ''}`} role="status">
           {totalFaltan ? (
             <>
-              <strong>Te faltan {totalFaltan} empleado(s) para cubrir todos los días sin huecos:</strong>
-              <ul>{conFalta.map((f) => (
-                <li key={`${f.cargoId}${f.zonaId}${f.turno}`}>{f.faltan} {f.cargo.toLowerCase()}(s){f.zona ? ` en ${f.zona}` : ''}, turno {textoTurno(f.turno)}</li>
-              ))}</ul>
+              <strong>Faltan {totalFaltan} {totalFaltan === 1 ? 'empleado' : 'empleados'} para cubrir todos los turnos.</strong>
+              <table className="tabla-faltantes">
+                <thead><tr><th>Puesto</th>{TURNOS.map((t) => <th key={t.valor} className="numero">{t.etiqueta}</th>)}</tr></thead>
+                <tbody>{faltantesPorPuesto.map((p) => (
+                  <tr key={`${p.cargo}|${p.zona ?? ''}`}>
+                    <td>{p.cargo}{p.zona ? ` · ${p.zona}` : ''}</td>
+                    {TURNOS.map((t) => <td key={t.valor} className="numero">{p.porTurno[t.valor] ?? '—'}</td>)}
+                  </tr>
+                ))}</tbody>
+              </table>
             </>
           ) : <strong>Personal completo: todos los turnos están cubiertos todos los días.</strong>}
         </div>
@@ -162,10 +186,10 @@ export default function EmpleadosPage() {
         </div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Nombre</th><th>Cargo</th><th>Zona</th><th>Turno</th><th>Descansa</th><th>Estado</th><th /></tr></thead>
+            <thead><tr><th>Nombre</th><th>Cargo</th><th>Zona</th><th>Turno</th><th>Descansa</th><th>Estado</th><th>Cuenta</th><th /></tr></thead>
             <tbody>
               {cargando ? (
-                <tr><td colSpan="7" className="table-message"><span className="button-spinner" /> Cargando empleados…</td></tr>
+                <tr><td colSpan="8" className="table-message"><span className="button-spinner" /> Cargando empleados…</td></tr>
               ) : empleados.length ? empleados.map((e) => (
                 <tr key={e.id}>
                   <td><strong>{nombreCompleto(e)}</strong></td>
@@ -174,10 +198,11 @@ export default function EmpleadosPage() {
                   <td>{textoTurno(e.turno)}</td>
                   <td>{textoDescanso(e)}</td>
                   <td><span className={`status-pill ${e.activo ? 'active' : 'inactive'}`}><span className="status-dot" />{etiquetaEstado(e.activo)}</span></td>
+                  <td>{etiquetaCuenta(e.tieneCuenta)}</td>
                   <td><button type="button" className="button button-secondary button-small" onClick={() => setFicha(e)}>Ver ficha</button></td>
                 </tr>
               )) : (
-                <tr><td colSpan="7"><div className="empty-state"><strong>No hay empleados para mostrar</strong><p>Contrata al primero con el botón de arriba.</p></div></td></tr>
+                <tr><td colSpan="8"><div className="empty-state"><strong>No hay empleados para mostrar</strong><p>Contrata al primero con el botón de arriba.</p></div></td></tr>
               )}
             </tbody>
           </table>
@@ -231,6 +256,11 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
   const [paso, setPaso] = useState(1);
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
+  // Contrato fuera de plataforma: el empleado se registra sin cuenta de GIRA (el correo y la cuenta son opcionales).
+  const fueraDePlataforma = !editando && d.conCuenta === false;
+  // Fuera de plataforma no hay paso de acceso: el contrato termina en el paso de horario.
+  const pasos = fueraDePlataforma ? PASOS_CONTRATAR.slice(0, 4) : PASOS_CONTRATAR;
+  const ultimoPaso = pasos.length;
 
   // Cada campo filtra lo que se escribe: letras en los de texto, dígitos en los numéricos. El correo queda libre.
   const FILTRO = {
@@ -268,7 +298,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
   }
 
   async function siguiente() {
-    if (paso === 5) {
+    if (paso === ultimoPaso) {
       // Al guardar se revisan todos los pasos: si uno tiene errores, se vuelve a ese paso.
       for (const n of [1, 2, 3, 4]) {
         const enPaso = validarPaso(n);
@@ -278,7 +308,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
     const e = validarPaso(paso);
     setErrores(e);
     if (Object.keys(e).length) return;
-    if (paso < 5) { setPaso(paso + 1); return; }
+    if (paso < ultimoPaso) { setPaso(paso + 1); return; }
 
     setGuardando(true);
     try {
@@ -297,13 +327,13 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
       <div className="page-heading-row">
         <div>
           <span className="eyebrow">PERSONAL Y TURNOS</span>
-          <h1>{editando ? `Editar a ${nombreCompleto(inicial)}` : 'Contratar empleado'}</h1>
-          <p>{editando ? 'Haz clic en un paso para ir directo a él. Los datos se revisan todos al guardar.' : 'Todo se registra una sola vez al contratar. Después solo el Administrador puede modificarlo.'}</p>
+          <h1>{editando ? `Editar a ${nombreCompleto(inicial)}` : fueraDePlataforma ? 'Contrato fuera de plataforma' : 'Contratar empleado'}</h1>
+          <p>{editando ? 'Haz clic en un paso para ir directo a él. Los datos se revisan todos al guardar.' : fueraDePlataforma ? 'Para quien no tiene cuenta de GIRA: se registra igual, sin usuario ni contraseña. El correo es opcional.' : 'Todo se registra una sola vez al contratar. Después solo el Administrador puede modificarlo.'}</p>
         </div>
       </div>
 
       <ol className="pasos-contratar">
-        {PASOS_CONTRATAR.map((p, i) => {
+        {pasos.map((p, i) => {
           const contenido = <><b>PASO {i + 1}</b>{p}</>;
           return (
             <li key={p} className={i + 1 === paso ? 'actual' : i + 1 < paso ? 'hecho' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
@@ -314,7 +344,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
       </ol>
 
       <div className="panel">
-        <div className="panel-heading"><div><h2>{PASOS_CONTRATAR[paso - 1]}</h2></div></div>
+        <div className="panel-heading"><div><h2>{pasos[paso - 1]}</h2></div></div>
         <div className="personal-form">
           {paso === 1 && (
             <div className="form-grid">
@@ -322,7 +352,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
               <Campo etiqueta="Apellido *" error={errores.apellido}><input value={d.apellido} onChange={pon('apellido')} placeholder="Ej. Pérez" maxLength={100} /></Campo>
               <Campo etiqueta="Cédula *" error={errores.cedula} pista="Solo los 11 dígitos, sin guiones."><input value={d.cedula} onChange={pon('cedula')} placeholder="40212345678" inputMode="numeric" /></Campo>
               <Campo etiqueta="Teléfono *" error={errores.telefono}><input value={d.telefono} onChange={pon('telefono')} placeholder="8095551234" inputMode="numeric" /></Campo>
-              <Campo etiqueta="Correo *" error={errores.email} pista="Con este correo entra a GIRA."><input type="email" value={d.email} onChange={pon('email')} placeholder="nombre@correo.com" maxLength={256} /></Campo>
+              <Campo etiqueta={d.conCuenta === false ? 'Correo' : 'Correo *'} error={errores.email} pista={d.conCuenta === false ? 'Opcional: sin cuenta no entra a GIRA.' : 'Con este correo entra a GIRA.'}><input type="email" value={d.email} onChange={pon('email')} placeholder="nombre@correo.com" maxLength={256} /></Campo>
             </div>
           )}
 
@@ -390,15 +420,17 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
             </div>
           ))}
 
-          {paso === 5 && (
+          {!fueraDePlataforma && paso === 5 && (
             <div className="acceso-grid">
               <section className="acceso-card acceso-card-principal">
-                <h3>Cuenta de GIRA</h3>
+                <h3>{d.conCuenta === false ? 'Sin cuenta de GIRA' : 'Cuenta de GIRA'}</h3>
                 <dl>
-                  <div className="acceso-fila"><dt className="etiqueta-dato">Correo</dt><dd>{d.email}</dd></div>
-                  <div className="acceso-fila"><dt className="etiqueta-dato">Rol</dt><dd>{cargoSel?.rolCuenta}</dd></div>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Correo</dt><dd>{d.email || '—'}</dd></div>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Rol</dt><dd>{d.conCuenta === false ? 'Ninguno' : cargoSel?.rolCuenta}</dd></div>
                 </dl>
-                <p className="acceso-nota">{editando ? 'La cuenta ya existe. Si cambiaste el cargo o el correo, se actualiza sola.' : 'Se crea al guardar, con una contraseña temporal que verás una sola vez.'}</p>
+                <p className="acceso-nota">{d.conCuenta === false
+                  ? 'No se crea usuario ni contraseña: esta persona no entra a GIRA.'
+                  : editando ? 'La cuenta ya existe. Si cambiaste el cargo o el correo, se actualiza sola.' : 'Se crea al guardar, con una contraseña temporal que verás una sola vez.'}</p>
               </section>
               <section className="acceso-card acceso-card-principal">
                 <h3>Resumen</h3>
@@ -415,7 +447,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
           <div className="form-actions">
             <button type="button" className="button button-secondary" onClick={paso === 1 ? alCancelar : () => { setErrores({}); setPaso(paso - 1); }} disabled={guardando}>{paso === 1 ? 'Cancelar' : 'Atrás'}</button>
             <button type="button" className="button button-primary" onClick={siguiente} disabled={guardando}>
-              {guardando ? 'Guardando…' : paso < 5 ? 'Siguiente' : editando ? 'Guardar cambios' : 'Guardar y contratar'}
+              {guardando ? 'Guardando…' : paso < ultimoPaso ? 'Siguiente' : editando ? 'Guardar cambios' : 'Guardar y contratar'}
             </button>
           </div>
         </div>

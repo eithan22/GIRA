@@ -1,0 +1,146 @@
+/* Lista en vivo del equipo (Mi horario, solo Administrador). Clases con prefijo equipo- para no chocar con personal.css. */
+.equipo-en-vivo {
+  margin-bottom: 16px;
+  padding: 20px 24px;
+}
+
+.equipo-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.equipo-nota {
+  margin: 0;
+  color: var(--text-muted, #57606a);
+  font-size: 0.85rem;
+}
+
+.equipo-reloj {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.equipo-hora {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.equipo-fecha {
+  font-size: 0.8rem;
+  color: var(--text-muted, #57606a);
+}
+
+.equipo-resumen {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+
+.equipo-chip {
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  background: #eef1f5;
+  color: #57606a;
+}
+
+.equipo-chip strong {
+  display: block;
+  font-size: 1.2rem;
+}
+
+.equipo-chip.activo {
+  background: #dafbe1;
+  color: #116329;
+}
+
+.equipo-chip.alerta {
+  background: #fff8c5;
+  color: #7d4e00;
+}
+
+.equipo-aviso {
+  border: 1px solid #d4a72c;
+  background: #fff8c5;
+  color: #7d4e00;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+}
+
+.equipo-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.equipo-tabla th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #57606a);
+  border-bottom: 1px solid #d8dee6;
+  padding: 8px 6px;
+}
+
+.equipo-tabla td {
+  padding: 10px 6px;
+  border-bottom: 1px solid #eef1f5;
+  vertical-align: middle;
+}
+
+.equipo-nombre {
+  display: block;
+  font-weight: 500;
+}
+
+.equipo-cargo {
+  display: block;
+  color: var(--text-muted, #57606a);
+}
+
+.equipo-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.equipo-punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #afb8c1;
+  display: inline-block;
+}
+
+.equipo-punto.activo {
+  background: #1a7f37;
+  box-shadow: 0 0 0 3px #dafbe1;
+}
+
+.equipo-punto.alerta {
+  background: #bf8700;
+  box-shadow: 0 0 0 3px #fff8c5;
+}
+
+.equipo-tiempo {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.equipo-tiempo.alerta {
+  color: #9a6700;
+}
+
+.equipo-tiempo.vacio {
+  color: #afb8c1;
+  font-weight: 400;
+}

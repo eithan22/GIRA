@@ -60,6 +60,23 @@ public sealed class MarcacionesEndpointsTests : IAsyncLifetime
             (await anonimo.GetAsync("/api/personal/marcaciones/actual")).StatusCode);
     }
 
+    [Fact]
+    public async Task Equipo_En_Vivo_Solo_Lo_Ve_El_Administrador()
+    {
+        var admin = await _factory.CrearUsuarioAsync(
+            $"{Guid.NewGuid():N}@gira.local", "Clave#Segura1", true, Roles.Administrador);
+        using var clienteAdmin = _factory.CreateClient();
+        clienteAdmin.UsarToken(Token(_factory, Roles.Administrador, admin));
+
+        var respuestaAdmin = await clienteAdmin.GetAsync("/api/personal/marcaciones/equipo");
+        Assert.Equal(HttpStatusCode.OK, respuestaAdmin.StatusCode);
+        Assert.NotNull(await respuestaAdmin.Content.ReadFromJsonAsync<List<EquipoEnVivoDto>>());
+
+        // El mesero del propio test no es administrador: no puede ver el equipo.
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await _cliente.GetAsync("/api/personal/marcaciones/equipo")).StatusCode);
+    }
+
     private static string Token(GiraApiFactory factory, string rol, Guid usuarioId)
     {
         using var scope = factory.Services.CreateScope();

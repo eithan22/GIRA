@@ -33,6 +33,8 @@ public static class Politicas
     public const string EditarEmpleados = nameof(EditarEmpleados);
     /// <summary>Ver el horario propio, marcar entrada y salida y pedir ausencias (todo el staff).</summary>
     public const string ConsultarMisTurnos = nameof(ConsultarMisTurnos);
+    /// <summary>Ver en vivo qué empleados están trabajando y desde cuándo: solo el Administrador.</summary>
+    public const string VerEquipoEnVivo = nameof(VerEquipoEnVivo);
 
     // Analítica
     /// <summary>Dashboard, KPIs, historial y recomendaciones.</summary>

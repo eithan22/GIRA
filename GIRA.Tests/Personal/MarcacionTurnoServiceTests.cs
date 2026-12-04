@@ -77,7 +77,28 @@ public sealed class MarcacionTurnoServiceTests
         Assert.Equal(0, repositorio.Guardados);
     }
 
-    private sealed class MarcacionTurnoRepositoryFalso : GIRA.Application.Interfaces.Repository.Personal.IMarcacionTurnoRepository
+    [Fact]
+    public async Task Equipo_Marca_Solo_Los_Turnos_Abiertos_Desde_Hace_Mas_Del_Umbral()
+    {
+        var repositorio = new MarcacionTurnoRepositoryFalso
+        {
+            Equipo =
+            [
+                new(Guid.NewGuid(), "Ana", "Pérez", "Mesero", null, Ahora.AddHours(-13)),
+                new(Guid.NewGuid(), "Luis", "Mora", "Cocina", null, Ahora.AddHours(-2)),
+                new(Guid.NewGuid(), "Rosa", "Díaz", "Cajero", null, null)
+            ]
+        };
+        var servicio = new MarcacionTurnoService(repositorio, new TimeProviderFalso(Ahora));
+
+        var equipo = await servicio.ListarEquipoEnVivoAsync(default);
+
+        Assert.True(equipo[0].TurnoProlongado);
+        Assert.False(equipo[1].TurnoProlongado);
+        Assert.False(equipo[2].TurnoProlongado);
+    }
+
+    private sealed class MarcacionTurnoRepositoryFalso :GIRA.Application.Interfaces.Repository.Personal.IMarcacionTurnoRepository
     {
         public MarcacionTurno? Abierta { get; set; }
         public int Guardados { get; private set; }
@@ -96,5 +117,10 @@ public sealed class MarcacionTurnoServiceTests
             Guardados++;
             return Task.CompletedTask;
         }
+
+        public IReadOnlyList<GIRA.Application.DTOs.Personal.EquipoEnVivoDto> Equipo { get; set; } = [];
+
+        public Task<IReadOnlyList<GIRA.Application.DTOs.Personal.EquipoEnVivoDto>> ListarEquipoEnVivoAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(Equipo);
     }
 }

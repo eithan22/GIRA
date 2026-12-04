@@ -24,13 +24,15 @@ public class MiPersonalController : ControllerBase
     private readonly IEmpleadoService _empleados;
     private readonly IUsuarioService _usuarios;
     private readonly IAusenciaService _ausencias;
+    private readonly ICalendarioHorarioService _calendario;
 
-    /// <summary>Crea el controlador con los servicios de empleados, ausencias y usuarios.</summary>
-    public MiPersonalController(IEmpleadoService empleados, IUsuarioService usuarios, IAusenciaService ausencias)
+    /// <summary>Crea el controlador con los servicios de empleados, ausencias, calendario y usuarios.</summary>
+    public MiPersonalController(IEmpleadoService empleados, IUsuarioService usuarios, IAusenciaService ausencias, ICalendarioHorarioService calendario)
     {
         _empleados = empleados;
         _usuarios = usuarios;
         _ausencias = ausencias;
+        _calendario = calendario;
     }
 
     /// <summary>Lista mis ausencias (solicitadas, aprobadas y rechazadas) (GI-367).</summary>
@@ -71,6 +73,19 @@ public class MiPersonalController : ControllerBase
         var (empleadoId, error) = await ObtenerEmpleadoAsync(cancellationToken);
         if (error is not null) return error;
         return (await _empleados.MiHorarioAsync(empleadoId!.Value, cancellationToken)).ToActionResult();
+    }
+
+    /// <summary>Mi calendario entre dos fechas (máximo 62 días): en qué días trabajo, libro o el local está cerrado (v1.7).</summary>
+    [HttpGet("calendario")]
+    [ProducesResponseType<IReadOnlyList<DiaCalendarioDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Calendario([FromQuery] DateOnly desde, [FromQuery] DateOnly hasta, CancellationToken cancellationToken)
+    {
+        var (empleadoId, error) = await ObtenerEmpleadoAsync(cancellationToken);
+        if (error is not null) return error;
+        return (await _calendario.ObtenerAsync(empleadoId!.Value, desde, hasta, cancellationToken)).ToActionResult();
     }
 
     /// <summary>
