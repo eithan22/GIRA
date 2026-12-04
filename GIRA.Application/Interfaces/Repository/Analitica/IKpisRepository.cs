@@ -7,6 +7,18 @@ public interface IKpisRepository
     Task<(int Creadas, int Canceladas)> ContarReservasAsync(
         DateTime desdeUtc, DateTime hastaUtcExclusivo, CancellationToken cancellationToken);
 
+    /// <summary>Cuenta reservas por fecha de servicio, sin filtrar por estado.</summary>
+    Task<int> ContarReservasPorFechaServicioAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+
+    /// <summary>Cuenta reservas actualmente no asistidas por fecha de servicio.</summary>
+    Task<int> ContarReservasNoAsistidasAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+
+    /// <summary>Cuenta reservas actualmente canceladas por fecha de servicio.</summary>
+    Task<int> ContarReservasCanceladasAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+
+    /// <summary>Suma las personas atendidas en visitas sin reserva por fecha de servicio.</summary>
+    Task<long> SumarPersonasSinReservaAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+
     /// <summary>Cuenta las alertas de inventario actualmente abiertas.</summary>
     Task<int> ContarAlertasAbiertasAsync(CancellationToken cancellationToken);
 

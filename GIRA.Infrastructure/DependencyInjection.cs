@@ -67,6 +67,20 @@ public static class DependencyInjection
             sp.GetRequiredService<IModelosAfluenciaRepository>());
         services.AddScoped<IModeloSsaService, ModeloSsaService>();
         services.AddScoped<IRecomendacionesRepository, RecomendacionesRepository>();
+        var seccionExcluidos = configuration.GetSection("Analitica:Modelo:RegistrosAfluenciaExcluidos");
+        if (!string.IsNullOrEmpty(seccionExcluidos.Value))
+            throw new InvalidOperationException("Analitica:Modelo:RegistrosAfluenciaExcluidos debe ser una lista de GUID.");
+        var registrosExcluidos = seccionExcluidos.GetChildren().Select(elemento =>
+            {
+                if (!Guid.TryParse(elemento.Value, out var id) || id == Guid.Empty)
+                    throw new InvalidOperationException("Analitica:Modelo:RegistrosAfluenciaExcluidos contiene un GUID inválido o vacío.");
+                return id;
+            }).ToArray();
+        services.AddSingleton(new OpcionesHistorialModelo(registrosExcluidos));
+        var publicacionConfigurada = configuration.GetValue<bool?>("Analitica:Generacion:PublicacionHabilitada");
+        var opcionesGeneracion = new OpcionesGeneracionPrediccion(
+            configuration.GetValue<bool>("Analitica:Generacion:ReintentarPendientes"));
+        services.AddSingleton(opcionesGeneracion);
         var opcionesRecomendaciones = new OpcionesRecomendaciones();
         configuration.GetSection("Analitica:Recomendaciones").Bind(opcionesRecomendaciones);
         if (opcionesRecomendaciones.PorcentajeAumentoDemanda < 0 ||
@@ -77,6 +91,8 @@ public static class DependencyInjection
             services.AddHostedService<RecomendacionesBackgroundService>();
         if (configuration.GetValue<bool>("Analitica:Generacion:Habilitada"))
         {
+            if (publicacionConfigurada == false)
+                throw new InvalidOperationException("Analitica:Generacion:PublicacionHabilitada=false no es compatible con la generación integrada; habilite la publicación antes de activar la generación.");
             _ = GeneracionPrediccionRepository.ObtenerRestauranteId(configuration);
             services.AddHostedService<GeneracionPrediccionBackgroundService>();
         }

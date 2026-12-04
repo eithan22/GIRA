@@ -13,6 +13,18 @@ public sealed class KpisService(
     ICapacidadOperativaRepository capacidadOperativa,
     IParametrosReservaService parametros) : IKpisService
 {
+    public Task<int> ContarReservasPorFechaServicioAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        datos.ContarReservasPorFechaServicioAsync(desde, hasta, cancellationToken);
+
+    public Task<int> ContarReservasNoAsistidasAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        datos.ContarReservasNoAsistidasAsync(desde, hasta, cancellationToken);
+
+    public Task<int> ContarReservasCanceladasAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        datos.ContarReservasCanceladasAsync(desde, hasta, cancellationToken);
+
+    public Task<long> SumarPersonasSinReservaAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        datos.SumarPersonasSinReservaAsync(desde, hasta, cancellationToken);
+
     public async Task<KpisDto> ConsultarAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
     {
         var registros = await historial.ConsultarAsync(desde, hasta, cancellationToken);
@@ -65,7 +77,8 @@ public sealed class KpisService(
         return new KpisDto(desde, hasta, registros.Count == 0 ? null : comensales, ocupacion,
             Porcentaje(noAsistidas, completadas + noAsistidas),
             Porcentaje(reservas.Canceladas, reservas.Creadas), promedio,
-            Porcentaje(sinReserva, comensales), precision, costoPorComensal, merma, alertas, horasPorComensal);
+            Porcentaje(sinReserva, comensales), precision, costoPorComensal, merma, alertas, horasPorComensal,
+            capacidadTotal, reservas.Creadas, reservas.Canceladas);
     }
 
     private static decimal? Porcentaje(int numerador, int denominador) =>

@@ -28,6 +28,14 @@ Authorization: Bearer PEGA_AQUI_EL_TOKEN
 GET {{GIRA.Api_HostAddress}}/api/analitica/kpis?desde=2026-11-01&hasta=2026-11-30
 Authorization: Bearer PEGA_AQUI_EL_TOKEN
 
+### Reservas actualmente canceladas por fecha de servicio (Gerente o Administrador)
+GET {{GIRA.Api_HostAddress}}/api/analitica/kpis/reservas-canceladas?desde=2026-11-01&hasta=2026-11-30
+Authorization: Bearer PEGA_AQUI_EL_TOKEN
+
+### Personas atendidas sin reserva por fecha de visita (Gerente o Administrador)
+GET {{GIRA.Api_HostAddress}}/api/analitica/kpis/personas-sin-reserva?desde=2026-11-01&hasta=2026-11-30
+Authorization: Bearer PEGA_AQUI_EL_TOKEN
+
 ### Consultar turno abierto del usuario autenticado
 GET {{GIRA.Api_HostAddress}}/api/personal/marcaciones/actual
 Authorization: Bearer PEGA_AQUI_EL_TOKEN

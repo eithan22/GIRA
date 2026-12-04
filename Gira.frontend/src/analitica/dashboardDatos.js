@@ -1,5 +1,13 @@
 import { sumarDias } from '../inventario/inventarioFormato.js';
 
+export function validarTotalPeriodo(datos, periodo) {
+  if (!datos || datos.desde !== periodo.desde || datos.hasta !== periodo.hasta
+    || !Number.isSafeInteger(datos.total) || datos.total < 0) {
+    throw new Error('Respuesta de total inválida');
+  }
+  return datos.total;
+}
+
 export function diasGrafico(registros, desde, hasta) {
   const inicio = sumarDias(hasta, -13);
   const primeraFecha = desde > inicio ? desde : inicio;
@@ -28,6 +36,61 @@ export function compararPredicciones(predicciones, historial) {
     ...prediccion,
     real: reales.get(`${prediccion.fecha}|${prediccion.franjaHorariaId}`) ?? null,
   }));
+}
+
+export async function sumarReservasConfirmadas(cargarPagina, fecha) {
+  const totales = {};
+  const ids = new Set();
+  let total;
+  for (let page = 1; ; page++) {
+    const respuesta = await cargarPagina({ fecha, estado: 'Confirmada', page, pageSize: 100 });
+    if (!respuesta || !Array.isArray(respuesta.items) || !Number.isSafeInteger(respuesta.total)
+      || respuesta.total < 0 || respuesta.page !== page || respuesta.pageSize !== 100
+      || (total !== undefined && total !== respuesta.total)
+      || respuesta.items.length !== Math.min(100, Math.max(0, respuesta.total - (page - 1) * 100))) {
+      throw new Error('Respuesta de reservas confirmadas inválida o modificada durante la consulta');
+    }
+    total = respuesta.total;
+    for (const reserva of respuesta.items) {
+      if (!reserva || typeof reserva.id !== 'string' || !reserva.id || ids.has(reserva.id)
+        || reserva.fecha !== fecha || reserva.estado !== 'Confirmada'
+        || typeof reserva.franjaId !== 'string' || !reserva.franjaId
+        || !Number.isSafeInteger(reserva.personas) || reserva.personas < 1) {
+        throw new Error('Respuesta de reservas confirmadas inválida');
+      }
+      ids.add(reserva.id);
+      totales[reserva.franjaId] = (totales[reserva.franjaId] ?? 0) + reserva.personas;
+      if (!Number.isSafeInteger(totales[reserva.franjaId])) throw new Error('Total de reservas inválido');
+    }
+    if (ids.size === total) return totales;
+  }
+}
+
+export function validarFranjasPrediccion(franjas) {
+  if (!Array.isArray(franjas)) throw new Error('Respuesta de turnos inválida');
+  const ids = new Set();
+  for (const franja of franjas) {
+    if (!franja || typeof franja.id !== 'string' || !franja.id || ids.has(franja.id)
+      || typeof franja.nombre !== 'string' || !franja.nombre || typeof franja.activa !== 'boolean') {
+      throw new Error('Respuesta de turnos inválida');
+    }
+    ids.add(franja.id);
+  }
+  return franjas;
+}
+
+export function validarHistorialPrediccion(historial, fecha) {
+  if (!Array.isArray(historial)) throw new Error('Respuesta de afluencia real inválida');
+  const franjas = new Set();
+  for (const registro of historial) {
+    if (!registro || registro.fecha !== fecha || typeof registro.franjaHorariaId !== 'string'
+      || !registro.franjaHorariaId || franjas.has(registro.franjaHorariaId)
+      || !Number.isSafeInteger(registro.totalComensales) || registro.totalComensales < 0) {
+      throw new Error('Respuesta de afluencia real inválida');
+    }
+    franjas.add(registro.franjaHorariaId);
+  }
+  return historial;
 }
 
 export function avanceEntrenamiento(franjas, historial, hoy) {
@@ -74,6 +137,8 @@ export function validarKpis(datos, periodo) {
     'proporcionWalkIns', 'precisionModelo', 'costoInsumosPorComensal', 'horasPersonalPorComensal'];
   if (!datos || datos.desde !== periodo.desde || datos.hasta !== periodo.hasta
     || campos.some((campo) => datos[campo] !== null && !Number.isFinite(datos[campo]))
+    || (datos.capacidadEstimada !== undefined
+      && (!Number.isSafeInteger(datos.capacidadEstimada) || datos.capacidadEstimada < 0))
     || !Number.isInteger(datos.alertasAbiertas) || datos.alertasAbiertas < 0
     || !Array.isArray(datos.afluenciaPromedio)
     || datos.afluenciaPromedio.some((item) => !item || !Number.isInteger(item.diaSemana)

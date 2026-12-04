@@ -92,8 +92,8 @@ public sealed class GeneracionPrediccionRepositoryTests
         await contexto.SaveChangesAsync();
         var repositorio = new GeneracionPrediccionRepository(contexto, Configuracion);
 
-        var primerEnvio = Assert.Single(await repositorio.ObtenerPendientesAsync(default)).Evento;
-        var reintento = Assert.Single(await repositorio.ObtenerPendientesAsync(default)).Evento;
+        var primerEnvio = Assert.Single(await repositorio.ObtenerPendientesAsync(null, default)).Evento;
+        var reintento = Assert.Single(await repositorio.ObtenerPendientesAsync(null, default)).Evento;
 
         Assert.Equal(publicacion.Id, primerEnvio.EventoId);
         Assert.Equal(primerEnvio.EventoId, reintento.EventoId);
@@ -119,9 +119,36 @@ public sealed class GeneracionPrediccionRepositoryTests
         var sinRestaurante = new ConfigurationBuilder().Build();
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new GeneracionPrediccionRepository(contexto, sinRestaurante).ObtenerPendientesAsync(default));
+            new GeneracionPrediccionRepository(contexto, sinRestaurante).ObtenerPendientesAsync(null, default));
         Assert.Contains("Analitica:RestauranteId", error.Message);
         Assert.Null((await contexto.Set<PublicacionPrediccion>().SingleAsync()).PublicadaEn);
+    }
+
+    [Fact]
+    public async Task ObtenerPendientes_ConIdsSoloConstruyeEventosSeleccionados()
+    {
+        var opciones = new DbContextOptionsBuilder<GiraDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using var contexto = new GiraDbContext(opciones);
+        var fecha = new DateOnly(2026, 11, 21);
+        var generacion = new GeneracionPrediccion
+        {
+            Id = Guid.NewGuid(), FechaProceso = fecha.AddDays(-1), GeneradaEn = DateTimeOffset.UtcNow
+        };
+        var prediccion = Prediccion(fecha, Guid.NewGuid());
+        prediccion.GeneracionId = generacion.Id;
+        var seleccionada = new PublicacionPrediccion { Id = Guid.NewGuid(), GeneracionId = generacion.Id, Fecha = fecha };
+        var anterior = new PublicacionPrediccion { Id = Guid.NewGuid(), GeneracionId = Guid.NewGuid(), Fecha = fecha };
+        contexto.Set<GeneracionPrediccion>().Add(generacion);
+        contexto.Set<PrediccionAfluencia>().Add(prediccion);
+        contexto.Set<PublicacionPrediccion>().AddRange(seleccionada, anterior);
+        await contexto.SaveChangesAsync();
+        var repositorio = new GeneracionPrediccionRepository(contexto, Configuracion);
+
+        var evento = Assert.Single(await repositorio.ObtenerPendientesAsync([seleccionada.Id], default));
+        Assert.Equal(seleccionada.Id, evento.Id);
+        Assert.Empty(await repositorio.ObtenerPendientesAsync([], default));
+        Assert.Null((await contexto.Set<PublicacionPrediccion>().SingleAsync(p => p.Id == anterior.Id)).PublicadaEn);
     }
 
     private static PrediccionAfluencia Prediccion(DateOnly fecha, Guid franja) => new()

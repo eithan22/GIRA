@@ -59,6 +59,15 @@ async function pagina(role = 'Gerente') {
   if (role) await page.addInitScript(() => localStorage.setItem('gira.accessToken', 'token-de-prueba'));
   let fallar = false;
   let fallarKpis = false;
+  let fallarTotalReservas = false;
+  let totalReservas = 18;
+  let totalNoAsistidas = 12;
+  let fallarNoAsistidas = false;
+  let totalCanceladas = 1;
+  let fallarCanceladas = false;
+  let totalSinReserva = 6;
+  let fallarSinReserva = false;
+  let datosKpi = {};
   let demorarPrediccion = false;
   let vacio = false;
   let descartada = false;
@@ -78,6 +87,9 @@ async function pagina(role = 'Gerente') {
   let fallarAvance = false;
   let casoComparacion = null;
   let fallarHistorial = false;
+  let fallarReservas = false;
+  let reservasConfirmadas = [];
+  let historialPrincipal = null;
   const consultas = [];
   const consultasPrediccion = [];
   let variasFranjas = false;
@@ -102,12 +114,24 @@ async function pagina(role = 'Gerente') {
       data = { id: 'usuario-prueba', nombre: 'Gerente', roles: [role], activo: true };
     } else if (url.pathname === '/api/notificaciones/mias') {
       data = { notificaciones: [], noLeidas: 0 };
+    } else if (url.pathname === '/api/analitica/kpis/reservas') {
+      status = fallarTotalReservas ? 503 : 200;
+      data = { desde, hasta, total: totalReservas };
+    } else if (url.pathname === '/api/analitica/kpis/reservas-no-asistidas') {
+      status = fallarNoAsistidas ? 503 : 200;
+      data = { desde, hasta, total: totalNoAsistidas };
+    } else if (url.pathname === '/api/analitica/kpis/reservas-canceladas') {
+      status = fallarCanceladas ? 503 : 200;
+      data = { desde, hasta, total: totalCanceladas };
+    } else if (url.pathname === '/api/analitica/kpis/personas-sin-reserva') {
+      status = fallarSinReserva ? 503 : 200;
+      data = { desde, hasta, total: totalSinReserva };
     } else if (url.pathname === '/api/analitica/kpis') {
       status = fallarKpis ? 503 : 200;
       data = { desde, hasta, comensalesAtendidos: 21, tasaOcupacion: null, tasaNoShow: 0,
         tasaCancelacion: null, proporcionWalkIns: null, precisionModelo: null,
         costoInsumosPorComensal: null, merma: null, alertasAbiertas: 0,
-        horasPersonalPorComensal: null, afluenciaPromedio: [] };
+        horasPersonalPorComensal: null, afluenciaPromedio: [], ...datosKpi };
     } else if (url.pathname === '/api/analitica/prediccion') {
       if (demorarPrediccion) await new Promise((resolve) => setTimeout(resolve, 400));
       primeraFecha ??= desde;
@@ -141,10 +165,17 @@ async function pagina(role = 'Gerente') {
         data = historialAvance.map((registro) => ({ ...registro, fecha: hasta }));
       } else {
         status = fallarHistorial ? 503 : 200;
-        data = desde === hasta ? (casoComparacion
+        data = historialPrincipal ?? (desde === hasta ? (casoComparacion
           ? casoComparacion.reales.map((registro) => ({ ...registro, fecha: desde }))
-          : [{ fecha: desde, franjaHorariaId: 'franja-prueba', totalComensales: 7 }]) : [];
+          : [{ fecha: desde, franjaHorariaId: 'franja-prueba', totalComensales: 7 }]) : []);
       }
+    } else if (url.pathname === '/api/reservas') {
+      status = fallarReservas ? 503 : 200;
+      const page = Number(url.searchParams.get('page'));
+      const pageSize = Number(url.searchParams.get('pageSize'));
+      const fecha = url.searchParams.get('fecha');
+      data = { page, pageSize, total: reservasConfirmadas.length,
+        items: reservasConfirmadas.slice((page - 1) * pageSize, page * pageSize).map((reserva) => ({ ...reserva, fecha })) };
     } else if (url.pathname === '/api/reservas/franjas') {
       data = [
         { id: 'franja-prueba', nombre: 'Almuerzo', activa: true },
@@ -182,11 +213,185 @@ async function pagina(role = 'Gerente') {
     variasFranjas: (valor) => { variasFranjas = valor; },
     casoComparacion: (valor) => { casoComparacion = valor; },
     fallarHistorial: (valor) => { fallarHistorial = valor; },
+    fallarReservas: (valor) => { fallarReservas = valor; },
+    reservasConfirmadas: (valor) => { reservasConfirmadas = valor; },
+    historialPrincipal: (valor) => { historialPrincipal = valor; },
     historialAvance: (valor) => { historialAvance = valor; },
     fallarAvance: (valor) => { fallarAvance = valor; },
     fallar: (valor) => { fallar = valor; }, vacio: (valor) => { vacio = valor; },
-    fallarKpis: (valor) => { fallarKpis = valor; }, demorarPrediccion: (valor) => { demorarPrediccion = valor; } };
+    fallarKpis: (valor) => { fallarKpis = valor; }, datosKpi: (valor) => { datosKpi = valor; },
+    fallarTotalReservas: (valor) => { fallarTotalReservas = valor; },
+    totalReservas: (valor) => { totalReservas = valor; },
+    totalNoAsistidas: (valor) => { totalNoAsistidas = valor; },
+    fallarNoAsistidas: (valor) => { fallarNoAsistidas = valor; },
+    totalCanceladas: (valor) => { totalCanceladas = valor; },
+    fallarCanceladas: (valor) => { fallarCanceladas = valor; },
+    totalSinReserva: (valor) => { totalSinReserva = valor; },
+    fallarSinReserva: (valor) => { fallarSinReserva = valor; },
+    demorarPrediccion: (valor) => { demorarPrediccion = valor; } };
 }
+
+test('reservas muestra el total por servicio y sus errores no afectan los demás indicadores', async () => {
+  const prueba = await pagina();
+  const { page, context } = prueba;
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const tarjeta = page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) });
+    await tarjeta.getByText('18', { exact: true }).waitFor();
+    assert.match(await tarjeta.innerText(), /Todas las reservas por fecha de servicio/);
+    assert.match(await tarjeta.locator('[role="tooltip"]').innerText(), /todos los estados.*no personas.*sin reserva/s);
+    const alertas = page.locator('.dashboard-stat').filter({ hasText: 'Alertas abiertas' });
+    await alertas.getByText('0', { exact: true }).waitFor();
+    prueba.fallarTotalReservas(true);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await tarjeta.getByText('No se pudo consultar las reservas. Intenta nuevamente.').waitFor();
+    assert.equal(await tarjeta.locator('strong').innerText(), '—');
+    assert.equal(await alertas.locator('strong').innerText(), '0');
+    prueba.fallarTotalReservas(false);
+    prueba.totalReservas(0);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await tarjeta.getByText('0', { exact: true }).waitFor();
+  } finally {
+    await context.close();
+  }
+});
+
+test('sin reserva muestra personas y aísla los errores de los demás indicadores', async () => {
+  const prueba = await pagina();
+  const { page, context } = prueba;
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const tarjeta = page.locator('.dashboard-stat').filter({ has: page.locator('span').getByText('Sin reserva', { exact: true }) });
+    await tarjeta.locator('strong').getByText('6', { exact: true }).waitFor();
+    await tarjeta.getByRole('button', { name: 'Ver desglose' }).click();
+    const ventana = tarjeta.getByRole('dialog', { name: 'Desglose de Sin reserva' });
+    assert.match(await ventana.innerText(), /Total:\s*6/);
+    assert.match(await ventana.innerText(), /personas registradas en las visitas sin reserva/);
+    assert.doesNotMatch(await ventana.innerText(), /%|÷/);
+    assert.equal(await ventana.locator('.dashboard-ocupacion-pastel').count(), 0);
+    prueba.totalSinReserva(0);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('0', { exact: true }).waitFor();
+    prueba.fallarSinReserva(true);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('No se pudo consultar las personas sin reserva. Intenta nuevamente.').waitFor();
+    assert.equal(await tarjeta.locator('strong').first().innerText(), '—');
+    const reservas = page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) });
+    assert.equal(await reservas.locator('strong').first().innerText(), '18');
+    const canceladas = page.locator('.dashboard-stat').filter({ hasText: 'Cancelación' });
+    assert.equal(await canceladas.locator('strong').first().innerText(), '1');
+    prueba.fallarSinReserva(false);
+    prueba.totalSinReserva(-1);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('No se pudo consultar las personas sin reserva. Intenta nuevamente.').waitFor();
+    prueba.totalSinReserva(3);
+    prueba.fallarHistorial(true);
+    prueba.fallarKpis(true);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('3', { exact: true }).waitFor();
+    await ventana.getByRole('button', { name: 'Cerrar desglose' }).click();
+    assert.equal(await ventana.count(), 0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('cancelación muestra solo reservas canceladas y aísla sus errores', async () => {
+  const prueba = await pagina();
+  const { page, context } = prueba;
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const tarjeta = page.locator('.dashboard-stat').filter({ hasText: 'Cancelación' });
+    await tarjeta.locator('strong').getByText('1', { exact: true }).waitFor();
+    await tarjeta.getByRole('button', { name: 'Ver desglose' }).click();
+    const ventana = tarjeta.getByRole('dialog', { name: 'Desglose de Cancelación' });
+    assert.match(await ventana.innerText(), /Total:\s*1/);
+    assert.doesNotMatch(await ventana.innerText(), /%|÷|no canceladas/);
+    assert.equal(await ventana.locator('.dashboard-ocupacion-pastel').count(), 0);
+    prueba.totalCanceladas(0);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('0', { exact: true }).waitFor();
+    prueba.fallarCanceladas(true);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('No se pudo consultar las reservas canceladas. Intenta nuevamente.').waitFor();
+    assert.equal(await tarjeta.locator('strong').first().innerText(), '—');
+    const reservas = page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) });
+    assert.equal(await reservas.locator('strong').first().innerText(), '18');
+    const noAsistidas = page.locator('.dashboard-stat').filter({ hasText: 'No asistieron' });
+    assert.equal(await noAsistidas.locator('strong').first().innerText(), '12');
+    prueba.fallarCanceladas(false);
+    prueba.totalCanceladas(2);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('2', { exact: true }).waitFor();
+    prueba.fallarKpis(true);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('2', { exact: true }).waitFor();
+  } finally {
+    await context.close();
+  }
+});
+
+test('no asistencia muestra solo el conteo y aísla errores de los demás indicadores', async () => {
+  const prueba = await pagina();
+  const { page, context } = prueba;
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const tarjeta = page.locator('.dashboard-stat').filter({ hasText: 'No asistieron' });
+    await tarjeta.locator('strong').getByText('12', { exact: true }).waitFor();
+    await tarjeta.getByRole('button', { name: 'Ver desglose' }).click();
+    const ventana = tarjeta.getByRole('dialog', { name: 'Desglose de No asistieron' });
+    assert.match(await ventana.innerText(), /Total:\s*12/);
+    assert.doesNotMatch(await ventana.innerText(), /completadas|%|÷/);
+    assert.equal(await ventana.locator('.dashboard-ocupacion-pastel').count(), 0);
+    prueba.totalNoAsistidas(0);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('0', { exact: true }).waitFor();
+    prueba.fallarNoAsistidas(true);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('No se pudo consultar las reservas no asistidas. Intenta nuevamente.').waitFor();
+    assert.equal(await tarjeta.locator('strong').first().innerText(), '—');
+    const reservas = page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) });
+    assert.equal(await reservas.locator('strong').first().innerText(), '18');
+    prueba.fallarNoAsistidas(false);
+    prueba.totalNoAsistidas(3);
+    await page.getByRole('button', { name: 'Actualizar', exact: true }).click();
+    await ventana.getByText('3', { exact: true }).waitFor();
+  } finally {
+    await context.close();
+  }
+});
+
+test('desglose de ocupación muestra cálculo real, ceros y estados no representables', async () => {
+  const casos = [
+    { datos: { comensalesAtendidos: 8, tasaOcupacion: 800 / 1248, capacidadEstimada: 1248 }, formula: /8 ÷ 1,248 × 100 = 0\.6 %/, pastel: true },
+    { datos: { comensalesAtendidos: 0, tasaOcupacion: 0, capacidadEstimada: 100 }, formula: /0 ÷ 100 × 100 = 0 %/, pastel: true },
+    { datos: { comensalesAtendidos: 12, tasaOcupacion: 120, capacidadEstimada: 10 }, formula: /12 ÷ 10 × 100 = 120 %/, pastel: false },
+    { datos: { comensalesAtendidos: null, tasaOcupacion: null, capacidadEstimada: 0 }, mensaje: /No hay datos suficientes/, pastel: false },
+    { datos: { comensalesAtendidos: 8, tasaOcupacion: 0.6 }, mensaje: /no está disponible en esta versión de la API/, pastel: false },
+  ];
+  for (const caso of casos) {
+    const prueba = await pagina();
+    const { page, context } = prueba;
+    try {
+      prueba.datosKpi(caso.datos);
+      await page.goto(`${base}/gerencia/dashboard`);
+      const tarjeta = page.locator('.dashboard-stat').filter({ hasText: 'Tasa de ocupación' });
+      await tarjeta.getByRole('button', { name: 'Ver desglose' }).click();
+      const ventana = tarjeta.getByRole('dialog', { name: 'Desglose de Tasa de ocupación' });
+      await ventana.waitFor();
+      await ventana.getByText(caso.formula ?? caso.mensaje).waitFor();
+      assert.equal(await ventana.locator('.dashboard-ocupacion-pastel').count(), Number(caso.pastel));
+      if (caso.pastel) {
+        assert.match(await ventana.innerText(), /Comensales registrados/);
+        assert.match(await ventana.innerText(), /Capacidad no cubierta por registros/);
+      }
+      await ventana.getByRole('button', { name: 'Cerrar desglose' }).click();
+      assert.equal(await ventana.count(), 0);
+    } finally {
+      await context.close();
+    }
+  }
+});
 
 test('gerencia consulta KPI y predicciones, cambia fecha y maneja vacío, error y reintento', async () => {
   const prueba = await pagina();
@@ -196,7 +401,7 @@ test('gerencia consulta KPI y predicciones, cambia fecha y maneja vacío, error 
     await page.getByRole('heading', { name: 'Dashboard gerencial' }).waitFor();
     await page.getByText('Se necesitan más datos.').waitFor();
     await page.locator('.dashboard-comparacion-totales > div').nth(1).getByText('7', { exact: true }).waitFor();
-    assert.equal(await page.locator('.dashboard-stat').filter({ hasText: 'Comensales registrados' }).locator('strong').innerText(), '21');
+    await page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) }).getByText('18', { exact: true }).waitFor();
     assert.equal(await page.locator('.dashboard-stat').count(), 9);
     assert.equal(await page.locator('.dashboard-stat').getByText('Merma', { exact: true }).count(), 0);
     assert.match(await page.locator('.dashboard-stat').filter({ hasText: 'Tasa de ocupación' }).innerText(), /capacidad y horarios actuales/);
@@ -415,9 +620,14 @@ test('compara solo turnos con asistencia y distingue más, menos, igual y pendie
   }
 });
 
-test('sin predicción muestra el día completo, explica el turno desactivado y conserva contraste', async () => {
+test('sin predicción permite seleccionar turno y muestra personas confirmadas y asistencia por separado', async () => {
   const prueba = await pagina();
   prueba.vacio(true);
+  prueba.reservasConfirmadas([
+    { id: '1', estado: 'Confirmada', franjaId: 'franja-cena', personas: 3 },
+    { id: '2', estado: 'Confirmada', franjaId: 'franja-cena', personas: 2 },
+    { id: '3', estado: 'Confirmada', franjaId: 'franja-prueba', personas: 4 },
+  ]);
   const { page, context } = prueba;
   try {
     await page.goto(`${base}/gerencia/dashboard`);
@@ -427,8 +637,24 @@ test('sin predicción muestra el día completo, explica el turno desactivado y c
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
     }).format(new Date(`${dia}T00:00:00Z`));
     await panel.getByText(`No hay predicción guardada para el ${completo}. Prueba con otro día.`).waitFor();
-    assert.equal(await panel.getByRole('combobox', { name: 'Turno', exact: true }).isDisabled(), true);
-    await panel.getByText('El turno se activa cuando hay una predicción para ese día.').waitFor();
+    await panel.getByText('Personas con reserva confirmada: 9').waitFor();
+    assert.equal(await panel.getByRole('combobox', { name: 'Turno', exact: true }).isDisabled(), false);
+    await panel.getByRole('combobox', { name: 'Turno', exact: true }).selectOption('franja-cena');
+    await panel.getByText('Personas con reserva confirmada: 5').waitFor();
+    await panel.getByText('Asistencia registrada: Pendiente').waitFor();
+    const siguiente = new Date(`${dia}T00:00:00Z`);
+    siguiente.setUTCDate(siguiente.getUTCDate() + 1);
+    await panel.getByLabel('Día', { exact: true }).fill(siguiente.toISOString().slice(0, 10));
+    await panel.getByRole('button', { name: 'Ver comparación' }).click();
+    await panel.getByText('Personas con reserva confirmada: 5').waitFor();
+    assert.equal(await panel.getByRole('combobox', { name: 'Turno', exact: true }).inputValue(), 'franja-cena');
+    prueba.fallarReservas(true);
+    await panel.getByRole('button', { name: 'Ver comparación' }).click();
+    await panel.getByText('No se pudo consultar las reservas confirmadas. Intenta nuevamente.').waitFor();
+    await panel.getByText('Personas con reserva confirmada: —').waitFor();
+    prueba.fallarReservas(false);
+    await panel.getByRole('button', { name: 'Reintentar predicción' }).click();
+    await panel.getByText('Personas con reserva confirmada: 5').waitFor();
     assert.equal(await panel.getByText('se generan solas', { exact: false }).count(), 0);
     await comprobarAccesibilidad(panel);
     if (process.env.GIRA_CAPTURAS_DIR) {
@@ -444,9 +670,9 @@ test('un fallo de indicadores no muestra valores anteriores y permite reintentar
   const { page, context } = prueba;
   try {
     await page.goto(`${base}/gerencia/dashboard`);
-    const tarjeta = page.locator('.dashboard-stat').filter({ hasText: 'Comensales registrados' }).locator('strong');
+    const tarjeta = page.locator('.dashboard-stat').filter({ hasText: 'Alertas abiertas' }).locator('strong');
     await page.waitForFunction(() => [...document.querySelectorAll('.dashboard-stat')]
-      .some((e) => e.textContent.includes('Comensales registrados') && e.querySelector('strong')?.textContent === '21'));
+      .some((e) => e.textContent.includes('Alertas abiertas') && e.querySelector('strong')?.textContent === '0'));
     prueba.fallarKpis(true);
     const hasta = await page.getByLabel('Hasta', { exact: true }).inputValue();
     await page.getByLabel('Desde', { exact: true }).fill(hasta);
@@ -456,7 +682,7 @@ test('un fallo de indicadores no muestra valores anteriores y permite reintentar
     prueba.fallarKpis(false);
     await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('.dashboard-stat')]
-      .some((e) => e.textContent.includes('Comensales registrados') && e.querySelector('strong')?.textContent === '21'));
+      .some((e) => e.textContent.includes('Alertas abiertas') && e.querySelector('strong')?.textContent === '0'));
   } finally {
     await context.close();
   }

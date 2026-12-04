@@ -28,7 +28,7 @@ public sealed class GeneracionPrediccionBackgroundService(
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Falló la generación o entrega de predicciones; se reintentará en el siguiente ciclo.");
+                    logger.LogError(ex, "Falló la generación o entrega de predicciones; se revisará en el siguiente ciclo según la configuración.");
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

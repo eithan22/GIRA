@@ -74,17 +74,20 @@ y [repositorio de afluencia](../GIRA.Infrastructure/Persistence/Repositories/Ana
 - Los modelos, sus versiones y métricas se guardan en SQL Server. La
   reactivación manual de una versión anterior exige motivo y queda auditada.
 - La generación diaria de predicciones está desactivada en la configuración
-  base. Una vez validada con Inventario se puede habilitar; entonces se comprueba
-  cada cinco minutos después del cierre configurado, mientras la API permanece
-  activa. Usa SSA si hay un modelo activo y observaciones posteriores continuas.
+  base. Al habilitarla se comprueba cada cinco minutos después del cierre,
+  mientras la API permanece activa. La generación integrada requiere publicar
+  los resultados a los consumidores; véase la configuración de la sección 4.
+  Usa SSA si hay un modelo activo y observaciones posteriores continuas.
 - Si no puede usar SSA, utiliza el promedio de fechas observadas del mismo día
   de la semana y franja dentro de los últimos 28 días, con baja confianza.
   Cuando no hay observaciones comparables no inventa un pronóstico. Si no
   obtiene ningún resultado, no marca la generación diaria como completada y
   vuelve a intentar en el siguiente ciclo.
-- Se conservan predicciones anteriores y se identifica la vigente. La
-  publicación hacia Inventario se guarda para reintento y solo se prepara
-  para fechas con predicción de todas las franjas activas.
+- Se conservan predicciones anteriores y se identifica la vigente. Solo se
+  prepara la publicación para fechas con predicción de todas las franjas
+  activas: Inventario suma las franjas para obtener el total diario. Las
+  fechas incompletas quedan en Analítica y se registra una advertencia; esto
+  aún no satisface la publicación de todas las predicciones prevista en el SRS.
 
 #### Contrato para Inventario y Personal
 
@@ -126,15 +129,24 @@ inventar un valor.
 
 | Indicador | Fuente y cálculo implementado |
 |---|---|
-| Comensales atendidos | Personas de visitas completadas con y sin reserva. |
+| Reservas | Cantidad de reservas cuya fecha de servicio actual cae en el período, en todos sus estados. No cuenta personas ni visitas sin reserva. |
 | Ocupación | Comensales del período / capacidad estimada con la configuración actual × 100. |
-| No-show | Reservas no asistidas / (reservas completadas + no asistidas) × 100. |
-| Cancelación | Reservas creadas en el período que están canceladas al consultar / reservas creadas en el período × 100. |
-| Sin reserva | Comensales de visitas sin reserva / comensales atendidos × 100. |
+| No asistieron | Cantidad de reservas con estado actual `NoAsistio` y fecha de servicio dentro del período. |
+| Cancelación | Cantidad de reservas con estado actual `Cancelada` y fecha de servicio dentro del período. |
+| Sin reserva | Suma de personas atendidas en las visitas sin reserva registradas por fecha de visita. |
 | Precisión del modelo | MAE: promedio de la diferencia absoluta entre predicción y asistencia real por fecha y franja; se usa el pronóstico más reciente generado antes del inicio local del día. Un MAE menor indica menor error. |
-| Costo por comensal | Costo de salidas y mermas / comensales atendidos. |
 | Alertas abiertas | Conteo actual de alertas abiertas de Inventario. |
 | Horas por comensal | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
+
+Los demás indicadores que usan comensales atendidos siguen contando personas de
+visitas completadas, con o sin reserva. El total de reservas se consulta por
+separado; si falla, las demás casillas conservan sus propios resultados.
+Si se modifica la fecha de una reserva, se cuenta en su fecha de servicio actual.
+La tasa no-show de la API de KPI y las reglas de recomendaciones conservan su
+cálculo anterior; la tarjeta muestra únicamente el conteo de reservas no asistidas.
+La tarjeta «Sin reserva» consulta directamente las visitas de Reservas, no la
+proyección de afluencia. Por eso puede diferir de ocupación si faltan eventos
+en Analítica. La proporción de la API general conserva su cálculo anterior.
 
 También se presenta el promedio de asistencia por día de semana y franja,
 usando fechas observadas. Las franjas se muestran con sus nombres actuales.
@@ -144,8 +156,23 @@ activas, multiplicada por el número de franjas activas y los días abiertos del
 período según la configuración actual. No requiere capturas diarias. Es una
 estimación: los cambios de mesas, franjas, horarios o cierres pueden modificar
 la tasa de períodos pasados. Si la capacidad es cero, la tasa no está disponible.
-El campo de merma se conserva en la respuesta de la API por compatibilidad, pero
-ya no se muestra como tarjeta; sus costos siguen formando parte del costo por comensal.
+La respuesta de KPI incluye `capacidadEstimada`, el denominador usado para la
+tasa. La ventana de ocupación compara los comensales registrados con esa
+capacidad y muestra la fórmula; la diferencia no garantiza lugares libres.
+Si el porcentaje supera el 100 %, muestra la fórmula sin un gráfico de partes.
+La tarjeta de cancelación consulta y cuenta por separado las reservas con estado
+actual `Cancelada`, por fecha de servicio. No cuenta personas ni calcula un
+porcentaje. La API general conserva la tasa anterior basada en fecha de creación.
+En el entorno local, el 2 de diciembre se instalaron los cambios de ocupación
+y cancelación en `GIRA.Application.dll` de la API anterior (`65e0e47` con el
+cálculo de ocupación ya operativo). Se verificó un respaldo SQL antes del reinicio y
+se conservaron los binarios anteriores en el estado de sesión. El respaldo
+SQL está en el mismo almacenamiento del servidor, no es una copia externa.
+Una recompilación de Release puede sustituir el binario instalado; no desplegar
+la versión nueva ni sus migraciones sin revisar su impacto y autorización.
+Este cambio no instala la adaptación pendiente de publicación de predicciones.
+Los campos de merma y costo por comensal se conservan en la respuesta de la API por
+compatibilidad, pero no se muestran en el dashboard porque no se usan costos reales.
 
 Inventario registra costos en los movimientos. Para insumos perecederos se
 valora el consumo por lote FEFO y costo promedio ponderado; una entrada sin
@@ -185,6 +212,13 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
   `/analitica/dashboard` y `/gerencia/dashboard`.
 - Tarjetas de indicadores, promedio por día y franja, gráfica de asistencia,
   alertas actuales, recomendaciones, modelos y calendario de feriados.
+- La tarjeta «Reservas» cuenta todas las reservas por fecha de servicio.
+  «No asistieron» y «Cancelación» cuentan las reservas con el estado actual
+  correspondiente, sin porcentajes; sus consultas y errores son independientes.
+- «Sin reserva» suma personas atendidas registradas en visitas sin reserva;
+  su consulta y errores son independientes. No cuenta grupos ni porcentajes.
+- La tarjeta de ocupación abre una ventana con el cálculo y, si corresponde,
+  un gráfico circular.
 - El período principal actualiza los indicadores y el historial; la fecha de
   predicción se inicializa con el final del período aplicado. Después se puede
   consultar otra fecha y filtrar por franja.
@@ -193,10 +227,22 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
   Los totales comparan únicamente turnos con afluencia real registrada; los
   demás se indican como pendientes y no se convierten en ceros.
 - La sección «¿Cuánta gente esperábamos y cuánta vino?» permite seleccionar
-  día y turno y consultar predicciones ya guardadas. Si no existen, muestra un
-  estado vacío; no crea predicciones desde el botón de consulta. La comparación
+  día y turno independientemente de que exista una predicción. Consulta las
+  franjas operativas y las páginas de la agenda filtradas por fecha y estado
+  Confirmada, y suma sus personas por turno. El total refleja el estado actual,
+  no las confirmaciones que existían en una fecha pasada; cambia al cambiar el
+  estado de una reserva. No es asistencia ni se suma a la predicción. La agenda
+  devuelve datos de clientes al navegador autorizado, pero el dashboard solo
+  conserva los totales y no muestra ni registra esos datos personales. Si la
+  paginación presenta inconsistencias detectables o la consulta falla se muestra
+  un error, no un total parcial. La agenda paginada no ofrece una instantánea
+  transaccional: cambios simultáneos pueden no detectarse.
+  La sección consulta predicciones ya guardadas. Si no existen, muestra las
+  reservas confirmadas y la asistencia registrada por separado; no crea
+  predicciones desde el botón de consulta. La comparación
   presenta barras por turno y la diferencia entre asistencia y estimación con
-  etiquetas «más», «menos» o «Igual», además de los totales comparables.
+  etiquetas «más», «menos» o «Igual», además de los totales comparables y la
+  suma de predicciones disponibles aun cuando la asistencia esté pendiente.
 - Se diferencian carga, error, ausencia de datos y baja confianza; se ofrece
   reintento.
 - El avance del modelo cuenta, por franja activa, los días con comensales de
@@ -270,8 +316,8 @@ consulta su resultado por separado. La activación requiere un motivo.
 4. Iniciar la API y el frontend. La API debe permanecer activa para capturar
    procesar entrenamientos, generar predicciones y recomendaciones.
 5. Solicitar entrenamiento cuando exista historial suficiente y consultar el
-   resultado por franja. Tras validar la generación con Inventario, habilitarla
-   y revisar su ejecución después del cierre y los logs si no aparecen resultados.
+   resultado por franja. Para habilitar la generación integrada, configurar las
+   claves indicadas abajo y revisar la ejecución después del cierre y los logs.
 
 En [appsettings.json](../GIRA.Api/appsettings.json) la generación está
 desactivada (`Analitica:Generacion:Habilitada=false`). Entrenamiento
@@ -284,11 +330,42 @@ observaciones, un modelo entrenado ni una ejecución exitosa.
 | Entrenamiento | Procesa solicitudes pendientes; espera 5 segundos cuando no hay trabajo | Guarda estados y resultados de entrenamientos solicitados. |
 | Recomendaciones | Al iniciar y cada 5 minutos | Guarda o actualiza recomendaciones y publica eventos de las nuevas. |
 
-La generación, cuando se habilita, revisa cada cinco minutos la generación
-posterior al cierre y las publicaciones pendientes hacia Inventario. Antes de
-habilitarla, coordinar con Inventario y Personal y configurar
-`Analitica:RestauranteId` (o `Analitica__RestauranteId`) con un GUID real no
-vacío. Si falta o es inválido, la API no inicia con generación habilitada.
+Para habilitar la generación, coordinar con Inventario y Personal y configurar
+`Analitica:RestauranteId` (o `Analitica__RestauranteId`) con el GUID real
+acordado y `Analitica:Generacion:Habilitada=true`. La API rechaza un GUID
+faltante, inválido o vacío, pero no comprueba su pertenencia a un restaurante.
+La antigua opción `Analitica:Generacion:PublicacionHabilitada=false` se rechaza
+al activar la generación; puede omitirse o ser `true`. Sin el identificador,
+mantener la generación desactivada. No se ha configurado un identificador real.
+
+Las predicciones y sus publicaciones completas se guardan en una transacción;
+después se envían por MediatR. Las publicaciones anteriores no se reintentan
+por defecto, incluso cuando se omite `PublicacionHabilitada`: esto cambia el
+comportamiento anterior, para evitar reenviar datos sin revisión. Un envío nuevo
+fallido queda pendiente y tampoco se reintenta automáticamente por defecto.
+Solo tras revisar y autorizar **todas** las pendientes, configurar
+`Analitica:Generacion:ReintentarPendientes=true`; con ello se reintentan también
+en ciclos posteriores. Un reintento puede entregar eventos más de una vez si
+un consumidor procesó el evento antes de un fallo.
+
+El contrato existente utiliza GUID, mientras el SRS v1.2 indica claves `int`
+salvo para Usuario y Rol. No se cambiaron los tipos: conciliar con el equipo
+antes de modificar contratos o bases de datos. El consumidor de Inventario está
+implementado; el de Personal no está presente en esta rama. Habilitar la
+publicación, por sí solo, no restablece las sugerencias de Personal.
+
+Para excluir hechos de prueba conocidos del entrenamiento y la generación,
+configurar la lista `Analitica:Modelo:RegistrosAfluenciaExcluidos` con los
+GUID de los registros de `analitica.RegistroAfluencia`, no de sus reservas.
+En variables de entorno se usa, por ejemplo,
+`Analitica__Modelo__RegistrosAfluenciaExcluidos__0=<GUID>`. Se filtran antes
+de agrupar, sin borrar datos ni modificar Reservas o Inventario. Los registros
+no identificados no se excluyen automáticamente. El historial y los KPI
+generales siguen mostrándolos, incluido el avance del dashboard, por lo que
+pueden diferir de los datos utilizados para el modelo. Si ya hay modelos SSA
+activos, revisar su procedencia: la exclusión no elimina del modelo lo
+aprendido antes de configurarla. Las predicciones ya guardadas no se recalculan
+ni eliminan automáticamente.
 
 Tras integrar `origin/DEV` el 30 de noviembre de 2026, la API que seguía
 ejecutándose en el entorno de trabajo correspondía a una compilación anterior.
@@ -299,6 +376,26 @@ fecha, no una garantía sobre ejecuciones posteriores.
 
 ## 5. Validaciones realizadas
 
+- El 2 de diciembre de 2026 se ejecutaron **72 pruebas focalizadas** de
+  generación, configuración, entrenamiento, historial e Inventario, sin la
+  categoría de integración externa. Incluyen el envío a Inventario con base en
+  memoria, la conservación de pendientes anteriores y el rechazo del modo sin
+  publicación. No son una prueba de entrega en la base operativa.
+- Posteriormente se adaptó la copia de fuentes de la API anterior, basada en
+  `65e0e47`, con la misma corrección de publicación integrada. Pasaron **84
+  pruebas focalizadas**, incluidas pruebas de Personal y un flujo en memoria
+  desde una predicción completa hasta Inventario y una sugerencia de Personal.
+  La copia sigue en el estado de sesión; no sustituye un despliegue mantenible
+  ni se instaló en la API operativa.
+- Ese mismo día una consulta de solo lectura a `GIRA_DB` encontró **0
+  publicaciones pendientes** en ese momento. Otra comprobación identificó
+  cuatro registros de prueba: tras excluirlos quedaban 0 comensales para el
+  modelo y 0 modelos SSA activos. La exclusión todavía debe configurarse en el
+  entorno operativo; estos resultados pueden cambiar con nuevos datos.
+- La corrección está en las fuentes locales, no se instaló ni activó en la API
+  operativa. No se reinició la API ni se aplicaron migraciones. El primer intento
+  de compilar en Release falló porque procesos de la API bloqueaban archivos;
+  las pruebas se completaron en una configuración de compilación separada.
 - La ejecución de Analítica del 21 de noviembre incluyó **80 pruebas .NET**,
   entre ellas pruebas SQL específicas; todas pasaron.
 - Se ejecutaron **9 pruebas de navegador** del dashboard con respuestas
@@ -345,6 +442,8 @@ demuestra por sí sola el funcionamiento de la API o de SQL Server.
 | Alta | Confirmar el SRS oficial y conciliar sus criterios con GI-8 y las ocho historias. Aclarar las referencias a varios restaurantes frente al alcance actual de un único restaurante. | Equipo funcional y arquitectura |
 | Alta | Validar con datos operativos reales el registro de visitas y no-shows, cancelaciones, costos, capacidad actual y marcaciones; comprobar los indicadores con sus responsables. | Reservas, Inventario, Personal y gerencia |
 | Alta | Validar con Inventario antes de habilitar la generación. Mantener la API activa antes de la apertura y después del cierre para comprobar la captura y la generación en condiciones reales; monitorear errores y definir alertas operativas. | Inventario, infraestructura y Analítica |
+| Alta | Acordar el identificador real del restaurante y conciliar los GUID actuales con las claves del SRS antes de cambiar el contrato. | Arquitectura, Inventario y Personal |
+| Alta | Definir un contrato seguro para publicar predicciones de fechas incompletas sin reducir indebidamente el total diario de Inventario, y recuperar el consumidor de Personal conforme al alcance acordado. | Analítica, Inventario y Personal |
 | Alta | Revisar con el responsable de Inventario los cambios locales de costo en movimientos y lotes y las migraciones relacionadas antes de desplegarlos. | Inventario |
 | Alta | Integrar Notificaciones con los eventos de recomendaciones y fallos de entrenamiento; definir entrega y reintentos. | Responsable de Notificaciones, GI-93 |
 | Alta | Diseñar y acordar entrega durable o conciliación para eventos de afluencia perdidos; MediatR en memoria no recupera eventos tras una caída. | Reservas, Analítica e infraestructura |

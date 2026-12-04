@@ -3,6 +3,10 @@ import { api } from '../security/authService.js';
 export const analiticaService = {
   historial: (periodo) => api.get('/api/analitica/historial', { params: periodo }).then((respuesta) => respuesta.data),
   kpis: (periodo) => api.get('/api/analitica/kpis', { params: periodo }).then((respuesta) => respuesta.data),
+  reservas: (periodo) => api.get('/api/analitica/kpis/reservas', { params: periodo }).then((respuesta) => respuesta.data),
+  reservasNoAsistidas: (periodo) => api.get('/api/analitica/kpis/reservas-no-asistidas', { params: periodo }).then((respuesta) => respuesta.data),
+  reservasCanceladas: (periodo) => api.get('/api/analitica/kpis/reservas-canceladas', { params: periodo }).then((respuesta) => respuesta.data),
+  personasSinReserva: (periodo) => api.get('/api/analitica/kpis/personas-sin-reserva', { params: periodo }).then((respuesta) => respuesta.data),
   prediccion: (periodo, franjaId) => api.get('/api/analitica/prediccion', {
     params: franjaId ? { ...periodo, franjaId } : periodo,
   }).then((respuesta) => respuesta.data),

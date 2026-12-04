@@ -18,4 +18,7 @@ public sealed record KpisDto(
     decimal? CostoInsumosPorComensal,
     decimal? Merma,
     int AlertasAbiertas,
-    decimal? HorasPersonalPorComensal);
+    decimal? HorasPersonalPorComensal,
+    decimal CapacidadEstimada,
+    int ReservasCreadas,
+    int ReservasCanceladas);

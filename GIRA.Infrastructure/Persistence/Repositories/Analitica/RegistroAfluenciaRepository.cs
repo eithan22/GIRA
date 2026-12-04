@@ -9,11 +9,16 @@ namespace GIRA.Infrastructure.Persistence.Repositories.Analitica;
 
 public sealed class RegistroAfluenciaRepository(GiraDbContext contexto) : IRegistroAfluenciaRepository
 {
-    public async Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
-        DateOnly desde, DateOnly hasta, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
+        DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        ConsultarParaModeloAsync(desde, hasta, [], cancellationToken);
+
+    public async Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
+        DateOnly desde, DateOnly hasta, IReadOnlyCollection<Guid> registrosExcluidos,
+        CancellationToken cancellationToken)
     {
         return await contexto.Set<RegistroAfluencia>().AsNoTracking()
-            .Where(r => r.Fecha >= desde && r.Fecha <= hasta)
+            .Where(r => r.Fecha >= desde && r.Fecha <= hasta && !registrosExcluidos.Contains(r.Id))
             .GroupBy(r => new { r.Fecha, r.FranjaHorariaId })
             .OrderBy(g => g.Key.Fecha).ThenBy(g => g.Key.FranjaHorariaId)
             .Select(g => new HistorialAfluenciaDto(

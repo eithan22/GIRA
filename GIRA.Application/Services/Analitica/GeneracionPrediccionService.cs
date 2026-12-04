@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging;
 
 namespace GIRA.Application.Services.Analitica;
 
+public sealed record OpcionesGeneracionPrediccion(bool ReintentarPendientes);
+
 public sealed class GeneracionPrediccionService(
     IGeneracionPrediccionRepository repositorio,
     IHistorialAfluenciaService historial,
@@ -16,12 +18,16 @@ public sealed class GeneracionPrediccionService(
     IModeloSsaService ssa,
     IParametrosReservaService parametros,
     IPublisher publicador,
+    OpcionesGeneracionPrediccion opciones,
     TimeProvider reloj,
     ILogger<GeneracionPrediccionService> logger) : IGeneracionPrediccionService
 {
     public async Task EjecutarAsync(CancellationToken cancellationToken)
     {
-        await PublicarPendientesAsync(cancellationToken);
+        if (opciones.ReintentarPendientes)
+            await PublicarPendientesAsync(null, cancellationToken);
+        else
+            logger.LogInformation("Las publicaciones pendientes no se reintentarán automáticamente; requieren revisión.");
 
         var ahora = reloj.AhoraLocal();
         var hoy = DateOnly.FromDateTime(ahora);
@@ -33,7 +39,7 @@ public sealed class GeneracionPrediccionService(
             return;
 
         var franjas = await repositorio.ObtenerFranjasActivasAsync(cancellationToken);
-        var datos = await historial.ConsultarAsync(hoy.AddDays(-365), hoy, cancellationToken);
+        var datos = await historial.ConsultarParaModeloAsync(hoy.AddDays(-365), hoy, cancellationToken);
         var id = Guid.NewGuid();
         var generadaEn = reloj.GetUtcNow();
         var predicciones = PrediccionBase.Generar(hoy, generadaEn, id, franjas, datos)
@@ -104,10 +110,14 @@ public sealed class GeneracionPrediccionService(
             return;
         }
 
-        var publicaciones = resultados.GroupBy(p => p.Fecha)
+        var grupos = resultados.GroupBy(p => p.Fecha).ToList();
+        var publicaciones = grupos
             .Where(g => franjas.Count > 0 && g.Select(p => p.FranjaHorariaId).Distinct().Count() == franjas.Count)
             .Select(g => new PublicacionPrediccion { Id = Guid.NewGuid(), GeneracionId = id, Fecha = g.Key })
             .ToList();
+        foreach (var grupo in grupos.Where(g => g.Select(p => p.FranjaHorariaId).Distinct().Count() != franjas.Count))
+            logger.LogWarning("No se publicará la predicción del {Fecha}: faltan franjas activas; Inventario necesita el total diario completo.",
+                grupo.Key);
         var generacion = new GeneracionPrediccion
         {
             Id = id, FechaProceso = hoy, GeneradaEn = generadaEn, CantidadPredicciones = resultados.Count
@@ -115,7 +125,9 @@ public sealed class GeneracionPrediccionService(
         await repositorio.GuardarAsync(generacion, resultados, publicaciones, cancellationToken);
         logger.LogInformation("Generación de predicciones {GeneracionId}: {Cantidad} resultados, {Publicaciones} días completos.",
             id, resultados.Count, publicaciones.Count);
-        await PublicarPendientesAsync(cancellationToken);
+        await PublicarPendientesAsync(
+            opciones.ReintentarPendientes ? null : publicaciones.Select(p => p.Id).ToArray(),
+            cancellationToken);
     }
 
     private static IReadOnlyList<float>? ObtenerObservacionesPosteriores(
@@ -140,9 +152,9 @@ public sealed class GeneracionPrediccionService(
         return observaciones;
     }
 
-    private async Task PublicarPendientesAsync(CancellationToken cancellationToken)
+    private async Task PublicarPendientesAsync(IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken)
     {
-        foreach (var pendiente in await repositorio.ObtenerPendientesAsync(cancellationToken))
+        foreach (var pendiente in await repositorio.ObtenerPendientesAsync(ids, cancellationToken))
         {
             await publicador.Publish(pendiente.Evento, cancellationToken);
             await repositorio.MarcarPublicadaAsync(pendiente.Id, reloj.GetUtcNow(), cancellationToken);

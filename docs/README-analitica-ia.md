@@ -79,7 +79,7 @@ para actualizar.
 **Funcionalidades:**
 
 - Presenta comensales registrados, ocupación, no-show, cancelación, proporción
-  sin reserva, precisión del modelo, costo por comensal, alertas abiertas
+  sin reserva, precisión del modelo, alertas abiertas
   y horas de personal por comensal.
 - Si una fuente no permite un cálculo confiable, muestra el indicador como no
   disponible en lugar de inventar una cifra.
@@ -269,10 +269,9 @@ un mecanismo en memoria, no una mensajería durable entre servicios.
 | Comensales atendidos | Personas de visitas completadas, con o sin reserva. |
 | Ocupación | Comensales del período / capacidad estimada con la configuración actual × 100. |
 | No-show | Reservas no asistidas / (reservas completadas + no asistidas) × 100. |
-| Cancelación | Reservas creadas en el período que están canceladas al consultar / reservas creadas en el período × 100. |
-| Sin reserva | Comensales de visitas sin reserva / comensales atendidos × 100. |
+| Cancelación en el dashboard | Cantidad de reservas con estado actual cancelado y fecha de servicio en el período. La API general conserva la tasa basada en reservas creadas en el período. |
+| Sin reserva en el dashboard | Suma de personas atendidas en visitas sin reserva por fecha de visita. La API general conserva la proporción calculada desde Analítica. |
 | Precisión del modelo | MAE: promedio del error absoluto entre predicción previa al inicio del día local y asistencia real por fecha y franja. Menor MAE significa menor error. |
-| Costo por comensal | Costo de salidas y mermas / comensales atendidos. |
 | Alertas abiertas | Conteo actual de alertas abiertas de Inventario. |
 | Horas por comensal | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
 
@@ -280,8 +279,8 @@ La capacidad estimada suma los asientos de mesas activas en zonas activas y los
 multiplica por las franjas activas y los días abiertos del período según la
 configuración actual. No requiere capturas diarias. Los cambios de configuración
 pueden modificar la tasa histórica, que debe interpretarse como una estimación.
-El campo de merma permanece en la API por compatibilidad, pero no se muestra en
-el dashboard; la merma sigue incluida en el costo por comensal.
+Los campos de merma y costo por comensal permanecen en la API por compatibilidad,
+pero no se muestran en el dashboard porque no se usan costos reales.
 
 Los costos dependen de movimientos y lotes con costo disponible. Las entradas
 pueden usar el costo del insumo si no se proporciona otro; el consumo de
@@ -320,7 +319,7 @@ del módulo se evalúan:
 |---|---|---|
 | Entrenamiento | Procesador habilitado | Atiende solicitudes pendientes; espera cinco segundos cuando no hay trabajo. |
 | Recomendaciones | Habilitado | Al iniciar y cada cinco minutos. |
-| Generación de predicciones | **Deshabilitada** | Si se habilita, revisa cada cinco minutos después del cierre y procesa publicaciones pendientes. |
+| Generación de predicciones | **Deshabilitada** | Si se habilita, revisa cada cinco minutos después del cierre; la publicación depende de la configuración. |
 
 La API debe permanecer en ejecución para que estos procesos funcionen.
 Configuraciones del entorno pueden sobrescribir los valores base.
@@ -373,17 +372,40 @@ y la política correspondiente.
 El entrenamiento devuelve `202 Accepted` y un identificador para consultar el
 resultado. Se encuentran ejemplos adicionales en [GIRA.Api.http](../GIRA.Api/GIRA.Api.http).
 
-**Antes de habilitar la generación:**
+**Generación integrada:** permanece desactivada por defecto. Para habilitarla,
+coordinar con Inventario y Personal, configurar
+`Analitica:Generacion:Habilitada=true` y `Analitica:RestauranteId` con el GUID
+real acordado (variables de entorno con `__` en lugar de `:`). La API valida
+formato y valor no vacío, pero no comprueba que pertenezca a un restaurante.
+No se ha configurado un ID real. La antigua opción
+`Analitica:Generacion:PublicacionHabilitada=false` se rechaza cuando se activa
+la generación; puede omitirse o ser `true`.
 
-1. Validar el flujo y los efectos con Inventario y Personal.
-2. Configurar `Analitica:RestauranteId` o `Analitica__RestauranteId` con el GUID
-   real acordado; no se proporciona uno ficticio.
-3. Habilitar `Analitica:Generacion:Habilitada` o
-   `Analitica__Generacion__Habilitada`.
-4. Mantener la API activa después del cierre y revisar resultados y logs.
+Las predicciones se guardan y las fechas con todas las franjas activas se
+publican después de confirmar la transacción. Las fechas incompletas se
+conservan en Analítica y se advierte en el log, pero no llegan a Inventario:
+este suma franjas para obtener el total diario. Es una limitación frente al SRS
+que debe resolverse con los responsables de los módulos. Personal no tiene
+consumidor de este evento en la rama actual.
 
-Si la generación se habilita sin un GUID válido y no vacío, la API falla al
-iniciar. Configurar credenciales y conexión fuera del repositorio según el
+Para excluir registros de afluencia de prueba conocidos del entrenamiento y
+la generación, configurar sus GUID de `analitica.RegistroAfluencia` en
+`Analitica:Modelo:RegistrosAfluenciaExcluidos` como lista. No se eliminan ni
+se modifican los datos de otros módulos. La exclusión no identifica nuevos
+registros de prueba por sí sola, no altera el historial o KPI generales ni
+el avance que muestra el dashboard, y no corrige predicciones o modelos SSA ya
+guardados. Revisar la procedencia de los modelos activos antes de usarlos.
+
+Las publicaciones antiguas y los envíos nuevos fallidos quedan pendientes de
+revisión: **no se reintentan por defecto**, incluso si se omite
+`PublicacionHabilitada`, a diferencia del comportamiento anterior. Solo tras
+revisar y autorizar todas las pendientes, configurar
+`Analitica:Generacion:ReintentarPendientes=true` para reintentarlas. Un fallo
+después de que un consumidor procese el evento puede causar una entrega repetida.
+El contrato actual usa GUID, aunque el SRS v1.2 especifica claves `int` salvo
+Usuario y Rol; la conciliación de tipos con el equipo queda pendiente.
+
+Configurar credenciales y conexión fuera del repositorio según el
 [README principal](../README.md).
 
 En este equipo se autorizó una tarea programada de Windows para ejecutar

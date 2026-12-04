@@ -10,6 +10,10 @@ public sealed class KpisSqlTranslationTests
 {
     [Theory]
     [InlineData("reservas")]
+    [InlineData("reservas-servicio")]
+    [InlineData("reservas-no-asistidas")]
+    [InlineData("reservas-canceladas")]
+    [InlineData("personas-sin-reserva")]
     [InlineData("alertas")]
     [InlineData("franjas")]
     [InlineData("historial")]
@@ -33,6 +37,18 @@ public sealed class KpisSqlTranslationTests
             {
                 case "reservas":
                     await kpis.ContarReservasAsync(DateTime.UtcNow.AddDays(-1), DateTime.UtcNow, default);
+                    break;
+                case "reservas-servicio":
+                    await kpis.ContarReservasPorFechaServicioAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), default);
+                    break;
+                case "reservas-no-asistidas":
+                    await kpis.ContarReservasNoAsistidasAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), default);
+                    break;
+                case "reservas-canceladas":
+                    await kpis.ContarReservasCanceladasAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), default);
+                    break;
+                case "personas-sin-reserva":
+                    await kpis.SumarPersonasSinReservaAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), default);
                     break;
                 case "alertas":
                     await kpis.ContarAlertasAbiertasAsync(default);
