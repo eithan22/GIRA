@@ -182,6 +182,9 @@ public sealed class AfluenciaPorReservasTests : IAsyncLifetime
         public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
             DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+        public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
+            DateOnly desde, DateOnly hasta, IReadOnlyCollection<Guid> registrosExcluidos,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class HandlerPosterior : INotificationHandler<VisitaCompletadaEvent>

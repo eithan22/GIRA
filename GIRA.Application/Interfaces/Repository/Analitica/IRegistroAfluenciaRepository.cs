@@ -9,4 +9,8 @@ public interface IRegistroAfluenciaRepository
 
     Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
         DateOnly desde, DateOnly hasta, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
+        DateOnly desde, DateOnly hasta, IReadOnlyCollection<Guid> registrosExcluidos,
+        CancellationToken cancellationToken);
 }

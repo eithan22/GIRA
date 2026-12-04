@@ -72,7 +72,127 @@ public sealed class GeneracionPrediccionFlujoTests
         Assert.Equal(nameof(PrediccionAfluenciaGeneradaEvent), evento.TipoEvento);
     }
 
-    private sealed class Fabrica : GiraApiFactory
+    [Fact]
+    public async Task PrediccionNueva_LlegaAInventarioSinEnviarPendientesAnteriores()
+    {
+        await using var fabrica = new Fabrica();
+        using var cliente = fabrica.CreateClient();
+        var franja = Guid.NewGuid();
+        var hoy = new DateOnly(2026, 11, 20);
+        var pendienteId = Guid.NewGuid();
+        var generacionAnteriorId = Guid.NewGuid();
+        using (var scope = fabrica.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            db.FranjasHorarias.Add(new FranjaHoraria { Id = franja, Nombre = "Almuerzo", Activa = true });
+            db.Set<RegistroAfluencia>().Add(new RegistroAfluencia
+            {
+                Id = Guid.NewGuid(), ReferenciaId = Guid.NewGuid(), Origen = OrigenRegistroAfluencia.Reserva,
+                Tipo = TipoRegistroAfluencia.VisitaCompletada, Fecha = hoy.AddDays(-6),
+                FranjaHorariaId = franja, Personas = 8
+            });
+            db.Set<GeneracionPrediccion>().Add(new GeneracionPrediccion
+            {
+                Id = generacionAnteriorId, FechaProceso = hoy.AddDays(-1), GeneradaEn = DateTimeOffset.UtcNow
+            });
+            db.Set<PublicacionPrediccion>().Add(new PublicacionPrediccion
+            {
+                Id = pendienteId, GeneracionId = generacionAnteriorId, Fecha = hoy
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = fabrica.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IGeneracionPrediccionService>().EjecutarAsync(default);
+            var tokens = scope.ServiceProvider.GetRequiredService<ITokenService>();
+            cliente.UsarToken(tokens.GenerarAccessToken(Guid.NewGuid(), "personal@gira.local", "Personal", [Roles.Gerente]).Token);
+        }
+
+        var respuesta = await cliente.GetFromJsonAsync<List<PrediccionAfluenciaDto>>(
+            "/api/analitica/prediccion?desde=2026-11-21&hasta=2026-11-21");
+        var prediccion = Assert.Single(respuesta!);
+        Assert.Equal(8, prediccion.AfluenciaEstimada);
+        Assert.True(prediccion.BajaConfianza);
+        using var verificacion = fabrica.Services.CreateScope();
+        var contexto = verificacion.ServiceProvider.GetRequiredService<GiraDbContext>();
+        var recibida = await contexto.AfluenciasPredichas.SingleAsync(p => p.Fecha == hoy.AddDays(1));
+        Assert.Equal(8, recibida.Comensales);
+        var publicaciones = await contexto.Set<PublicacionPrediccion>().ToListAsync();
+        var pendiente = publicaciones.Single(p => p.Id == pendienteId);
+        Assert.Equal(pendienteId, pendiente.Id);
+        Assert.Null(pendiente.PublicadaEn);
+        Assert.All(publicaciones.Where(p => p.Id != pendienteId), p => Assert.NotNull(p.PublicadaEn));
+        Assert.DoesNotContain(fabrica.Eventos.Eventos, e => e.EventoId == pendienteId);
+        Assert.NotEmpty(fabrica.Eventos.Eventos);
+    }
+
+    [Fact]
+    public async Task RegistrosExcluidos_NoInfluyenEnPrediccionNiDesaparecenDelHistorial()
+    {
+        var excluido = Guid.NewGuid();
+        await using var fabrica = new Fabrica(excluido: excluido);
+        using var cliente = fabrica.CreateClient();
+        var franja = Guid.NewGuid();
+        var hoy = new DateOnly(2026, 11, 20);
+        using (var scope = fabrica.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            db.FranjasHorarias.Add(new FranjaHoraria { Id = franja, Nombre = "Almuerzo", Activa = true });
+            db.Set<RegistroAfluencia>().AddRange(
+                new RegistroAfluencia
+                {
+                    Id = excluido, ReferenciaId = Guid.NewGuid(), Origen = OrigenRegistroAfluencia.Reserva,
+                    Tipo = TipoRegistroAfluencia.VisitaCompletada, Fecha = hoy.AddDays(-6),
+                    FranjaHorariaId = franja, Personas = 8
+                },
+                new RegistroAfluencia
+                {
+                    Id = Guid.NewGuid(), ReferenciaId = Guid.NewGuid(), Origen = OrigenRegistroAfluencia.Reserva,
+                    Tipo = TipoRegistroAfluencia.VisitaCompletada, Fecha = hoy.AddDays(-6),
+                    FranjaHorariaId = franja, Personas = 5
+                });
+            await db.SaveChangesAsync();
+            await scope.ServiceProvider.GetRequiredService<IGeneracionPrediccionService>().EjecutarAsync(default);
+            var historial = await scope.ServiceProvider.GetRequiredService<IHistorialAfluenciaService>()
+                .ConsultarAsync(hoy.AddDays(-6), hoy, default);
+            Assert.Equal(13, Assert.Single(historial).TotalComensales);
+        }
+
+        using var verificacion = fabrica.Services.CreateScope();
+        var contexto = verificacion.ServiceProvider.GetRequiredService<GiraDbContext>();
+        var prediccion = await contexto.Set<PrediccionAfluencia>().SingleAsync(p => p.Fecha == hoy.AddDays(1));
+        Assert.Equal(5, prediccion.AfluenciaEstimada);
+        Assert.Equal(2, await contexto.Set<RegistroAfluencia>().CountAsync());
+        Assert.Contains(fabrica.Eventos.Eventos, e => e.Predicciones.Any(p => p.AfluenciaEstimada == 5));
+    }
+
+    [Fact]
+    public async Task SoloRegistrosExcluidos_NoGeneraPredicciones()
+    {
+        var excluido = Guid.NewGuid();
+        await using var fabrica = new Fabrica(excluido: excluido);
+        using var cliente = fabrica.CreateClient();
+        using var scope = fabrica.Services.CreateScope();
+        var contexto = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+        var franja = Guid.NewGuid();
+        contexto.FranjasHorarias.Add(new FranjaHoraria { Id = franja, Nombre = "Almuerzo", Activa = true });
+        contexto.Set<RegistroAfluencia>().Add(new RegistroAfluencia
+        {
+            Id = excluido, ReferenciaId = Guid.NewGuid(), Origen = OrigenRegistroAfluencia.Reserva,
+            Tipo = TipoRegistroAfluencia.VisitaCompletada, Fecha = new DateOnly(2026, 11, 14),
+            FranjaHorariaId = franja, Personas = 8
+        });
+        await contexto.SaveChangesAsync();
+
+        await scope.ServiceProvider.GetRequiredService<IGeneracionPrediccionService>().EjecutarAsync(default);
+
+        Assert.Empty(await contexto.Set<PrediccionAfluencia>().ToListAsync());
+        Assert.Empty(await contexto.Set<GeneracionPrediccion>().ToListAsync());
+        Assert.Empty(fabrica.Eventos.Eventos);
+    }
+
+    private sealed class Fabrica(Guid? excluido = null) : GiraApiFactory
     {
         public Captura Eventos { get; } = new();
 
@@ -80,6 +200,8 @@ public sealed class GeneracionPrediccionFlujoTests
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("Analitica:RestauranteId", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+            if (excluido is not null)
+                builder.UseSetting("Analitica:Modelo:RegistrosAfluenciaExcluidos:0", excluido.Value.ToString());
             builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<TimeProvider>();

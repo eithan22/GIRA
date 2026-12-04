@@ -3,6 +3,7 @@ using GIRA.Application.Interfaces.Repository.Analitica;
 using GIRA.Application.Interfaces.Repository.Personal;
 using GIRA.Application.Interfaces.Services.Analitica;
 using GIRA.Application.Interfaces.Services.Personal;
+using GIRA.Application.Services.Analitica;
 using GIRA.Infrastructure;
 using GIRA.Infrastructure.Services.Analitica;
 using Microsoft.Extensions.Configuration;
@@ -119,6 +120,70 @@ public sealed class DependencyInjectionAnaliticaTests
             new ServiceCollection().AddInfrastructure(configuracion));
 
         Assert.Contains("Analitica:RestauranteId", error.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")]
+    public void GeneracionHabilitada_RechazaModoSinPublicacion(string? restauranteId)
+    {
+        var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:GiraDb"] = "Server=no-se-usa",
+            ["Jwt:Key"] = "clave-de-pruebas-de-gira-con-mas-de-32-caracteres",
+            ["Jwt:Issuer"] = "GIRA.Api",
+            ["Jwt:Audience"] = "GIRA.Frontend",
+            ["Analitica:Generacion:Habilitada"] = "true",
+            ["Analitica:Generacion:PublicacionHabilitada"] = "false",
+            ["Analitica:RestauranteId"] = restauranteId
+        }).Build();
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().AddInfrastructure(configuracion));
+        Assert.Contains("PublicacionHabilitada=false", error.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("true")]
+    public void GeneracionHabilitada_NoReintentaPendientesPorDefecto(string? publicacionHabilitada)
+    {
+        var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:GiraDb"] = "Server=no-se-usa",
+            ["Jwt:Key"] = "clave-de-pruebas-de-gira-con-mas-de-32-caracteres",
+            ["Jwt:Issuer"] = "GIRA.Api",
+            ["Jwt:Audience"] = "GIRA.Frontend",
+            ["Analitica:Generacion:Habilitada"] = "true",
+            ["Analitica:Generacion:PublicacionHabilitada"] = publicacionHabilitada,
+            ["Analitica:RestauranteId"] = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        }).Build();
+        var servicios = new ServiceCollection();
+
+        servicios.AddInfrastructure(configuracion);
+
+        var opciones = Assert.IsType<OpcionesGeneracionPrediccion>(
+            Assert.Single(servicios, d => d.ServiceType == typeof(OpcionesGeneracionPrediccion)).ImplementationInstance);
+        Assert.False(opciones.ReintentarPendientes);
+    }
+
+    [Theory]
+    [InlineData("invalido")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public void RechazaIdentificadoresExcluidosInvalidos(string id)
+    {
+        var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:GiraDb"] = "Server=no-se-usa",
+            ["Jwt:Key"] = "clave-de-pruebas-de-gira-con-mas-de-32-caracteres",
+            ["Jwt:Issuer"] = "GIRA.Api",
+            ["Jwt:Audience"] = "GIRA.Frontend",
+            ["Analitica:Modelo:RegistrosAfluenciaExcluidos:0"] = id
+        }).Build();
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().AddInfrastructure(configuracion));
+        Assert.Contains("RegistrosAfluenciaExcluidos", error.Message);
     }
 
     [Fact]

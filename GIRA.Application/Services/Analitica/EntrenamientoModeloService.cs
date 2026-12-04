@@ -76,7 +76,7 @@ public sealed class EntrenamientoModeloService(
         {
             var fin = reloj.HoyLocal().AddDays(-1);
             var inicio = fin.AddDays(-(DiasTotalesMinimos - 1));
-            var observaciones = await historial.ConsultarAsync(inicio, fin, cancellationToken);
+            var observaciones = await historial.ConsultarParaModeloAsync(inicio, fin, cancellationToken);
             var franjas = await modelos.ObtenerFranjasActivasAsync(cancellationToken);
             var modelosActivos = (await modelos.ObtenerModelosActivosAsync(cancellationToken))
                 .ToDictionary(m => m.FranjaHorariaId);

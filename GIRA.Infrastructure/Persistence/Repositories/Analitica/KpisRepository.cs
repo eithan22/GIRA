@@ -12,6 +12,22 @@ namespace GIRA.Infrastructure.Persistence.Repositories.Analitica;
 /// <summary>Lecturas de Reservas e Inventario para Analítica.</summary>
 public sealed class KpisRepository(GiraDbContext contexto) : IKpisRepository
 {
+    public Task<int> ContarReservasPorFechaServicioAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        contexto.Reservas.AsNoTracking().CountAsync(r => r.Fecha >= desde && r.Fecha <= hasta, cancellationToken);
+
+    public Task<int> ContarReservasNoAsistidasAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        contexto.Reservas.AsNoTracking().CountAsync(r =>
+            r.Fecha >= desde && r.Fecha <= hasta && r.Estado == EstadoReserva.NoAsistio, cancellationToken);
+
+    public Task<int> ContarReservasCanceladasAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        contexto.Reservas.AsNoTracking().CountAsync(r =>
+            r.Fecha >= desde && r.Fecha <= hasta && r.Estado == EstadoReserva.Cancelada, cancellationToken);
+
+    public async Task<long> SumarPersonasSinReservaAsync(DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+        await contexto.VisitasSinReserva.AsNoTracking()
+            .Where(v => v.Fecha >= desde && v.Fecha <= hasta)
+            .SumAsync(v => (long?)v.PersonasReales, cancellationToken) ?? 0;
+
     public async Task<(int Creadas, int Canceladas)> ContarReservasAsync(
         DateTime desdeUtc, DateTime hastaUtcExclusivo, CancellationToken cancellationToken)
     {

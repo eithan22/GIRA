@@ -1,7 +1,17 @@
 import { test } from 'node:test';
-import { deepStrictEqual, throws } from 'node:assert';
-import { avanceEntrenamiento, compararPredicciones, diasGrafico, validarFechaPrediccion, validarKpis, validarPredicciones, validarRecomendaciones } from './dashboardDatos.js';
+import { deepStrictEqual, rejects, throws } from 'node:assert';
+import { avanceEntrenamiento, compararPredicciones, diasGrafico, sumarReservasConfirmadas, validarFechaPrediccion, validarFranjasPrediccion, validarHistorialPrediccion, validarKpis, validarPredicciones, validarRecomendaciones, validarTotalPeriodo } from './dashboardDatos.js';
 import { sumarDias } from '../inventario/inventarioFormato.js';
+
+test('valida el total y el período consultado', () => {
+  const periodo = { desde: '2026-11-01', hasta: '2026-11-30' };
+  deepStrictEqual(validarTotalPeriodo({ ...periodo, total: 0 }, periodo), 0);
+  deepStrictEqual(validarTotalPeriodo({ ...periodo, total: 18 }, periodo), 18);
+  for (const datos of [{ ...periodo, total: -1 }, { ...periodo, total: null },
+    { ...periodo, total: 1.5 }, { ...periodo, hasta: '2026-11-29', total: 1 }]) {
+    throws(() => validarTotalPeriodo(datos, periodo));
+  }
+});
 
 test('distingue fechas sin registros de ceros recibidos y suma las franjas', () => {
   const registros = [
@@ -37,6 +47,44 @@ test('compara por fecha y franja sin cruzar días ni inventar asistencia', () =>
     { fecha: '2026-11-20', franjaHorariaId: 'a', afluenciaEstimada: 10, real: null },
     { fecha: '2026-11-20', franjaHorariaId: 'b', afluenciaEstimada: 0, real: 0 },
   ]);
+});
+
+test('suma personas confirmadas de todas las páginas sin aceptar resultados inconsistentes', async () => {
+  const fecha = '2026-12-03';
+  const filas = Array.from({ length: 102 }, (_, i) => ({
+    id: `${i}`, fecha, estado: 'Confirmada', franjaId: i < 100 ? 'almuerzo' : 'cena', personas: 2,
+  }));
+  const cargar = async ({ page }) => ({ items: filas.slice((page - 1) * 100, page * 100), total: filas.length, page, pageSize: 100 });
+  deepStrictEqual(await sumarReservasConfirmadas(cargar, fecha), { almuerzo: 200, cena: 4 });
+  deepStrictEqual(await sumarReservasConfirmadas(async () => ({ items: [], total: 0, page: 1, pageSize: 100 }), fecha), {});
+  await rejects(sumarReservasConfirmadas(async (filtro) => {
+    const pagina = await cargar(filtro);
+    if (filtro.page === 2) pagina.items[0] = filas[0];
+    return pagina;
+  }, fecha));
+  await rejects(sumarReservasConfirmadas(async (filtro) => {
+    const pagina = await cargar(filtro);
+    if (filtro.page === 2) pagina.total++;
+    return pagina;
+  }, fecha));
+  await rejects(sumarReservasConfirmadas(async () => ({
+    items: [{ ...filas[0], estado: 'Cancelada' }], total: 1, page: 1, pageSize: 100,
+  }), fecha));
+});
+
+test('valida la lista de turnos independientemente de las predicciones', () => {
+  const turno = { id: 'cena', nombre: 'Cena', activa: true };
+  deepStrictEqual(validarFranjasPrediccion([turno]), [turno]);
+  throws(() => validarFranjasPrediccion([turno, turno]));
+  throws(() => validarFranjasPrediccion([{ ...turno, activa: null }]));
+});
+
+test('valida asistencia por fecha y franja antes de mostrarla', () => {
+  const fila = { fecha: '2026-12-03', franjaHorariaId: 'cena', totalComensales: 0 };
+  deepStrictEqual(validarHistorialPrediccion([fila], fila.fecha), [fila]);
+  throws(() => validarHistorialPrediccion([fila, fila], fila.fecha));
+  throws(() => validarHistorialPrediccion([{ ...fila, totalComensales: null }], fila.fecha));
+  throws(() => validarHistorialPrediccion([fila], '2026-12-04'));
 });
 
 test('el avance cuenta fechas con comensales en los 70 días previos por franja activa', () => {
@@ -76,6 +124,9 @@ test('rechaza KPI incompletos o de otro período sin confundir cero con ausencia
     alertasAbiertas: 0, afluenciaPromedio: [],
   };
   deepStrictEqual(validarKpis(datos, periodo), datos);
+  deepStrictEqual(validarKpis({ ...datos, capacidadEstimada: 0 }, periodo).capacidadEstimada, 0);
+  throws(() => validarKpis({ ...datos, capacidadEstimada: -1 }, periodo));
+  throws(() => validarKpis({ ...datos, capacidadEstimada: null }, periodo));
   throws(() => validarKpis({ ...datos, tasaNoShow: undefined }, periodo));
   throws(() => validarKpis(datos, { ...periodo, hasta: '2026-11-19' }));
 });

@@ -63,6 +63,150 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reservas_CuentaTodosLosEstadosPorFechaDeServicio_SinVisitasSinReserva()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            var confirmada = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 1), Personas = 4 };
+            var cancelada = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 2), Personas = 2 };
+            cancelada.Cancelar(null);
+            var noAsistio = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 3), Personas = 3 };
+            noAsistio.MarcarNoAsistio();
+            var completada = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 3), Personas = 5 };
+            completada.HacerCheckIn(5, DateTime.UtcNow);
+            completada.Completar();
+            var fuera = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 4) };
+            fuera.MarcarNoAsistio();
+            db.Reservas.AddRange(confirmada, cancelada, noAsistio, completada, fuera);
+            db.VisitasSinReserva.Add(new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 2), PersonasReales = 8 });
+            await db.SaveChangesAsync();
+        }
+
+        Como(Roles.Gerente);
+        var resultado = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/reservas?desde=2026-11-01&hasta=2026-11-03");
+        Assert.NotNull(resultado);
+        Assert.Equal(new DateOnly(2026, 11, 1), resultado.Desde);
+        Assert.Equal(new DateOnly(2026, 11, 3), resultado.Hasta);
+        Assert.Equal(4, resultado.Total);
+        var noAsistidas = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/reservas-no-asistidas?desde=2026-11-01&hasta=2026-11-03");
+        Assert.NotNull(noAsistidas);
+        Assert.Equal(new DateOnly(2026, 11, 1), noAsistidas.Desde);
+        Assert.Equal(new DateOnly(2026, 11, 3), noAsistidas.Hasta);
+        Assert.Equal(1, noAsistidas.Total);
+        var vacio = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/reservas?desde=2026-12-01&hasta=2026-12-01");
+        Assert.Equal(0, vacio!.Total);
+        var sinNoAsistidas = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/reservas-no-asistidas?desde=2026-11-01&hasta=2026-11-02");
+        Assert.Equal(0, sinNoAsistidas!.Total);
+    }
+
+    [Fact]
+    public async Task Reservas_ValidaRangoYPermisos()
+    {
+        const string url = "/api/analitica/kpis/reservas?desde=2026-11-01&hasta=2026-11-03";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Supervisor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Administrador);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/reservas?desde=2026-11-03&hasta=2026-11-01")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ReservasNoAsistidas_ValidaRangoYPermisos()
+    {
+        const string url = "/api/analitica/kpis/reservas-no-asistidas?desde=2026-11-01&hasta=2026-11-03";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Supervisor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Administrador);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/reservas-no-asistidas?desde=2026-11-03&hasta=2026-11-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/reservas-no-asistidas")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ReservasCanceladas_CuentaEstadoActualPorFechaDeServicio()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            var inicio = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 1), Personas = 4 };
+            var fin = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 3), Personas = 2 };
+            var fuera = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 4) };
+            var eliminada = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 2), IsDeleted = true };
+            inicio.Cancelar(null);
+            fin.Cancelar(null);
+            fuera.Cancelar(null);
+            eliminada.Cancelar(null);
+            var noAsistio = new Reserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 2) };
+            noAsistio.MarcarNoAsistio();
+            db.Reservas.AddRange(inicio, fin, fuera, eliminada, noAsistio);
+            await db.SaveChangesAsync();
+            inicio.CreatedAt = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
+            await db.SaveChangesAsync();
+        }
+
+        Como(Roles.Gerente);
+        var resultado = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/reservas-canceladas?desde=2026-11-01&hasta=2026-11-03");
+        Assert.NotNull(resultado);
+        Assert.Equal(new DateOnly(2026, 11, 1), resultado.Desde);
+        Assert.Equal(new DateOnly(2026, 11, 3), resultado.Hasta);
+        Assert.Equal(2, resultado.Total);
+        var vacio = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/reservas-canceladas?desde=2026-11-02&hasta=2026-11-02");
+        Assert.Equal(0, vacio!.Total);
+    }
+
+    [Fact]
+    public async Task ReservasCanceladas_ValidaRangoYPermisos()
+    {
+        const string url = "/api/analitica/kpis/reservas-canceladas?desde=2026-11-01&hasta=2026-11-03";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Supervisor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Administrador);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/reservas-canceladas?desde=2026-11-03&hasta=2026-11-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/reservas-canceladas")).StatusCode);
+    }
+
+    [Fact]
+    public async Task PersonasSinReserva_SumaPersonasPorFechaDeVisita()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            db.VisitasSinReserva.AddRange(
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 1), PersonasReales = 4 },
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 3), PersonasReales = 2 },
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 10, 31), PersonasReales = 10 },
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 4), PersonasReales = 10 },
+                new VisitaSinReserva { Id = Guid.NewGuid(), Fecha = new DateOnly(2026, 11, 2), PersonasReales = 10, IsDeleted = true });
+            await db.SaveChangesAsync();
+        }
+
+        Como(Roles.Gerente);
+        var resultado = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/personas-sin-reserva?desde=2026-11-01&hasta=2026-11-03");
+        Assert.NotNull(resultado);
+        Assert.Equal(new DateOnly(2026, 11, 1), resultado.Desde);
+        Assert.Equal(new DateOnly(2026, 11, 3), resultado.Hasta);
+        Assert.Equal(6, resultado.Total);
+        var vacio = await _client.GetFromJsonAsync<ConteoReservas>("/api/analitica/kpis/personas-sin-reserva?desde=2026-11-02&hasta=2026-11-02");
+        Assert.Equal(0, vacio!.Total);
+    }
+
+    [Fact]
+    public async Task PersonasSinReserva_ValidaRangoYPermisos()
+    {
+        const string url = "/api/analitica/kpis/personas-sin-reserva?desde=2026-11-01&hasta=2026-11-03";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Supervisor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync(url)).StatusCode);
+        Como(Roles.Administrador);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/personas-sin-reserva?desde=2026-11-03&hasta=2026-11-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync("/api/analitica/kpis/personas-sin-reserva")).StatusCode);
+    }
+
+    private sealed record ConteoReservas(DateOnly Desde, DateOnly Hasta, long Total);
+
+    [Fact]
     public async Task Consulta_CalculaIndicadoresYPromedioDeFechasObservadas()
     {
         Como(Roles.Gerente);
@@ -73,6 +217,8 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
         Assert.Equal(30, kpis.ComensalesAtendidos);
         Assert.Equal(100m / 3m, kpis.TasaNoShow);
         Assert.Equal(50m, kpis.TasaCancelacion);
+        Assert.Equal(2, kpis.ReservasCreadas);
+        Assert.Equal(1, kpis.ReservasCanceladas);
         Assert.Equal(20m / 3m, kpis.ProporcionWalkIns);
         Assert.Equal(5m, kpis.CostoInsumosPorComensal);
         Assert.Equal(100m / 3m, kpis.Merma);
@@ -84,6 +230,7 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
         Assert.Equal(15m, promedio.Promedio);
         Assert.Equal(2, promedio.FechasObservadas);
         Assert.Null(kpis.TasaOcupacion);
+        Assert.Equal(0m, kpis.CapacidadEstimada);
         Assert.Null(kpis.PrecisionModelo);
         Assert.Null(kpis.HorasPersonalPorComensal);
     }
@@ -97,9 +244,22 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
         Assert.Null(kpis.ComensalesAtendidos);
         Assert.Null(kpis.TasaNoShow);
         Assert.Null(kpis.TasaCancelacion);
+        Assert.Equal(0, kpis.ReservasCreadas);
+        Assert.Equal(0, kpis.ReservasCanceladas);
         Assert.Null(kpis.ProporcionWalkIns);
         Assert.Empty(kpis.AfluenciaPromedio);
         Assert.Equal(1, kpis.AlertasAbiertas);
+    }
+
+    [Fact]
+    public async Task Cancelacion_SinCanceladas_ExponeConteos()
+    {
+        Como(Roles.Gerente);
+        var kpis = await _client.GetFromJsonAsync<KpisDto>("/api/analitica/kpis?desde=2026-11-15&hasta=2026-11-15");
+        Assert.NotNull(kpis);
+        Assert.Equal(1, kpis.ReservasCreadas);
+        Assert.Equal(0, kpis.ReservasCanceladas);
+        Assert.Equal(0m, kpis.TasaCancelacion);
     }
 
     [Fact]
@@ -128,6 +288,7 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
         const string url = "/api/analitica/kpis?desde=2026-11-02&hasta=2026-11-03";
         var kpis = await _client.GetFromJsonAsync<KpisDto>(url);
         Assert.Equal(100m, kpis!.TasaOcupacion);
+        Assert.Equal(10m, kpis.CapacidadEstimada);
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -138,6 +299,23 @@ public sealed class KpisEndpointsTests : IAsyncLifetime
         }
         kpis = await _client.GetFromJsonAsync<KpisDto>(url);
         Assert.Equal(50m, kpis!.TasaOcupacion);
+        Assert.Equal(20m, kpis.CapacidadEstimada);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GiraDbContext>();
+            var mesa = await db.Mesas.FindAsync(mesaId);
+            mesa!.Capacidad = 2;
+            db.Set<RegistroAfluencia>().Add(Registro(new DateOnly(2026, 11, 4),
+                OrigenRegistroAfluencia.Reserva, TipoRegistroAfluencia.ReservaNoAsistida, 1));
+            await db.SaveChangesAsync();
+        }
+        kpis = await _client.GetFromJsonAsync<KpisDto>(url);
+        Assert.Equal(250m, kpis!.TasaOcupacion);
+        Assert.Equal(4m, kpis.CapacidadEstimada);
+        kpis = await _client.GetFromJsonAsync<KpisDto>("/api/analitica/kpis?desde=2026-11-04&hasta=2026-11-04");
+        Assert.Equal(0m, kpis!.TasaOcupacion);
+        Assert.Equal(4m, kpis.CapacidadEstimada);
     }
 
     [Theory]

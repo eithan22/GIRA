@@ -268,6 +268,9 @@ public sealed class HistorialAfluenciaEndpointsTests : IAsyncLifetime
         public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
             DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("fallo interno de prueba");
+        public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
+            DateOnly desde, DateOnly hasta, IReadOnlyCollection<Guid> registrosExcluidos,
+            CancellationToken cancellationToken) => throw new InvalidOperationException("fallo interno de prueba");
     }
 
     private RegistroAfluencia Registro(DateOnly fecha, OrigenRegistroAfluencia origen, TipoRegistroAfluencia tipo, int personas) => new()

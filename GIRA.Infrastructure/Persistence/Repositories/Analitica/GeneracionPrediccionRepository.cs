@@ -40,10 +40,14 @@ public sealed class GeneracionPrediccionRepository(GiraDbContext contexto, IConf
         await transaccion.CommitAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PublicacionPendiente>> ObtenerPendientesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PublicacionPendiente>> ObtenerPendientesAsync(
+        IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken)
     {
-        var pendientes = await contexto.Set<PublicacionPrediccion>().AsNoTracking()
-            .Where(p => p.PublicadaEn == null).OrderBy(p => p.Fecha).ToListAsync(cancellationToken);
+        var consulta = contexto.Set<PublicacionPrediccion>().AsNoTracking()
+            .Where(p => p.PublicadaEn == null);
+        if (ids is not null)
+            consulta = consulta.Where(p => ids.Contains(p.Id));
+        var pendientes = await consulta.OrderBy(p => p.Fecha).ToListAsync(cancellationToken);
         var resultado = new List<PublicacionPendiente>(pendientes.Count);
         if (pendientes.Count == 0) return resultado;
         var restauranteId = ObtenerRestauranteId(configuracion);

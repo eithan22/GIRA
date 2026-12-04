@@ -65,6 +65,44 @@ public sealed class GeneracionPrediccionServiceTests
     }
 
     [Fact]
+    public async Task PublicacionSinReintentos_PublicaNuevasYConservaPendientesAnteriores()
+    {
+        var repo = new Repositorio([_almuerzo]);
+        var pendiente = new PublicacionPrediccion { Id = Guid.NewGuid(), Fecha = Hoy.AddDays(1) };
+        repo.AgregarPendiente(pendiente);
+        var publicador = new Publicador(repo);
+        var servicio = Crear(repo, new Historial([Registro(Hoy.AddDays(-6), _almuerzo, 10)]),
+            publicador, opciones: new(false));
+
+        await servicio.EjecutarAsync(CancellationToken.None);
+        await servicio.EjecutarAsync(CancellationToken.None);
+
+        Assert.Equal(2, repo.Predicciones.Count);
+        Assert.All(repo.Predicciones, prediccion => Assert.True(prediccion.BajaConfianza));
+        Assert.Null(pendiente.PublicadaEn);
+        Assert.Equal(2, publicador.Eventos.Count);
+        Assert.All(repo.Publicaciones.Where(p => p.Id != pendiente.Id), p => Assert.NotNull(p.PublicadaEn));
+        Assert.Equal(1, repo.ConsultasPendientes);
+    }
+
+    [Fact]
+    public async Task PublicacionFallidaSinReintentos_ConservaPendientesSinReenviarlasAutomaticamente()
+    {
+        var repo = new Repositorio([_almuerzo]);
+        var publicador = new Publicador(repo) { Fallar = true };
+        var servicio = Crear(repo, new Historial([Registro(Hoy.AddDays(-6), _almuerzo, 10)]),
+            publicador, opciones: new(false));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => servicio.EjecutarAsync(CancellationToken.None));
+        publicador.Fallar = false;
+        await servicio.EjecutarAsync(CancellationToken.None);
+
+        Assert.All(repo.Publicaciones, p => Assert.Null(p.PublicadaEn));
+        Assert.Empty(publicador.Eventos);
+        Assert.Equal(1, repo.ConsultasPendientes);
+    }
+
+    [Fact]
     public async Task AntesDelCierre_NoGeneraPredicciones()
     {
         var repo = new Repositorio([_almuerzo]);
@@ -131,8 +169,10 @@ public sealed class GeneracionPrediccionServiceTests
     }
 
     private static GeneracionPrediccionService Crear(Repositorio repo, Historial historial, Publicador publicador,
-        DateTimeOffset? ahora = null, IReadOnlyList<ModeloAfluencia>? modelos = null, Ssa? ssa = null) =>
+        DateTimeOffset? ahora = null, IReadOnlyList<ModeloAfluencia>? modelos = null, Ssa? ssa = null,
+        OpcionesGeneracionPrediccion? opciones = null) =>
         new(repo, historial, new ModelosActivos(modelos ?? []), ssa ?? new Ssa(), new Parametros(), publicador,
+            opciones ?? new(true),
             new Reloj(ahora ?? new DateTimeOffset(2026, 11, 21, 3, 0, 0, TimeSpan.Zero)),
             NullLogger<GeneracionPrediccionService>.Instance);
 
@@ -154,6 +194,8 @@ public sealed class GeneracionPrediccionServiceTests
     private sealed class Historial(IReadOnlyList<HistorialAfluenciaDto> datos) : IHistorialAfluenciaService
     {
         public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
+            DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) => Task.FromResult(datos);
+        public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
             DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) => Task.FromResult(datos);
     }
 
@@ -181,8 +223,11 @@ public sealed class GeneracionPrediccionServiceTests
     private sealed class Repositorio(IReadOnlyList<Guid> franjas) : IGeneracionPrediccionRepository
     {
         public int VecesGuardado { get; private set; }
+        public int ConsultasPendientes { get; private set; }
         public IReadOnlyList<PrediccionAfluencia> Predicciones { get; private set; } = [];
         public IReadOnlyList<PublicacionPrediccion> Publicaciones { get; private set; } = [];
+        public void AgregarPendiente(PublicacionPrediccion pendiente) =>
+            Publicaciones = Publicaciones.Append(pendiente).ToList();
         public Task<IReadOnlyList<Guid>> ObtenerFranjasActivasAsync(CancellationToken cancellationToken) =>
             Task.FromResult(franjas);
         public Task<bool> ExisteAsync(DateOnly fechaProceso, CancellationToken cancellationToken) =>
@@ -192,16 +237,21 @@ public sealed class GeneracionPrediccionServiceTests
         {
             VecesGuardado++;
             Predicciones = predicciones;
-            Publicaciones = publicaciones;
+            Publicaciones = Publicaciones.Concat(publicaciones).ToList();
             return Task.CompletedTask;
         }
-        public Task<IReadOnlyList<PublicacionPendiente>> ObtenerPendientesAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PublicacionPendiente>>(Publicaciones.Where(p => p.PublicadaEn == null)
+        public Task<IReadOnlyList<PublicacionPendiente>> ObtenerPendientesAsync(
+            IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken)
+        {
+            ConsultasPendientes++;
+            return Task.FromResult<IReadOnlyList<PublicacionPendiente>>(Publicaciones
+                .Where(p => p.PublicadaEn == null && (ids is null || ids.Contains(p.Id)))
                 .OrderBy(p => p.Fecha).Select(p => new PublicacionPendiente(p.Id,
                     new PrediccionAfluenciaGeneradaEvent(p.Fecha, p.Fecha, Predicciones
                         .Where(x => x.Fecha == p.Fecha)
                         .Select(x => new AfluenciaEstimadaFranja(x.Fecha, x.FranjaHorariaId, x.AfluenciaEstimada))
                         .ToList()))).ToList());
+        }
         public Task MarcarPublicadaAsync(Guid id, DateTimeOffset fecha, CancellationToken cancellationToken)
         {
             Publicaciones.Single(p => p.Id == id).PublicadaEn = fecha;

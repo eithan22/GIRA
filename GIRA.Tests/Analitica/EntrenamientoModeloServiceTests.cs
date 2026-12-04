@@ -148,6 +148,8 @@ public sealed class EntrenamientoModeloServiceTests
     {
         public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
             DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) => Task.FromResult(datos);
+        public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
+            DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) => Task.FromResult(datos);
     }
 
     private sealed class HistorialFallido : IHistorialAfluenciaService
@@ -155,6 +157,9 @@ public sealed class EntrenamientoModeloServiceTests
         public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarAsync(
             DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
             Task.FromException<IReadOnlyList<HistorialAfluenciaDto>>(new InvalidOperationException("Fallo de prueba."));
+        public Task<IReadOnlyList<HistorialAfluenciaDto>> ConsultarParaModeloAsync(
+            DateOnly desde, DateOnly hasta, CancellationToken cancellationToken) =>
+            ConsultarAsync(desde, hasta, cancellationToken);
     }
 
     private sealed class Ssa(bool devolverBasePerfecta = false) : IModeloSsaService
