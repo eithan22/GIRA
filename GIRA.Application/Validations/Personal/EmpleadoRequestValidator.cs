@@ -35,8 +35,12 @@ public class EmpleadoRequestValidator : AbstractValidator<EmpleadoRequest>
             .NotEmpty().WithMessage("El teléfono es obligatorio.")
             .Matches(TelefonoDominicano).WithMessage(MensajeTelefono);
 
+        // Con cuenta, el correo es obligatorio: con él entra a GIRA. Fuera de plataforma es opcional.
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo es obligatorio: con él entra a GIRA.")
+            .When(x => x.ConCuenta);
+
+        RuleFor(x => x.Email)
             .EmailAddress().WithMessage("El correo no tiene un formato válido.")
             .MaximumLength(256).WithMessage("El correo no puede superar 256 caracteres.");
 
@@ -68,7 +72,6 @@ public class EmpleadoRequestValidator : AbstractValidator<EmpleadoRequest>
             .LessThan(10_000_000).WithMessage("El sueldo es demasiado alto.");
 
         RuleFor(x => x.Turno).IsInEnum().WithMessage("El turno no es válido.");
-        RuleFor(x => x.Grupo).IsInEnum().WithMessage("El grupo de sábado no es válido.");
         RuleFor(x => x.DiaLibre)
             .Must(d => d is null || d != DayOfWeek.Saturday)
             .WithMessage("El sábado no es día libre fijo: se turna por grupos.");

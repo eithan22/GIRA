@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using GIRA.Domain.Enums.Personal;
 
 namespace GIRA.Application.DTOs.Personal;
 
@@ -9,6 +10,21 @@ public sealed record MarcacionTurnoDto(
     DateTimeOffset? FinEn,
     int MinutosPausa,
     decimal? HorasTrabajadas);
+
+/// <summary>
+/// Un empleado activo y su estado en vivo. <c>InicioEn</c> tiene valor solo si está trabajando
+/// (tiene un turno abierto). <c>TurnoProlongado</c> marca un turno abierto desde hace más de lo normal
+/// (probable ponche de salida olvidado) para que el Administrador lo revise; no cierra el turno.
+/// Lo ve únicamente el Administrador.
+/// </summary>
+public sealed record EquipoEnVivoDto(
+    Guid EmpleadoId,
+    string Nombre,
+    string Apellido,
+    string Cargo,
+    TurnoFijo? Turno,
+    DateTimeOffset? InicioEn,
+    bool TurnoProlongado = false);
 
 /// <summary>Datos para cerrar el turno propio, descontando una pausa no negativa.</summary>
 public sealed record FinalizarTurnoRequest

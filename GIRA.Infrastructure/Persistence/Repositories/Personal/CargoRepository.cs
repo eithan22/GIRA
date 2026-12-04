@@ -1,5 +1,7 @@
 using GIRA.Application.Interfaces.Repository.Personal;
 using GIRA.Domain.Entities.Personal;
+using GIRA.Domain.Exceptions.Personal;
+using GIRA.Infrastructure.Persistence.Configurations.Personal;
 using GIRA.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +29,26 @@ public class CargoRepository : ICargoRepository
     /// <inheritdoc />
     public async Task<Cargo?> BuscarAsync(Guid id, CancellationToken cancellationToken) =>
         await _contexto.Cargos.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancellationToken) =>
+        await _contexto.Cargos.AnyAsync(c => c.Nombre == nombre, cancellationToken);
+
+    /// <inheritdoc />
+    public void Agregar(Cargo cargo) => _contexto.Cargos.Add(cargo);
+
+    /// <inheritdoc />
+    public async Task GuardarCambiosAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _contexto.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ViolacionesIndiceUnico.Es(ex, CargoConfiguration.IndiceNombre))
+        {
+            throw new CargoNombreDuplicadoException("Otra solicitud acaba de registrar ese nombre de cargo.", ex);
+        }
+    }
 }
 
 /// <summary>Registra los repositorios del módulo Personal y Turnos.</summary>

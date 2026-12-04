@@ -21,6 +21,9 @@ public static class PersonalServiceExtensions
         // Ausencias (GI-305).
         services.AddScoped<IAusenciaService, AusenciaService>();
 
+        // Calendario de horario del empleado (v1.7).
+        services.AddScoped<ICalendarioHorarioService, CalendarioHorarioService>();
+
         return services;
     }
 }

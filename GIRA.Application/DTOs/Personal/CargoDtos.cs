@@ -11,3 +11,12 @@ namespace GIRA.Application.DTOs.Personal;
 /// <param name="CantidadPorTurno">Personas a la vez por turno, si el modo es por turno.</param>
 /// <param name="MesasPorEmpleado">Mesas por persona, si el modo es por mesas.</param>
 public sealed record CargoDto(Guid Id, string Nombre, string? Descripcion, string? RolCuenta, ModoPersonal Modo, int CantidadPorTurno, int MesasPorEmpleado);
+
+/// <summary>Cargo nuevo que agrega el Administrador además de los fijos.</summary>
+/// <param name="Nombre">Nombre único del cargo, hasta 100 caracteres.</param>
+/// <param name="Descripcion">Descripción opcional, hasta 250 caracteres.</param>
+/// <param name="RolCuenta">Tipo de cuenta de sus empleados: Gerente, Supervisor, Mesero o Cocina.</param>
+/// <param name="Modo">Por turno (personas a la vez) o por mesas (mesas que atiende cada persona).</param>
+/// <param name="CantidadPorTurno">Personas a la vez por turno; se usa si el modo es por turno.</param>
+/// <param name="MesasPorEmpleado">Mesas por persona; se usa si el modo es por mesas.</param>
+public sealed record CargoRequest(string Nombre, string? Descripcion, string? RolCuenta, ModoPersonal Modo, int CantidadPorTurno, int MesasPorEmpleado);

@@ -19,6 +19,7 @@ import EmpleadosPage from './personal/pages/EmpleadosPage.jsx';
 import AusenciasPage from './personal/pages/AusenciasPage.jsx';
 import MisTurnosPage from './personal/pages/MisTurnosPage.jsx';
 import MisAusenciasPage from './personal/pages/MisAusenciasPage.jsx';
+import CargosPage from './personal/pages/CargosPage.jsx';
 import Insumos from './inventario/pages/Insumos.jsx';
 import Platos from './inventario/pages/Platos.jsx';
 import Movimientos from './inventario/pages/Movimientos.jsx';
@@ -95,6 +96,9 @@ function AuthenticatedApp() {
             <Route path="inventario/kardex" element={<Kardex />} />
             <Route path="inventario/alertas" element={<Alertas />} />
             <Route path="inventario/proyeccion" element={<Proyeccion />} />
+          </Route>
+          <Route element={<RequireRole roles={['Administrador']} />}>
+            <Route path="personal/cargos" element={<CargosPage />} />
           </Route>
           <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina']} />}>
             <Route path="personal/mis-turnos" element={<MisTurnosPage />} />

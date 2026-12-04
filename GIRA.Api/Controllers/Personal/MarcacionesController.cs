@@ -29,6 +29,13 @@ public sealed class MarcacionesController(IMarcacionTurnoService servicio) : Con
         return turno is null ? NotFound() : Ok(turno);
     }
 
+    /// <summary>Estado en vivo del equipo: qué empleados activos están trabajando y desde cuándo. Solo Administrador.</summary>
+    [HttpGet("equipo")]
+    [Authorize(Policy = Politicas.VerEquipoEnVivo)]
+    [ProducesResponseType<IReadOnlyList<EquipoEnVivoDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarEquipo(CancellationToken cancellationToken) =>
+        Ok(await servicio.ListarEquipoEnVivoAsync(cancellationToken));
+
     /// <summary>Registra la entrada del usuario autenticado.</summary>
     [HttpPost("entrada")]
     [ProducesResponseType<MarcacionTurnoDto>(StatusCodes.Status201Created)]
