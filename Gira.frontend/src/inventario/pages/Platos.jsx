@@ -3,7 +3,7 @@ import { useAuth } from '../../security/AuthContext.jsx';
 import Icon from '../../security/components/Icon.jsx';
 import Modal from '../../security/components/Modal.jsx';
 import PaginaInventario, { AvisoError, FilaEstado } from '../components/PaginaInventario.jsx';
-import { ROLES_GESTIONAR, aNumero, dinero, mensajeError, numero, tieneRol } from '../inventarioFormato.js';
+import { ROLES_GESTIONAR, aNumero, dinero, mensajeError, numero, soloDecimal, soloEntero, tieneRol } from '../inventarioFormato.js';
 import { inventarioService, todosLosInsumos } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
 
@@ -108,9 +108,9 @@ export default function Platos() {
     } finally { setOcupado(false); }
   }
 
-  const campo = (nombre) => ({
+  const campo = (nombre, filtro = (v) => v) => ({
     value: editando.form[nombre],
-    onChange: (e) => setEditando({ ...editando, form: { ...editando.form, [nombre]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } }),
+    onChange: (e) => setEditando({ ...editando, form: { ...editando.form, [nombre]: e.target.type === 'checkbox' ? e.target.checked : filtro(e.target.value) } }),
   });
   const insumosActivos = insumos.filter((i) => i.activo);
 
@@ -161,8 +161,8 @@ export default function Platos() {
             <label className="form-field"><span>Nombre <i>*</i></span><input {...campo('nombre')} required maxLength={100} /></label>
             <div className="form-grid">
               <label className="form-field"><span>Categoría <i>*</i></span><select {...campo('categoriaPlatoId')} required>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
-              <label className="form-field"><span>Precio (RD$) <i>*</i></span><input {...campo('precio')} inputMode="decimal" required /></label>
-              <label className="form-field"><span>% de demanda <i>*</i></span><input {...campo('porcentajeDemanda')} inputMode="decimal" required /><small className="field-hint">De cada 100 clientes, cuántos lo piden.</small></label>
+              <label className="form-field"><span>Precio (RD$) <i>*</i></span><input {...campo('precio', soloDecimal)} inputMode="decimal" required /></label>
+              <label className="form-field"><span>% de demanda <i>*</i></span><input {...campo('porcentajeDemanda', soloDecimal)} inputMode="decimal" required /><small className="field-hint">De cada 100 clientes, cuántos lo piden.</small></label>
             </div>
             <label className="inv-check"><input type="checkbox" checked={editando.form.activo} onChange={campo('activo').onChange} /> Activo (está en el menú)</label>
             <div className="modal-actions">
@@ -178,7 +178,7 @@ export default function Platos() {
           {puedeGestionar ? (
             <form onSubmit={guardarReceta} className="inv-form">
               <AvisoError mensaje={errorModal} />
-              <label className="form-field"><span>¿Para cuántas porciones? <i>*</i></span><input value={receta.form.porciones} onChange={(e) => setReceta({ ...receta, form: { ...receta.form, porciones: e.target.value } })} inputMode="numeric" required /></label>
+              <label className="form-field"><span>¿Para cuántas porciones? <i>*</i></span><input value={receta.form.porciones} onChange={(e) => setReceta({ ...receta, form: { ...receta.form, porciones: soloEntero(e.target.value) } })} inputMode="numeric" required /></label>
               <fieldset className="inv-lineas">
                 <legend className="field-label">INSUMOS (CANTIDAD PARA TODAS LAS PORCIONES)</legend>
                 {receta.form.lineas.map((l, i) => {
@@ -194,7 +194,7 @@ export default function Platos() {
                           {guardado && !insumo && <option value={guardado.insumoId}>{guardado.insumo} (inactivo)</option>}
                         </select>
                       </label>
-                      <label className="form-field"><span className="sr-only">Cantidad</span><input value={l.cantidad} onChange={(e) => cambiarLinea(i, { cantidad: e.target.value })} inputMode="decimal" placeholder="Cantidad" required /></label>
+                      <label className="form-field"><span className="sr-only">Cantidad</span><input value={l.cantidad} onChange={(e) => cambiarLinea(i, { cantidad: soloDecimal(e.target.value) })} inputMode="decimal" placeholder="Cantidad" required /></label>
                       <span className="inv-unidad">{insumo?.unidad ?? guardado?.unidad ?? ''}</span>
                       <button type="button" className="icon-button deactivate-action" onClick={() => setReceta({ ...receta, form: { ...receta.form, lineas: receta.form.lineas.filter((_, j) => j !== i) } })} aria-label="Quitar insumo"><Icon name="close" size={15} /></button>
                     </div>
