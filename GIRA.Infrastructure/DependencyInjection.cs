@@ -8,6 +8,7 @@ using GIRA.Infrastructure.Persistence.Repositories.Reservas;
 using GIRA.Infrastructure.Persistence.Repositories.Personal;
 using GIRA.Infrastructure.Services.Inventario;
 using GIRA.Infrastructure.Services.Analitica;
+using GIRA.Infrastructure.Services.Personal;
 using GIRA.Infrastructure.Services.Reservas;
 using GIRA.Infrastructure.Services.Seguridad;
 using Microsoft.EntityFrameworkCore;
@@ -98,6 +99,7 @@ public static class DependencyInjection
         }
         if (configuration.GetValue<bool?>("Analitica:Entrenamiento:Habilitada") != false)
             services.AddHostedService<EntrenamientoModeloBackgroundService>();
+        services.AddHostedService<MarcacionesCierreAutomaticoService>();
 
         return services;
     }

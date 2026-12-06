@@ -31,8 +31,8 @@ public class CargoRepository : ICargoRepository
         await _contexto.Cargos.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancellationToken) =>
-        await _contexto.Cargos.AnyAsync(c => c.Nombre == nombre, cancellationToken);
+    public async Task<bool> ExisteNombreAsync(string nombre, Guid? excluirId, CancellationToken cancellationToken) =>
+        await _contexto.Cargos.AnyAsync(c => c.Nombre == nombre && (excluirId == null || c.Id != excluirId), cancellationToken);
 
     /// <inheritdoc />
     public void Agregar(Cargo cargo) => _contexto.Cargos.Add(cargo);

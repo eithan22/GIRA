@@ -21,7 +21,14 @@ public static class CalendarioHorario
     /// <param name="empleado">Empleado con horario asignado.</param>
     /// <param name="fecha">Día a evaluar.</param>
     /// <param name="restauranteAbierto">Si el restaurante abre ese día.</param>
-    public static EstadoDiaHorario Estado(Empleado empleado, DateOnly fecha, bool restauranteAbierto)
+    public static EstadoDiaHorario Estado(Empleado empleado, DateOnly fecha, bool restauranteAbierto) =>
+        Estado(empleado.DiaLibre, empleado.Grupo, fecha, restauranteAbierto);
+
+    /// <summary>
+    /// Igual que <see cref="Estado(Empleado, DateOnly, bool)"/>, pero con solo el día libre y el grupo del sábado,
+    /// para quien tiene esos datos a la mano sin cargar la entidad (por ejemplo, el equipo en vivo).
+    /// </summary>
+    public static EstadoDiaHorario Estado(DayOfWeek? diaLibre, GrupoSabado? grupo, DateOnly fecha, bool restauranteAbierto)
     {
         if (!restauranteAbierto)
         {
@@ -32,10 +39,10 @@ public static class CalendarioHorario
         {
             // Grupos A y B: el sábado de semana par libra A y el de semana impar libra B.
             var semanaPar = (fecha.DayNumber - SabadoReferencia.DayNumber) / 7 % 2 == 0;
-            var libra = empleado.Grupo == GrupoSabado.B ? !semanaPar : semanaPar;
+            var libra = grupo == GrupoSabado.B ? !semanaPar : semanaPar;
             return libra ? EstadoDiaHorario.Libra : EstadoDiaHorario.Trabaja;
         }
 
-        return fecha.DayOfWeek == empleado.DiaLibre ? EstadoDiaHorario.Libra : EstadoDiaHorario.Trabaja;
+        return fecha.DayOfWeek == diaLibre ? EstadoDiaHorario.Libra : EstadoDiaHorario.Trabaja;
     }
 }

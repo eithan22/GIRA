@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agregarNotificacion, fechaCorta, marcarLeidaLocal } from './bandejaNotificaciones.js';
+import { agregarNotificacion, fechaCorta, marcarLeidaLocal, rutaDeNotificacion } from './bandejaNotificaciones.js';
+
+test('una solicitud de ausencia lleva a la pantalla de Ausencias; otros avisos no tienen ruta', () => {
+  assert.equal(rutaDeNotificacion('SolicitudAusencia'), '/personal/ausencias');
+  assert.equal(rutaDeNotificacion('AlertaInventario'), null);
+  assert.equal(rutaDeNotificacion(undefined), null);
+});
 
 const vacia = { notificaciones: [], noLeidas: 0 };
 const aviso = { id: 'a', titulo: 'Stock bajo: Arroz', leida: false };

@@ -61,7 +61,7 @@ public sealed class MarcacionesEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Equipo_En_Vivo_Solo_Lo_Ve_El_Administrador()
+    public async Task Equipo_En_Vivo_Lo_Ven_Administrador_Y_Gerente()
     {
         var admin = await _factory.CrearUsuarioAsync(
             $"{Guid.NewGuid():N}@gira.local", "Clave#Segura1", true, Roles.Administrador);
@@ -72,7 +72,13 @@ public sealed class MarcacionesEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, respuestaAdmin.StatusCode);
         Assert.NotNull(await respuestaAdmin.Content.ReadFromJsonAsync<List<EquipoEnVivoDto>>());
 
-        // El mesero del propio test no es administrador: no puede ver el equipo.
+        var gerente = await _factory.CrearUsuarioAsync(
+            $"{Guid.NewGuid():N}@gira.local", "Clave#Segura1", true, Roles.Gerente);
+        using var clienteGerente = _factory.CreateClient();
+        clienteGerente.UsarToken(Token(_factory, Roles.Gerente, gerente));
+        Assert.Equal(HttpStatusCode.OK, (await clienteGerente.GetAsync("/api/personal/marcaciones/equipo")).StatusCode);
+
+        // El mesero del propio test no es administrador ni gerente: no puede ver el equipo.
         Assert.Equal(HttpStatusCode.Forbidden,
             (await _cliente.GetAsync("/api/personal/marcaciones/equipo")).StatusCode);
     }

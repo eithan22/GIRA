@@ -88,11 +88,18 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Validation, CargoInexistente);
         }
 
-        if (cargo.RolCuenta is null)
+        if (request.ConCuenta && cargo.RolCuenta is null)
         {
             return OperationResult.Failure<EmpleadoContratadoDto>(
                 ErrorType.Conflict,
-                $"El cargo {cargo.Nombre} no tiene tipo de cuenta.");
+                $"El cargo {cargo.Nombre} no tiene tipo de cuenta: contrátalo fuera de plataforma.");
+        }
+
+        if (!request.ConCuenta && cargo.RolCuenta is not null)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(
+                ErrorType.Validation,
+                $"El cargo {cargo.Nombre} requiere cuenta de acceso: no se puede contratar fuera de plataforma.");
         }
 
         if (await _empleados.ExisteCedulaAsync(request.Cedula.Trim(), null, cancellationToken))
@@ -141,27 +148,61 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Success(new EmpleadoContratadoDto(ToDto(empleado), null));
         }
 
-        // shortcut: sin transacción entre módulos; si la cuenta falla se borra (lógicamente) el empleado recién creado.
-        // Si algún día hay una unidad de trabajo compartida, usarla aquí.
-        var cuenta = await _usuarios.CrearAsync(
-            new CrearUsuarioRequest(empleado.Email!, $"{empleado.Nombre} {empleado.Apellido}", empleado.Id),
-            cancellationToken);
-        if (cuenta.IsSuccess)
+        var cuenta = await CrearCuentaAsync(empleado, cargo.RolCuenta, cancellationToken);
+        if (cuenta.IsFailure)
         {
-            var roles = await _usuarios.AsignarRolesAsync(cuenta.Value!.Usuario.Id, new AsignarRolesRequest([cargo.RolCuenta]), cancellationToken);
-            if (roles.IsSuccess)
-            {
-                return OperationResult.Success(new EmpleadoContratadoDto(ToDto(empleado), cuenta.Value.PasswordTemporal));
-            }
-
-            // La cuenta ya existe sin rol: se desactiva para que no pueda entrar.
-            await _usuarios.CambiarEstadoAsync(cuenta.Value.Usuario.Id, false, cancellationToken);
             await DeshacerAsync(empleado, cancellationToken);
-            return OperationResult.Failure<EmpleadoContratadoDto>(roles.Type!.Value, $"No se pudo dar el rol a la cuenta: {roles.Error}");
+            return OperationResult.Failure<EmpleadoContratadoDto>(cuenta.Type!.Value, cuenta.Error!);
         }
 
-        await DeshacerAsync(empleado, cancellationToken);
-        return OperationResult.Failure<EmpleadoContratadoDto>(cuenta.Type!.Value, $"No se pudo crear la cuenta de GIRA: {cuenta.Error}");
+        return OperationResult.Success(new EmpleadoContratadoDto(ToDto(empleado), cuenta.Value));
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<EmpleadoContratadoDto>> DarAccesoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var empleado = await _empleados.BuscarAsync(id, cancellationToken);
+        if (empleado is null)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.NotFound, NoEncontrado);
+        }
+
+        if (!empleado.Activo)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, "El empleado está inactivo: actívalo primero en Personal.");
+        }
+
+        if (string.IsNullOrWhiteSpace(empleado.Email))
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Validation, "El empleado no tiene correo: agrégalo en su ficha antes de dar acceso.");
+        }
+
+        var cargo = await _cargos.BuscarAsync(empleado.CargoId, cancellationToken);
+        if (cargo is null)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Validation, CargoInexistente);
+        }
+
+        if (cargo.RolCuenta is null)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(
+                ErrorType.Conflict,
+                $"El cargo {cargo.Nombre} no tiene tipo de cuenta: este empleado no entra a GIRA.");
+        }
+
+        if (await _usuarios.BuscarPorEmpleadoAsync(id, cancellationToken) is not null)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, "Este empleado ya tiene cuenta de GIRA.");
+        }
+
+        // A diferencia de contratar, el empleado ya existe: si la cuenta falla no se borra nada, solo no se crea.
+        var cuenta = await CrearCuentaAsync(empleado, cargo.RolCuenta, cancellationToken);
+        if (cuenta.IsFailure)
+        {
+            return OperationResult.Failure<EmpleadoContratadoDto>(cuenta.Type!.Value, cuenta.Error!);
+        }
+
+        return OperationResult.Success(new EmpleadoContratadoDto(ToDto(empleado) with { TieneCuenta = true }, cuenta.Value));
     }
 
     /// <inheritdoc />
@@ -197,9 +238,15 @@ public class EmpleadoService : IEmpleadoService
         if (cambioCargo)
         {
             // Nuevo cargo: se le busca un puesto libre en ese cargo, igual que al contratar.
-            if (cargo.RolCuenta is null)
+            // Con cuenta solo puede pasar a cargos con tipo de cuenta; sin cuenta, solo a cargos sin tipo de cuenta.
+            if (tieneCuenta && cargo.RolCuenta is null)
             {
-                return OperationResult.Failure<EmpleadoDto>(ErrorType.Conflict, $"El cargo {cargo.Nombre} no tiene tipo de cuenta.");
+                return OperationResult.Failure<EmpleadoDto>(ErrorType.Conflict, $"El cargo {cargo.Nombre} no tiene tipo de cuenta: un empleado con cuenta no puede pasar a él.");
+            }
+
+            if (!tieneCuenta && cargo.RolCuenta is not null)
+            {
+                return OperationResult.Failure<EmpleadoDto>(ErrorType.Validation, $"El cargo {cargo.Nombre} requiere cuenta de acceso: este empleado no tiene cuenta.");
             }
 
             var otros = (await _empleados.ListarAsync(true, cancellationToken)).Where(e => e.Id != id).ToList();
@@ -209,14 +256,25 @@ public class EmpleadoService : IEmpleadoService
                 return OperationResult.Failure<EmpleadoDto>(ErrorType.Conflict, CargoCompleto(cargo));
             }
         }
-        else if (request is { Turno: not null, DiaLibre: not null, Grupo: not null })
+        else if (request is { Turno: not null, Grupo: not null })
         {
             if (cargo.Modo == ModoPersonal.PorMesas && request.ZonaId is null)
             {
                 return OperationResult.Failure<EmpleadoDto>(ErrorType.Validation, "Elige la zona: este cargo se reparte por mesas.");
             }
 
-            horario = new AsignacionHorario(cargo.Modo == ModoPersonal.PorMesas ? request.ZonaId : null, request.Turno.Value, request.DiaLibre.Value, request.Grupo.Value);
+            var zonasEdicion = await ZonasAsync(cancellationToken);
+            var errorZona = ErrorZona(request.ZonaId, zonasEdicion);
+            if (errorZona is not null)
+            {
+                return OperationResult.Failure<EmpleadoDto>(ErrorType.Validation, errorZona);
+            }
+
+            // La zona del empleado se guarda en cualquier cargo; en los cargos por turno solo es una etiqueta.
+            var zonaEdicion = request.ZonaId;
+            // Al editar, el día libre se queda como estaba salvo que se mande uno nuevo.
+            var diaLibre = PlantillaPersonal.DiaLibreFijo;
+            horario = new AsignacionHorario(zonaEdicion, request.Turno.Value, diaLibre, request.Grupo.Value);
         }
         else
         {
@@ -265,9 +323,55 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoDto>(ErrorType.NotFound, NoEncontrado);
         }
 
+        // Reactivar cuenta como una persona más en su puesto: si ya está completo, no se puede.
+        if (activo && !empleado.Activo)
+        {
+            var errorPuesto = await ErrorSiNoCabeAlActivarAsync(empleado, cancellationToken);
+            if (errorPuesto is not null)
+            {
+                return errorPuesto;
+            }
+        }
+
         empleado.Activo = activo;
         var resultado = await GuardarAsync(empleado, cancellationToken);
         return resultado.IsSuccess ? await SincronizarCuentaAsync(id, activo, cancellationToken) ?? resultado : resultado;
+    }
+
+    /// <summary>
+    /// Si al activar al empleado su puesto (cargo, zona y turno) queda con más personas de las necesarias, devuelve el error
+    /// con el consejo de qué hacer. Si cabe, devuelve null. No modifica al empleado: usa una copia activa para contar.
+    /// </summary>
+    private async Task<OperationResult<EmpleadoDto>?> ErrorSiNoCabeAlActivarAsync(Empleado empleado, CancellationToken cancellationToken)
+    {
+        var cargo = await _cargos.BuscarAsync(empleado.CargoId, cancellationToken);
+        if (cargo is null)
+        {
+            return null;
+        }
+
+        var otros = (await _empleados.ListarAsync(true, cancellationToken)).Where(e => e.Id != empleado.Id);
+        var copia = new Empleado { Id = empleado.Id, CargoId = empleado.CargoId, ZonaId = empleado.ZonaId, Turno = empleado.Turno, Activo = true };
+        var zonas = await ZonasAsync(cancellationToken);
+        var porMesas = cargo.Modo == ModoPersonal.PorMesas;
+        var zonaPuesto = porMesas ? empleado.ZonaId : null;
+        var puesto = PlantillaPersonal.Puestos([cargo], otros.Append(copia).ToList(), zonas)
+            .FirstOrDefault(p => p.ZonaId == zonaPuesto && p.Turno == empleado.Turno);
+        if (puesto is null || puesto.Hay <= puesto.Necesarios)
+        {
+            return null;
+        }
+
+        var turno = empleado.Turno == TurnoFijo.Manana ? "mañana" : "tarde";
+        var lugar = porMesas
+            ? $"{zonas.FirstOrDefault(z => z.Id == zonaPuesto)?.Nombre ?? "la zona"}, {turno}"
+            : $"el turno de {turno}";
+        var consejo = porMesas
+            ? $"Desactiva a otra persona o baja las mesas por persona de {cargo.Nombre} en Cargos."
+            : $"Desactiva a otra persona o sube la cantidad de {cargo.Nombre} en Cargos.";
+        return OperationResult.Failure<EmpleadoDto>(
+            ErrorType.Conflict,
+            $"Ya hay {puesto.Hay - 1} de {puesto.Necesarios} en {lugar}. {consejo}");
     }
 
     /// <inheritdoc />
@@ -318,6 +422,31 @@ public class EmpleadoService : IEmpleadoService
     }
 
     /// <summary>
+    /// Crea la cuenta de GIRA del empleado con el rol del cargo y devuelve la contraseña temporal. Si el rol no se puede dar,
+    /// la cuenta ya creada se desactiva para que no pueda entrar. No toca al empleado: quien llama decide si lo deshace.
+    /// </summary>
+    private async Task<OperationResult<string>> CrearCuentaAsync(Empleado empleado, string? rolCuenta, CancellationToken cancellationToken)
+    {
+        // shortcut: sin transacción entre módulos; si algún día hay una unidad de trabajo compartida, usarla aquí.
+        var cuenta = await _usuarios.CrearAsync(
+            new CrearUsuarioRequest(empleado.Email!, $"{empleado.Nombre} {empleado.Apellido}", empleado.Id),
+            cancellationToken);
+        if (cuenta.IsFailure)
+        {
+            return OperationResult.Failure<string>(cuenta.Type!.Value, $"No se pudo crear la cuenta de GIRA: {cuenta.Error}");
+        }
+
+        var roles = await _usuarios.AsignarRolesAsync(cuenta.Value!.Usuario.Id, new AsignarRolesRequest([rolCuenta!]), cancellationToken);
+        if (roles.IsFailure)
+        {
+            await _usuarios.CambiarEstadoAsync(cuenta.Value.Usuario.Id, false, cancellationToken);
+            return OperationResult.Failure<string>(roles.Type!.Value, $"No se pudo dar el rol a la cuenta: {roles.Error}");
+        }
+
+        return OperationResult.Success(cuenta.Value.PasswordTemporal);
+    }
+
+    /// <summary>
     /// Valida el horario que eligió el Gerente o el Administrador al contratar: turno, día libre de domingo a viernes y grupo
     /// (y zona, si el cargo se reparte por mesas). El puesto elegido debe existir y todavía tener hueco (RN-PER-13).
     /// </summary>
@@ -327,14 +456,9 @@ public class EmpleadoService : IEmpleadoService
         IReadOnlyCollection<Empleado> activos,
         IReadOnlyCollection<ZonaMesas> zonas)
     {
-        if (request.Turno is null || request.DiaLibre is null || request.Grupo is null)
+        if (request.Turno is null || request.Grupo is null)
         {
-            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Elige turno, día libre y grupo del sábado, o deja que el sistema lo asigne.");
-        }
-
-        if (request.DiaLibre == DayOfWeek.Saturday)
-        {
-            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "El día libre va de domingo a viernes: el sábado lo define el grupo.");
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Elige turno y grupo del sábado, o deja que el sistema lo asigne.");
         }
 
         var porMesas = cargo.Modo == ModoPersonal.PorMesas;
@@ -343,8 +467,16 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Elige la zona: este cargo se reparte por mesas.");
         }
 
-        var zonaId = porMesas ? request.ZonaId : null;
-        var puesto = PlantillaPersonal.Puestos([cargo], activos, zonas).FirstOrDefault(p => p.ZonaId == zonaId && p.Turno == request.Turno);
+        var errorZona = ErrorZona(request.ZonaId, zonas);
+        if (errorZona is not null)
+        {
+            return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, errorZona);
+        }
+
+        // Cargos por mesas: el puesto es de la zona elegida. Cargos por turno: el puesto no tiene zona, pero el empleado
+        // puede llevar una zona como etiqueta (p. ej. Terraza) sin que cambie el conteo.
+        var zonaPuesto = porMesas ? request.ZonaId : null;
+        var puesto = PlantillaPersonal.Puestos([cargo], activos, zonas).FirstOrDefault(p => p.ZonaId == zonaPuesto && p.Turno == request.Turno);
         if (puesto is null)
         {
             return OperationResult.Failure<AsignacionHorario>(ErrorType.Validation, "Ese turno no existe para este cargo en la zona elegida.");
@@ -355,8 +487,16 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<AsignacionHorario>(ErrorType.Conflict, $"Ese puesto ya está completo: no hace falta otro {cargo.Nombre.ToLowerInvariant()} en ese turno.");
         }
 
-        return OperationResult.Success(new AsignacionHorario(zonaId, request.Turno.Value, request.DiaLibre.Value, request.Grupo.Value));
+        // El día libre es domingo para todo el personal.
+        var diaLibre = PlantillaPersonal.DiaLibreFijo;
+        return OperationResult.Success(new AsignacionHorario(request.ZonaId, request.Turno.Value, diaLibre, request.Grupo.Value));
     }
+
+    /// <summary>Si se eligió zona, debe ser una zona con mesas activas (las que lista Reservas). Devuelve el error o null si está bien.</summary>
+    private static string? ErrorZona(Guid? zonaId, IReadOnlyCollection<ZonaMesas> zonas) =>
+        zonaId is { } id && zonas.All(z => z.Id != id)
+            ? "La zona elegida no existe o no tiene mesas activas."
+            : null;
 
     private static string CargoCompleto(Cargo cargo) =>
         $"No hace falta ningún {cargo.Nombre.ToLowerInvariant()} más: ya están todos los que se necesitan para cubrir los turnos.";

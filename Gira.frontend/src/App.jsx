@@ -18,6 +18,7 @@ import ConfiguracionPersonal from './reservas/personal/pages/ConfiguracionPerson
 import EmpleadosPage from './personal/pages/EmpleadosPage.jsx';
 import AusenciasPage from './personal/pages/AusenciasPage.jsx';
 import MisTurnosPage from './personal/pages/MisTurnosPage.jsx';
+import EquipoEnVivoPage from './personal/pages/EquipoEnVivoPage.jsx';
 import MisAusenciasPage from './personal/pages/MisAusenciasPage.jsx';
 import CargosPage from './personal/pages/CargosPage.jsx';
 import Insumos from './inventario/pages/Insumos.jsx';
@@ -81,7 +82,10 @@ function AuthenticatedApp() {
             <Route path="analitica/dashboard" element={<Dashboard />} />
             <Route path="gerencia/dashboard" element={<Navigate to="/analitica/dashboard" replace />} />
             <Route path="reservas/configuracion" element={<ConfiguracionPersonal />} />
+            <Route path="personal" element={<Navigate to="/personal/empleados" replace />} />
+            <Route path="personal/empleados" element={<EmpleadosPage />} />
             <Route path="personal/ausencias" element={<AusenciasPage />} />
+            <Route path="personal/equipo-en-vivo" element={<EquipoEnVivoPage />} />
             <Route path="inventario/catalogos" element={<Catalogos />} />
           </Route>
           <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Cocina']} />}>
@@ -91,8 +95,6 @@ function AuthenticatedApp() {
             <Route path="inventario/movimientos" element={<Movimientos />} />
           </Route>
           <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor']} />}>
-            <Route path="personal" element={<Navigate to="/personal/empleados" replace />} />
-            <Route path="personal/empleados" element={<EmpleadosPage />} />
             <Route path="inventario/kardex" element={<Kardex />} />
             <Route path="inventario/alertas" element={<Alertas />} />
             <Route path="inventario/proyeccion" element={<Proyeccion />} />

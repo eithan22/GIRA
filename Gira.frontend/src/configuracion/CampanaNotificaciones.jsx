@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Icon from '../security/components/Icon.jsx';
-import { agregarNotificacion, fechaCorta, marcarLeidaLocal } from './bandejaNotificaciones.js';
+import { agregarNotificacion, fechaCorta, marcarLeidaLocal, rutaDeNotificacion } from './bandejaNotificaciones.js';
 import { notificacionesService } from './notificacionesService.js';
 
 const VACIA = { notificaciones: [], noLeidas: 0 };
@@ -11,6 +12,7 @@ export default function CampanaNotificaciones() {
   const [abierta, setAbierta] = useState(false);
   const [error, setError] = useState(false);
   const contenedor = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let activa = true;
@@ -45,6 +47,16 @@ export default function CampanaNotificaciones() {
     notificacionesService.marcarLeida(notificacion.id).catch(() => notificacionesService.bandeja().then(setBandeja).catch(() => {}));
   }
 
+  // Marca el aviso como leído y, si tiene pantalla propia, cierra la bandeja y lleva a ella.
+  function abrirAviso(notificacion) {
+    marcar(notificacion);
+    const ruta = rutaDeNotificacion(notificacion.tipo);
+    if (ruta) {
+      setAbierta(false);
+      navigate(ruta);
+    }
+  }
+
   const { noLeidas, notificaciones } = bandeja;
   const etiqueta = noLeidas === 0 ? 'Notificaciones, ninguna sin leer' : `Notificaciones, ${noLeidas} sin leer`;
 
@@ -63,7 +75,7 @@ export default function CampanaNotificaciones() {
             <ul className="campana-lista">
               {notificaciones.map((n) => (
                 <li key={n.id}>
-                  <button type="button" className={`campana-item${n.leida ? '' : ' campana-item-nueva'}`} onClick={() => marcar(n)}>
+                  <button type="button" className={`campana-item${n.leida ? '' : ' campana-item-nueva'}`} onClick={() => abrirAviso(n)}>
                     <span className="campana-item-titulo">{n.titulo}{!n.leida && <span className="sr-only"> (sin leer)</span>}</span>
                     <span className="campana-item-mensaje">{n.mensaje}</span>
                     <time className="campana-item-fecha" dateTime={n.fechaCreacion}>{fechaCorta(n.fechaCreacion)}</time>

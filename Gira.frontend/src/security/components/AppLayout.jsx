@@ -119,7 +119,7 @@ function locationLabel() {
   if (path.includes('/usuarios')) return path.includes('nuevo') ? 'Nuevo usuario' : path.includes('editar') ? 'Editar usuario' : path.split('/').length > 3 ? 'Detalle de usuario' : 'Usuarios';
   if (path.includes('acceso-denegado')) return 'Acceso denegado';
   if (path.startsWith('/personal')) {
-    const seccion = { ausencias: 'Ausencias', marcaciones: 'Marcación de turno', 'mis-turnos': 'Mi horario', 'mis-ausencias': 'Mis ausencias', cargos: 'Cargos' };
+    const seccion = { ausencias: 'Ausencias', marcaciones: 'Marcación de turno', 'mis-turnos': 'Mi horario', 'mis-ausencias': 'Mis ausencias', cargos: 'Cargos', 'equipo-en-vivo': 'Equipo en vivo' };
     return seccion[path.split('/')[2]] ?? 'Empleados';
   }
   if (path.startsWith('/analitica')) return 'Dashboard gerencial';

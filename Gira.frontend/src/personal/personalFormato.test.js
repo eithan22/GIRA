@@ -7,6 +7,8 @@ import {
   formatearHoras,
   aEnvioAusencia,
   aEnvioEmpleado,
+  coincideBusqueda,
+  resaltarCoincidencias,
   etiquetaEstado,
   etiquetaEstadoAusencia,
   mensajeDeError,
@@ -16,11 +18,16 @@ import {
   soloLetras,
   soloDigitos,
   textoDescanso,
+  textoDia,
+  textoGrupo,
   validarCargo,
   aEnvioCargo,
   textoModoCargo,
   resumenPorCargo,
   etiquetaCuenta,
+  puedeDarAcceso,
+  equipoDeVista,
+  VISTA_EQUIPO,
 } from './personalFormato.js';
 
 
@@ -35,6 +42,16 @@ const empleadoValido = {
   fechaIngreso: '2026-01-15',
   sueldo: '25000',
 };
+
+test('el equipo por defecto muestra a quien le toca hoy y no ha terminado su turno; «todos» muestra a todos', () => {
+  const equipo = [
+    { nombre: 'Ana', leTocaHoy: true, turnoTerminado: false },
+    { nombre: 'Luis', leTocaHoy: true, turnoTerminado: true },
+    { nombre: 'Rosa', leTocaHoy: false, turnoTerminado: false },
+  ];
+  assert.deepEqual(equipoDeVista(equipo, VISTA_EQUIPO.HOY).map((e) => e.nombre), ['Ana']);
+  assert.deepEqual(equipoDeVista(equipo, VISTA_EQUIPO.TODOS).map((e) => e.nombre), ['Ana', 'Luis', 'Rosa']);
+});
 
 test('un empleado válido no tiene errores', () => {
   assert.deepEqual(validarEmpleado(empleadoValido), {});
@@ -67,13 +84,14 @@ test('sin cargo o sin fecha de ingreso se marcan los campos', () => {
 });
 
 test('el envío limpia espacios, manda el sueldo como número y el horario vacío como null', () => {
-  const envio = aEnvioEmpleado({ ...empleadoValido, nombre: '  Ana  ', turno: '', diaLibre: '2' });
+  const envio = aEnvioEmpleado({ ...empleadoValido, nombre: '  Ana  ', turno: '' });
   assert.equal(envio.nombre, 'Ana');
   assert.equal(envio.sueldo, 25000);
   assert.equal(envio.contactos.length, 1);
   assert.equal(envio.turno, null);
-  assert.equal(envio.diaLibre, 2);
+  assert.equal(envio.grupo, null);
   assert.equal(envio.zonaId, null);
+  assert.equal('diaLibre' in envio, false);
 });
 
 test('el descanso se muestra con el día libre y el grupo del sábado', () => {
@@ -90,17 +108,24 @@ test('fuera de plataforma el correo es opcional, pero si se escribe debe ser vá
   assert.equal(aEnvioEmpleado(empleadoValido).conCuenta, true);
 });
 
-test('validarCargo pide nombre, tipo de cuenta y una cantidad de 1 a 50', () => {
-  assert.deepEqual(Object.keys(validarCargo({ nombre: '  ', rolCuenta: 'Administrador', modo: 0, cantidad: 0 })).sort(), ['cantidad', 'nombre', 'rolCuenta']);
-  assert.deepEqual(validarCargo({ nombre: 'Bartender', rolCuenta: 'Mesero', modo: 0, cantidad: 2 }), {});
-  assert.equal(validarCargo({ nombre: 'Bartender', rolCuenta: 'Mesero', modo: 1, cantidad: 60 }).cantidad, 'Indica entre 1 y 50 mesas por persona.');
+test('validarCargo pide nombre, si entra a GIRA, tipo de cuenta y una cantidad de 1 a 50', () => {
+  assert.deepEqual(Object.keys(validarCargo({ nombre: '  ', conCuenta: true, rolCuenta: 'Administrador', modo: 0, cantidad: 0 })).sort(), ['cantidad', 'nombre', 'rolCuenta']);
+  assert.deepEqual(Object.keys(validarCargo({ nombre: 'Bartender', conCuenta: '', rolCuenta: '', modo: 0, cantidad: 1 })), ['conCuenta']);
+  assert.deepEqual(validarCargo({ nombre: 'Bartender', conCuenta: true, rolCuenta: 'Mesero', modo: 0, cantidad: 2 }), {});
+  assert.equal(validarCargo({ nombre: 'Bartender', conCuenta: true, rolCuenta: 'Mesero', modo: 1, cantidad: 60 }).cantidad, 'Indica entre 1 y 50 mesas por persona.');
 });
 
 test('aEnvioCargo manda la cantidad en el campo de su modo', () => {
-  const porTurno = aEnvioCargo({ nombre: ' Anfitrión ', descripcion: '', rolCuenta: 'Mesero', modo: 0, cantidad: '3' });
+  const porTurno = aEnvioCargo({ nombre: ' Anfitrión ', descripcion: '', conCuenta: true, rolCuenta: 'Mesero', modo: 0, cantidad: '3' });
   assert.deepEqual(porTurno, { nombre: 'Anfitrión', descripcion: null, rolCuenta: 'Mesero', modo: 0, cantidadPorTurno: 3, mesasPorEmpleado: 1 });
-  const porMesas = aEnvioCargo({ nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidad: '2' });
+  const porMesas = aEnvioCargo({ nombre: 'Bartender', descripcion: 'Bebidas', conCuenta: true, rolCuenta: 'Mesero', modo: 1, cantidad: '2' });
   assert.deepEqual(porMesas, { nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidadPorTurno: 0, mesasPorEmpleado: 2 });
+});
+
+test('un cargo que no entra a GIRA no pide rol y se cuenta por turno aunque el modo diga otra cosa', () => {
+  const sinCuenta = { nombre: 'Limpieza', conCuenta: false, rolCuenta: 'Mesero', modo: 1, cantidad: '2' };
+  assert.deepEqual(validarCargo(sinCuenta), {});
+  assert.deepEqual(aEnvioCargo(sinCuenta), { nombre: 'Limpieza', descripcion: null, rolCuenta: null, modo: 0, cantidadPorTurno: 2, mesasPorEmpleado: 1 });
 });
 
 test('textoModoCargo y resumenPorCargo suman los puestos de cada cargo', () => {
@@ -203,4 +228,72 @@ test('etiquetaCuenta: con usuario o sin usuario según tenga cuenta de GIRA', ()
   assert.equal(etiquetaCuenta(true), 'Con usuario');
   assert.equal(etiquetaCuenta(false), 'Sin usuario');
   assert.equal(etiquetaCuenta(undefined), 'Sin usuario');
+});
+
+test('puedeDarAcceso: solo a un empleado activo, con correo, sin cuenta y con cargo que tiene tipo de cuenta', () => {
+  const sinCuenta = { activo: true, tieneCuenta: false, email: 'ana@gira.test' };
+  const conRol = { rolCuenta: 'Mesero' };
+  assert.equal(puedeDarAcceso(sinCuenta, conRol), true);
+  assert.equal(puedeDarAcceso({ ...sinCuenta, tieneCuenta: true }, conRol), false);
+  assert.equal(puedeDarAcceso({ ...sinCuenta, activo: false }, conRol), false);
+  assert.equal(puedeDarAcceso({ ...sinCuenta, email: null }, conRol), false);
+  assert.equal(puedeDarAcceso(sinCuenta, { rolCuenta: null }), false);
+  assert.equal(puedeDarAcceso(sinCuenta, undefined), false);
+});
+
+test('coincideBusqueda: sin texto muestra todo', () => {
+  assert.equal(coincideBusqueda(['Ana Pérez', 'Mesero'], ''), true);
+  assert.equal(coincideBusqueda(['Ana Pérez', 'Mesero'], '   '), true);
+});
+
+test('coincideBusqueda: ignora mayúsculas y acentos', () => {
+  assert.equal(coincideBusqueda(['José Féliz', 'Mesero'], 'jose'), true);
+  assert.equal(coincideBusqueda(['José Féliz', 'Mesero'], 'FÉLIZ'), true);
+  assert.equal(coincideBusqueda(['José Féliz', 'Mesero'], 'mesero'), true);
+});
+
+test('coincideBusqueda: cada palabra debe aparecer, en cualquier campo', () => {
+  const fila = ['Ana Pérez', 'Mesero', 'Terraza', 'Mañana (8:00 a 16:00)', 'Activo'];
+  assert.equal(coincideBusqueda(fila, 'mesero terraza'), true);
+  assert.equal(coincideBusqueda(fila, 'ana manana'), true);
+  assert.equal(coincideBusqueda(fila, 'mesero cocina'), false);
+  assert.equal(coincideBusqueda(fila, 'zzz'), false);
+});
+
+test('coincideBusqueda: no se rompe con campos vacíos o nulos', () => {
+  assert.equal(coincideBusqueda(['Ana', null, undefined, ''], 'ana'), true);
+  assert.equal(coincideBusqueda([null], 'algo'), false);
+});
+
+test('resaltarCoincidencias: marca solo lo que coincide, sin acentos ni mayúsculas', () => {
+  assert.deepEqual(resaltarCoincidencias('José Féliz', 'jose'), [
+    { texto: 'José', resaltado: true },
+    { texto: ' Féliz', resaltado: false },
+  ]);
+  assert.deepEqual(resaltarCoincidencias('José Féliz', 'FÉLIZ'), [
+    { texto: 'José ', resaltado: false },
+    { texto: 'Féliz', resaltado: true },
+  ]);
+});
+
+test('resaltarCoincidencias: varias palabras marcan cada una y sin búsqueda no marca nada', () => {
+  assert.deepEqual(resaltarCoincidencias('Mesero en Terraza', 'mesero terraza'), [
+    { texto: 'Mesero', resaltado: true },
+    { texto: ' en ', resaltado: false },
+    { texto: 'Terraza', resaltado: true },
+  ]);
+  assert.deepEqual(resaltarCoincidencias('Mesero', ''), [{ texto: 'Mesero', resaltado: false }]);
+  assert.deepEqual(resaltarCoincidencias('Mesero', 'cocina'), [{ texto: 'Mesero', resaltado: false }]);
+});
+
+test('resaltarCoincidencias: texto vacío o nulo no se rompe', () => {
+  assert.deepEqual(resaltarCoincidencias(null, 'ana'), [{ texto: '', resaltado: false }]);
+});
+
+test('textoDia y textoGrupo separan el día libre del grupo del sábado', () => {
+  assert.equal(textoDia({ diaLibre: 0, grupo: 1 }), 'Domingo');
+  assert.equal(textoDia({ diaLibre: null }), 'Sin horario');
+  assert.equal(textoGrupo({ diaLibre: 0, grupo: 0 }), 'Grupo A');
+  assert.equal(textoGrupo({ diaLibre: 0, grupo: 1 }), 'Grupo B');
+  assert.equal(textoGrupo({ grupo: null }), 'Sin grupo');
 });

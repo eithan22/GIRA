@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
+import Modal from '../../security/components/Modal.jsx';
 import { personalService } from '../personalService.js';
-import { MODO, ROLES_CARGO, aEnvioCargo, mensajeDeError, resumenPorCargo, validarCargo } from '../personalFormato.js';
+import '../personal.css';
+import { MODO, ROLES_CARGO, TURNOS, aEnvioCargo, mensajeDeError, resumenPorCargo, validarCargo } from '../personalFormato.js';
 
 // Cargos (solo Administrador): los sembrados y los que agrega, con cuántas personas faltan en cada uno.
 export default function CargosPage() {
@@ -11,6 +13,7 @@ export default function CargosPage() {
   const [cargando, setCargando] = useState(true);
   const [agregando, setAgregando] = useState(false);
   const [mensaje, setMensaje] = useState('');
+  const [editando, setEditando] = useState(null); // cargo que se está editando (nombre y cantidad)
 
   // Los cargos y los faltantes se piden por separado: si los faltantes fallan, la lista de cargos sigue mostrándose.
   async function cargar() {
@@ -29,8 +32,23 @@ export default function CargosPage() {
 
   useEffect(() => { cargar(); }, []);
 
-  const resumen = resumenPorCargo(cargos, faltantes);
-  const totalFaltan = resumen.reduce((total, r) => total + r.faltan, 0);
+  // Primero los cargos que entran a GIRA (con cuenta de acceso) y abajo los que se contratan fuera de plataforma.
+  // El sort es estable: dentro de cada grupo se mantiene el orden que entrega la API.
+  const resumen = resumenPorCargo(cargos, faltantes).sort((a, b) => Number(Boolean(b.rolCuenta)) - Number(Boolean(a.rolCuenta)));
+  // Faltantes por puesto (cargo y zona), con cada turno en su columna: cuántos faltan, cuántos hay y cuántos se necesitan.
+  const faltanEnPuestos = faltantes.reduce((s, f) => s + f.faltan, 0);
+  const faltantesPorPuesto = Object.values([...faltantes].sort((a, b) => b.faltan - a.faltan).reduce((grupos, f) => {
+    const clave = `${f.cargoId}|${f.zonaId ?? ''}`;
+    grupos[clave] ??= { cargo: f.cargo, zona: f.zona, porTurno: {} };
+    grupos[clave].porTurno[f.turno] = f;
+    return grupos;
+  }, {}));
+
+  async function alGuardarEdicion(texto) {
+    setEditando(null);
+    setMensaje(texto);
+    await cargar();
+  }
 
   async function alGuardar(cargo) {
     setAgregando(false);
@@ -57,31 +75,77 @@ export default function CargosPage() {
 
       {agregando && <FormularioCargo alGuardar={alGuardar} alCancelar={() => setAgregando(false)} />}
 
+      {editando && <EditarCargo cargo={editando} cargos={cargos} alGuardar={alGuardarEdicion} alRecargar={cargar} alCancelar={() => setEditando(null)} />}
+
       {!cargando && faltantesOk && (
-        <div className={`panel aviso-personal ${totalFaltan ? 'aviso-falta' : ''}`} role="status">
-          <p>{totalFaltan ? <><strong>Faltan {totalFaltan} {totalFaltan === 1 ? 'persona' : 'personas'}</strong> en total para cubrir todos los cargos.</> : 'Todos los cargos tienen su personal completo.'}</p>
+        <div className={`panel aviso-personal ${faltanEnPuestos ? 'aviso-falta' : ''}`} role="status">
+          {faltanEnPuestos ? (
+            <>
+              <strong>Faltan {faltanEnPuestos} {faltanEnPuestos === 1 ? 'empleado' : 'empleados'} para cubrir todos los turnos.</strong>
+              <p className="field-hint aviso-faltantes-nota">En cada turno: cuántos faltan y cuántos hay de los que se necesitan.</p>
+              <table className="tabla-faltantes">
+                <thead><tr><th>Puesto</th>{TURNOS.map((t) => <th key={t.valor} className="numero">{t.etiqueta}</th>)}</tr></thead>
+                <tbody>{faltantesPorPuesto.map((p) => {
+                  // Un puesto completo en todos sus turnos se pinta en verde, en vez de quitarse de la lista.
+                  const completo = TURNOS.every((t) => p.porTurno[t.valor]?.faltan === 0);
+                  return (
+                    <tr key={`${p.cargo}|${p.zona ?? ''}`} className={completo ? 'fila-completa' : undefined}>
+                      <td>{p.cargo} · {p.zona ?? 'General'}</td>
+                      {TURNOS.map((t) => {
+                        const f = p.porTurno[t.valor];
+                        return (
+                          <td key={t.valor} className="numero">
+                            {f ? (
+                              f.faltan === 0 ? (
+                                <>Completo <span className="tabla-faltantes-hay">· hay {f.hay} de {f.necesarios}</span></>
+                              ) : (
+                                <>
+                                  <strong>{f.faltan}</strong> {f.faltan === 1 ? 'falta' : 'faltan'} <span className="tabla-faltantes-hay">· hay {f.hay} de {f.necesarios}</span>
+                                </>
+                              )
+                            ) : '—'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </>
+          ) : <strong>Personal completo: todos los turnos están cubiertos todos los días.</strong>}
         </div>
       )}
+
 
       <div className="panel">
         <div className="panel-heading"><h2>Lista de cargos</h2></div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Cargo</th><th>Tipo de cuenta</th><th>Cómo se cuenta</th><th>Hay</th><th>Necesarios</th><th>Faltan</th></tr></thead>
+            <thead><tr><th>Cargo</th><th>Tipo de cuenta</th><th>Cómo se cuenta</th><th>Hay</th><th>Necesarios</th><th>Faltan</th><th /></tr></thead>
             <tbody>
               {cargando ? (
-                <tr><td colSpan="6" className="table-message"><span className="button-spinner" /> Cargando cargos…</td></tr>
+                <tr><td colSpan="7" className="table-message"><span className="button-spinner" /> Cargando cargos…</td></tr>
               ) : resumen.length ? resumen.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.nombre}</strong>{r.descripcion && <span className="field-hint">{r.descripcion}</span>}</td>
-                  <td>{r.rolCuenta}</td>
+                  <td>
+                    <span className={`etiqueta-cuenta ${r.rolCuenta ? 'con-cuenta' : 'sin-cuenta'}`}>{r.rolCuenta ? 'Con cuenta' : 'Sin cuenta'}</span>
+                    {r.rolCuenta && <span>{r.rolCuenta}</span>}
+                  </td>
                   <td>{r.modo}</td>
                   <td>{faltantesOk && !r.sinPuestos ? r.hay : '—'}</td>
                   <td>{faltantesOk && !r.sinPuestos ? r.necesarios : '—'}</td>
                   <td>{!faltantesOk ? '—' : r.sinPuestos ? <span className="field-hint">Sin puestos todavía</span> : <strong>{r.faltan}</strong>}</td>
+                  <td>
+                    <div className="row-actions">
+                      <button type="button" className="button button-secondary button-small" onClick={() => { setMensaje(''); setEditando(cargos.find((c) => c.id === r.id)); }}>
+                        Editar
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               )) : (
-                <tr><td colSpan="6"><div className="empty-state"><strong>No hay cargos para mostrar</strong><p>Agrega el primero con el botón de arriba.</p></div></td></tr>
+                <tr><td colSpan="7"><div className="empty-state"><strong>No hay cargos para mostrar</strong><p>Agrega el primero con el botón de arriba.</p></div></td></tr>
               )}
             </tbody>
           </table>
@@ -93,10 +157,17 @@ export default function CargosPage() {
 
 // Formulario para agregar un cargo. El Administrador no se puede asignar como tipo de cuenta.
 function FormularioCargo({ alGuardar, alCancelar }) {
-  const [d, setD] = useState({ nombre: '', descripcion: '', rolCuenta: '', modo: MODO.POR_TURNO, cantidad: '1' });
+  const [d, setD] = useState({ nombre: '', descripcion: '', conCuenta: '', rolCuenta: '', modo: MODO.POR_TURNO, cantidad: '1' });
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
-  const porMesas = Number(d.modo) === MODO.POR_MESAS;
+  const conCuenta = d.conCuenta === true;
+
+  // Los cargos se cuentan siempre por turno. Elegir «No» limpia el rol; elegir «Sí» también deja el modo por turno.
+  function cambiarConCuenta(valor) {
+    if (valor === '') setD({ ...d, conCuenta: '' });
+    else if (valor === true) setD({ ...d, conCuenta: true, modo: MODO.POR_TURNO });
+    else setD({ ...d, conCuenta: false, rolCuenta: '', modo: MODO.POR_TURNO });
+  }
 
   async function guardar() {
     const e = validarCargo(d);
@@ -122,26 +193,28 @@ function FormularioCargo({ alGuardar, alCancelar }) {
           <input value={d.nombre} onChange={(ev) => setD({ ...d, nombre: ev.target.value })} maxLength={100} placeholder="Bartender" />
           {errores.nombre && <p className="inline-error">{errores.nombre}</p>}
         </div>
-        <div className="form-field"><span>Descripción</span>
-          <input value={d.descripcion} onChange={(ev) => setD({ ...d, descripcion: ev.target.value })} maxLength={250} placeholder="Opcional" />
-          {errores.descripcion && <p className="inline-error">{errores.descripcion}</p>}
-        </div>
-        <div className="form-field"><span>Tipo de cuenta *</span><div className="select-wrap">
-          <select value={d.rolCuenta} onChange={(ev) => setD({ ...d, rolCuenta: ev.target.value })}>
-            <option value="">Elige</option>
-            {ROLES_CARGO.map((r) => <option key={r} value={r}>{r}</option>)}
+        <div className="form-field"><span>¿Entra a GIRA? *</span><div className="select-wrap">
+          <select value={d.conCuenta === '' ? '' : String(d.conCuenta)} onChange={(ev) => cambiarConCuenta(ev.target.value === '' ? '' : ev.target.value === 'true')}>
+            <option value="">Elige una opción</option>
+            <option value="true">Sí, con cuenta de GIRA</option>
+            <option value="false">No, se contrata fuera de plataforma</option>
           </select>
         </div>
-          <span className="field-hint">Es el rol de GIRA que reciben sus empleados.</span>
-          {errores.rolCuenta && <p className="inline-error">{errores.rolCuenta}</p>}
+          <span className="field-hint">Sí: sus empleados entran a GIRA con el rol que elijas. No: no tienen usuario ni entran a GIRA.</span>
+          {errores.conCuenta && <p className="inline-error">{errores.conCuenta}</p>}
         </div>
-        <div className="form-field"><span>Cómo se cuenta *</span><div className="select-wrap">
-          <select value={d.modo} onChange={(ev) => setD({ ...d, modo: Number(ev.target.value) })}>
-            <option value={MODO.POR_TURNO}>Por turno</option>
-            <option value={MODO.POR_MESAS}>Por mesas</option>
-          </select>
-        </div></div>
-        <div className="form-field"><span>{porMesas ? 'Mesas por persona *' : 'Personas a la vez por turno *'}</span>
+        {conCuenta && (
+          <div className="form-field"><span>Tipo de cuenta *</span><div className="select-wrap">
+            <select value={d.rolCuenta} onChange={(ev) => setD({ ...d, rolCuenta: ev.target.value })}>
+              <option value="">Elige un rol</option>
+              {ROLES_CARGO.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+            <span className="field-hint">Es el rol de GIRA que reciben sus empleados.</span>
+            {errores.rolCuenta && <p className="inline-error">{errores.rolCuenta}</p>}
+          </div>
+        )}
+        <div className="form-field"><span>Personas a la vez por turno *</span>
           <input value={d.cantidad} onChange={(ev) => setD({ ...d, cantidad: ev.target.value.replace(/\D/g, '').slice(0, 2) })} inputMode="numeric" />
           {errores.cantidad && <p className="inline-error">{errores.cantidad}</p>}
         </div>
@@ -152,5 +225,81 @@ function FormularioCargo({ alGuardar, alCancelar }) {
         <button type="button" className="button button-primary" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar cargo'}</button>
       </div>
     </section>
+  );
+}
+
+// Edita un cargo en un solo cuadro: nombre y cantidad. Cada cambio se guarda solo si cambió.
+// Primero va la cantidad (si no cabe, el servidor la rechaza y no se guarda nada) y después el nombre.
+// El tipo de cuenta y el modo no se tocan, así que los empleados que ya están contratados no cambian.
+function EditarCargo({ cargo, cargos, alGuardar, alRecargar, alCancelar }) {
+  const porMesas = cargo.modo === MODO.POR_MESAS;
+  const etiquetaCantidad = porMesas ? 'Mesas por persona' : 'Personas a la vez por turno';
+  const cantidadActual = porMesas ? cargo.mesasPorEmpleado : cargo.cantidadPorTurno;
+  const [nombre, setNombre] = useState(cargo.nombre);
+  const [cantidad, setCantidad] = useState(String(cantidadActual));
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  async function guardar() {
+    const limpio = nombre.trim();
+    const numero = Number(cantidad);
+    if (!limpio) {
+      setError('El nombre del cargo es obligatorio.');
+      return;
+    }
+    // Mismo chequeo de duplicados que el servidor, para no guardar la cantidad y luego fallar por el nombre.
+    if (cargos.some((c) => c.id !== cargo.id && c.nombre.toLowerCase() === limpio.toLowerCase())) {
+      setError('Ya existe un cargo con ese nombre.');
+      return;
+    }
+    if (!Number.isInteger(numero) || numero < 1 || numero > 50) {
+      setError('Indica un número entre 1 y 50.');
+      return;
+    }
+
+    const cambiaNombre = limpio !== cargo.nombre;
+    const cambiaCantidad = numero !== cantidadActual;
+    if (!cambiaNombre && !cambiaCantidad) {
+      alCancelar();
+      return;
+    }
+
+    setGuardando(true);
+    setError('');
+    let cantidadGuardada = false;
+    try {
+      if (cambiaCantidad) {
+        await personalService.cambiarCantidadCargo(cargo.id, numero);
+        cantidadGuardada = true;
+      }
+      if (cambiaNombre) {
+        await personalService.cambiarNombreCargo(cargo.id, limpio);
+      }
+      await alGuardar(`Cargo «${limpio}» actualizado.${cambiaCantidad ? ' Los faltantes se recalcularon.' : ''}`);
+    } catch (e) {
+      const mensaje = mensajeDeError(e, 'No se pudo guardar el cargo.');
+      // Si la cantidad ya se guardó y el nombre no, se avisa y se recarga la lista para que no quede desfasada.
+      setError(cantidadGuardada ? `La cantidad se guardó, pero el nombre no: ${mensaje}` : mensaje);
+      if (cantidadGuardada) await alRecargar();
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <Modal title={`Editar ${cargo.nombre}`} eyebrow="PERSONAL Y TURNOS" onClose={alCancelar}>
+      <p className="field-hint">Cambia el nombre o cuántas personas necesita. No cambia su tipo de cuenta ni cómo se cuenta, y los empleados no cambian.</p>
+      <div className="form-field"><span>Nombre del cargo *</span>
+        <input value={nombre} onChange={(ev) => setNombre(ev.target.value)} maxLength={100} />
+      </div>
+      <div className="form-field"><span>{etiquetaCantidad} *</span>
+        <input value={cantidad} onChange={(ev) => setCantidad(ev.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" />
+      </div>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <div className="modal-actions">
+        <button type="button" className="button button-secondary" onClick={alCancelar} disabled={guardando}>Cancelar</button>
+        <button type="button" className="button button-primary" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+      </div>
+    </Modal>
   );
 }

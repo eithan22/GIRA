@@ -10,7 +10,7 @@ namespace GIRA.Api.Controllers.Personal;
 /// <summary>
 /// Empleados del personal (GI-295, GI-315, GI-316; SRS 5.4 v1.7): listar, contratar, editar y activar o desactivar.
 /// Leen Administrador, Gerente y Supervisor (el Supervisor sin ver el sueldo); contratan Administrador y Gerente;
-/// editan y desactivan solo el Administrador. Los empleados no se eliminan.
+/// editan, desactivan y dan acceso a GIRA solo el Administrador. Los empleados no se eliminan.
 /// </summary>
 [ApiController]
 [Route("api/empleados")]
@@ -83,4 +83,22 @@ public class EmpleadosController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CambiarEstado(Guid id, [FromBody] CambiarEstadoEmpleadoRequest request, CancellationToken cancellationToken) =>
         (await _servicio.CambiarEstadoAsync(id, request.Activo, cancellationToken)).ToActionResult();
+
+    /// <summary>
+    /// Da acceso a GIRA a un empleado que todavía no tiene cuenta. La contraseña temporal solo viene en esta respuesta.
+    /// Responde 409 si ya tiene cuenta, si está inactivo o si su cargo no tiene tipo de cuenta.
+    /// </summary>
+    [HttpPost("{id:guid}/acceso")]
+    [Authorize(Policy = Politicas.EditarEmpleados)]
+    [ProducesResponseType<EmpleadoContratadoDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DarAcceso(Guid id, CancellationToken cancellationToken)
+    {
+        var resultado = await _servicio.DarAccesoAsync(id, cancellationToken);
+        return resultado.IsSuccess
+            ? StatusCode(StatusCodes.Status201Created, resultado.Value)
+            : resultado.ToActionResult();
+    }
 }

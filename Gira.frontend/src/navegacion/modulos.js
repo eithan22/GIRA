@@ -77,15 +77,16 @@ export const MODULOS = [
     icono: 'users',
     ruta: '/personal/empleados',
     descripcion: 'Equipo y horarios',
-    roles: GESTION_Y_SUPERVISION,
+    roles: GESTION,
     prefijos: ['/personal'],
     seccion: 'principal',
     variante: 'botones',
     etiquetaNavegacion: 'Secciones de Personal',
     pantallas: [
-      { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION_Y_SUPERVISION },
+      { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION },
       { etiqueta: 'Ausencias', ruta: '/personal/ausencias', roles: GESTION },
       { etiqueta: 'Cargos', ruta: '/personal/cargos', roles: SOLO_ADMINISTRADOR },
+      { etiqueta: 'Equipo en vivo', ruta: '/personal/equipo-en-vivo', roles: GESTION },
     ],
   },
   {

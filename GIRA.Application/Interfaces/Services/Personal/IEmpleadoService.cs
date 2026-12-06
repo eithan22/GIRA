@@ -24,6 +24,13 @@ public interface IEmpleadoService
     /// <summary>Activa o desactiva un empleado. No lo elimina.</summary>
     Task<OperationResult<EmpleadoDto>> CambiarEstadoAsync(Guid id, bool activo, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Da acceso a GIRA a un empleado activo que todavía no tiene cuenta: crea el usuario con el correo del empleado,
+    /// le da el rol del cargo y devuelve la contraseña temporal (solo en esta respuesta). Falla si el empleado no existe o
+    /// está inactivo, si no tiene correo, si su cargo no tiene tipo de cuenta o si ya tiene cuenta.
+    /// </summary>
+    Task<OperationResult<EmpleadoContratadoDto>> DarAccesoAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Horario fijo del empleado, con el nombre de su zona. Falla si no existe.</summary>
     Task<OperationResult<MiHorarioDto>> MiHorarioAsync(Guid empleadoId, CancellationToken cancellationToken);
 }

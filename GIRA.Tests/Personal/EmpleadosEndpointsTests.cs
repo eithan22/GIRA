@@ -108,22 +108,45 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Supervisor_VeLaListaYLosFaltantesPeroNoElSueldo()
+    public async Task Gerente_NoPuedeDarAccesoAGIRA()
+    {
+        Como(Roles.Gerente);
+
+        var respuesta = await _cliente.PostAsync($"{Ruta}/{Guid.NewGuid()}/acceso", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Administrador_DarAccesoAUnEmpleadoQueYaTieneCuenta_RecibeConflict()
+    {
+        Como(Roles.Gerente);
+        var cargoId = await _factory.CargoFijoAsync("Gerente");
+        var creado = await (await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId))).Content.ReadFromJsonAsync<EmpleadoContratadoDto>();
+
+        Como(Roles.Administrador);
+        var respuesta = await _cliente.PostAsync($"{Ruta}/{creado!.Empleado.Id}/acceso", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Gerente_VeLaListaYLosFaltantesConSueldo()
     {
         Como(Roles.Gerente);
         var cargoId = await _factory.CargoFijoAsync("Gerente");
         await _cliente.PostAsJsonAsync(Ruta, Datos(cargoId));
 
-        Como(Roles.Supervisor);
         var lista = await _cliente.GetFromJsonAsync<List<EmpleadoDto>>(Ruta);
         var faltantes = await _cliente.GetFromJsonAsync<List<PuestoFaltanteDto>>($"{Ruta}/faltantes");
 
-        Assert.Null(Assert.Single(lista!).Sueldo);
+        Assert.NotNull(Assert.Single(lista!).Sueldo);
         // Gerente: 1 por turno → 2 por turno; ya hay 1 en uno de los dos turnos.
         Assert.Equal(3, faltantes!.Where(f => f.CargoId == cargoId).Sum(f => f.Faltan));
     }
 
     [Theory]
+    [InlineData(Roles.Supervisor)]
     [InlineData(Roles.Mesero)]
     [InlineData(Roles.Cocina)]
     public async Task RolSinPermiso_RecibeForbidden(string rol)
@@ -131,17 +154,6 @@ public class EmpleadosEndpointsTests : IAsyncLifetime
         Como(rol);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.GetAsync(Ruta)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PostAsJsonAsync(Ruta, Datos(Guid.NewGuid()))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PatchAsJsonAsync($"{Ruta}/{Guid.NewGuid()}/estado", new CambiarEstadoEmpleadoRequest(false))).StatusCode);
-    }
-
-    [Fact]
-    public async Task Supervisor_PuedeLeerEmpleadosPeroNoModificarlos()
-    {
-        // El Supervisor necesita la lista de empleados para planificar (LeerPersonal), pero no contratar ni desactivar.
-        Como(Roles.Supervisor);
-
-        Assert.Equal(HttpStatusCode.OK, (await _cliente.GetAsync(Ruta)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PostAsJsonAsync(Ruta, Datos(Guid.NewGuid()))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _cliente.PatchAsJsonAsync($"{Ruta}/{Guid.NewGuid()}/estado", new CambiarEstadoEmpleadoRequest(false))).StatusCode);
     }

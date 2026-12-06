@@ -45,4 +45,30 @@ public class CargosController : ControllerBase
             ? StatusCode(StatusCodes.Status201Created, resultado.Value)
             : resultado.ToActionResult();
     }
+
+    /// <summary>
+    /// Cambia cuántas personas por turno (o mesas por persona, en los cargos por mesas) necesita un cargo, para cargos con
+    /// y sin cuenta. No cambia su tipo de cuenta ni su modo. Responde 400 si la cantidad no está entre 1 y 50, y 404 si no existe.
+    /// </summary>
+    [HttpPut("{id:guid}/cantidad")]
+    [Authorize(Policy = Politicas.GestionarPersonal)]
+    [ProducesResponseType<CargoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CambiarCantidad(Guid id, [FromBody] CambiarCantidadCargoRequest request, CancellationToken cancellationToken) =>
+        (await _servicio.CambiarCantidadAsync(id, request, cancellationToken)).ToActionResult();
+
+    /// <summary>
+    /// Cambia el nombre de un cargo. No cambia su tipo de cuenta, su modo ni su cantidad, y no afecta a los empleados que ya
+    /// tiene (se enlazan por identificador). Responde 400 si el nombre está vacío o pasa de 100 caracteres, 404 si no existe
+    /// y 409 si otro cargo ya usa ese nombre.
+    /// </summary>
+    [HttpPut("{id:guid}/nombre")]
+    [Authorize(Policy = Politicas.GestionarPersonal)]
+    [ProducesResponseType<CargoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CambiarNombre(Guid id, [FromBody] CambiarNombreCargoRequest request, CancellationToken cancellationToken) =>
+        (await _servicio.CambiarNombreAsync(id, request, cancellationToken)).ToActionResult();
 }

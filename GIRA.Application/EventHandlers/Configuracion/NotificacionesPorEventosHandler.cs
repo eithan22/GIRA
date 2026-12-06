@@ -2,6 +2,7 @@ using System.Globalization;
 using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.Events.Analitica;
 using GIRA.Application.Events.Inventario;
+using GIRA.Application.Events.Personal;
 using GIRA.Application.Interfaces.Services.Configuracion;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Enums.Inventario;
@@ -18,10 +19,12 @@ namespace GIRA.Application.EventHandlers.Configuracion;
 public class NotificacionesPorEventosHandler :
     INotificationHandler<AlertaInventarioGeneradaEvent>,
     INotificationHandler<RecomendacionGeneradaEvent>,
-    INotificationHandler<EntrenamientoModeloFallidoEvent>
+    INotificationHandler<EntrenamientoModeloFallidoEvent>,
+    INotificationHandler<AusenciaSolicitadaEvent>
 {
     private static readonly string[] Gerencia = [Roles.Administrador, Roles.Gerente];
     private static readonly string[] GerenciaYSupervision = [Roles.Administrador, Roles.Gerente, Roles.Supervisor];
+    private static readonly string[] SoloAdministrador = [Roles.Administrador];
 
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<NotificacionesPorEventosHandler> _logger;
@@ -61,6 +64,11 @@ public class NotificacionesPorEventosHandler :
     public Task Handle(EntrenamientoModeloFallidoEvent e, CancellationToken ct) => AvisarRolesAsync(Gerencia,
         _ => Task.FromResult(new AvisoNuevo("EntrenamientoFallido", "Falló el entrenamiento del modelo",
             "El modelo anterior sigue activo. Revisa la pantalla Modelos.")), ct);
+
+    /// <summary>Solicitud de ausencia (la pida el empleado o la registre el Administrador): avisa solo al Administrador.</summary>
+    public Task Handle(AusenciaSolicitadaEvent e, CancellationToken ct) => AvisarRolesAsync(SoloAdministrador,
+        _ => Task.FromResult(new AvisoNuevo("SolicitudAusencia", "Nueva solicitud de ausencia",
+            $"{e.NombreEmpleado} pidió {e.Tipo.ToString().ToLowerInvariant()} del {Fecha(e.FechaDesde)} al {Fecha(e.FechaHasta)}. Revísala en Personal y Turnos.")), ct);
 
     private async Task AvisarRolesAsync(string[] roles, Func<IConsultaNotificaciones, Task<AvisoNuevo>> armar, CancellationToken ct)
     {

@@ -12,6 +12,11 @@ public sealed class MarcacionTurnoRepository(GiraDbContext contexto) : IMarcacio
         contexto.Set<MarcacionTurno>().SingleOrDefaultAsync(
             m => m.UsuarioId == usuarioId && m.FinEn == null, cancellationToken);
 
+    public async Task<IReadOnlyList<MarcacionTurno>> ListarAbiertasAntesDeAsync(DateTimeOffset corte, CancellationToken cancellationToken) =>
+        await contexto.Set<MarcacionTurno>()
+            .Where(m => m.FinEn == null && m.InicioEn < corte)
+            .ToListAsync(cancellationToken);
+
     /// <summary>
     /// Une empleados activos, su cuenta (Usuario.EmpleadoId) y sus turnos abiertos. Son pocos registros
     /// (un restaurante), así que el cruce final se hace en memoria.
@@ -21,7 +26,7 @@ public sealed class MarcacionTurnoRepository(GiraDbContext contexto) : IMarcacio
         var empleados = await (from e in contexto.Set<Empleado>()
                                join c in contexto.Set<Cargo>() on e.CargoId equals c.Id
                                where e.Activo
-                               select new { e.Id, e.Nombre, e.Apellido, Cargo = c.Nombre, e.Turno })
+                               select new { e.Id, e.Nombre, e.Apellido, Cargo = c.Nombre, e.Turno, e.DiaLibre, e.Grupo })
             .ToListAsync(cancellationToken);
 
         var cuentas = await contexto.Users
@@ -42,7 +47,7 @@ public sealed class MarcacionTurnoRepository(GiraDbContext contexto) : IMarcacio
 
         return empleados
             .Select(e => new EquipoEnVivoDto(e.Id, e.Nombre, e.Apellido, e.Cargo, e.Turno,
-                inicioPorEmpleado.GetValueOrDefault(e.Id)))
+                inicioPorEmpleado.GetValueOrDefault(e.Id), DiaLibre: e.DiaLibre, Grupo: e.Grupo))
             .OrderByDescending(d => d.InicioEn is not null)
             .ThenBy(d => d.Nombre)
             .ThenBy(d => d.Apellido)
