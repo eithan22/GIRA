@@ -22,6 +22,49 @@ export function diasGrafico(registros, desde, hasta) {
   return dias;
 }
 
+export function inicioSemana(fecha) {
+  const dia = new Date(`${fecha}T00:00:00Z`).getUTCDay();
+  return sumarDias(fecha, -((dia + 6) % 7));
+}
+
+export function validarHistorialRango(historial, desde, hasta) {
+  if (!Array.isArray(historial)) throw new Error('Respuesta de afluencia real inválida');
+  const claves = new Set();
+  for (const registro of historial) {
+    const clave = `${registro?.fecha}|${registro?.franjaHorariaId}`;
+    const fechaValida = typeof registro?.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(registro.fecha)
+      && !Number.isNaN(Date.parse(`${registro.fecha}T00:00:00Z`))
+      && new Date(`${registro.fecha}T00:00:00Z`).toISOString().slice(0, 10) === registro.fecha;
+    if (!registro || !fechaValida || registro.fecha < desde || registro.fecha > hasta
+      || typeof registro.franjaHorariaId !== 'string' || !registro.franjaHorariaId
+      || ![registro.totalComensales, registro.comensalesConReserva, registro.comensalesSinReserva,
+        registro.reservasCompletadas, registro.reservasNoAsistidas]
+        .every((valor) => Number.isSafeInteger(valor) && valor >= 0)
+      || registro.comensalesConReserva + registro.comensalesSinReserva !== registro.totalComensales || claves.has(clave)) {
+      throw new Error('Respuesta de afluencia real inválida');
+    }
+    claves.add(clave);
+  }
+  if (!Number.isSafeInteger(historial.reduce((total, registro) => total + registro.totalComensales, 0))
+    || !Number.isSafeInteger(historial.reduce((total, registro) => total + registro.reservasCompletadas, 0))
+    || !Number.isSafeInteger(historial.reduce((total, registro) => total + registro.reservasNoAsistidas, 0))) {
+    throw new Error('Total de afluencia real inválido');
+  }
+  return historial;
+}
+
+export function resumirAfluenciaSemana(historial, desde) {
+  const dias = Array.from({ length: 7 }, (_, indice) => sumarDias(desde, indice));
+  const registros = new Map(historial.filter((r) => r.fecha >= desde && r.fecha <= dias[6])
+    .map((r) => [`${r.fecha}|${r.franjaHorariaId}`, r.totalComensales]));
+  const totales = dias.map((fecha) => {
+    const valores = historial.filter((r) => r.fecha === fecha).map((r) => r.totalComensales);
+    return valores.length ? valores.reduce((total, valor) => total + valor, 0) : null;
+  });
+  return { dias, registros, totales, total: totales.some((valor) => valor !== null)
+    ? totales.reduce((suma, valor) => suma + (valor ?? 0), 0) : null };
+}
+
 export function validarFechaPrediccion(valor, hoy) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
   const fecha = new Date(`${valor}T00:00:00Z`);

@@ -210,8 +210,9 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
 
 - Dashboard protegido para Gerente y Administrador, disponible en
   `/analitica/dashboard` y `/gerencia/dashboard`.
-- Tarjetas de indicadores, promedio por día y franja, gráfica de asistencia,
-  alertas actuales, recomendaciones, modelos y calendario de feriados.
+- Tarjetas de indicadores, panel semanal de asistencia por día y franja,
+  alertas actuales, recomendaciones y modelos. Los días cerrados se gestionan
+  desde Configuración de reservas.
 - La tarjeta «Reservas» cuenta todas las reservas por fecha de servicio.
   «No asistieron» y «Cancelación» cuentan las reservas con el estado actual
   correspondiente, sin porcentajes; sus consultas y errores son independientes.
@@ -219,9 +220,25 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
   su consulta y errores son independientes. No cuenta grupos ni porcentajes.
 - La tarjeta de ocupación abre una ventana con el cálculo y, si corresponde,
   un gráfico circular.
-- El período principal actualiza los indicadores y el historial; la fecha de
+- El período principal actualiza los indicadores; la fecha de
   predicción se inicializa con el final del período aplicado. Después se puede
   consultar otra fecha y filtrar por franja.
+- «Afluencia real» tiene una fecha propia, inicialmente hoy: al elegir un día
+  presenta su semana de lunes a domingo. El calendario permite navegar meses y
+  marca fechas con registros; las flechas de semana cambian el día elegido.
+  Los días futuros no se consultan como observaciones. La tabla distingue cero
+  registrado de ausencia de datos y conserva turnos inactivos presentes en el
+  historial; si el turno ya no está disponible, se identifica por su ID. Los
+  totales, el porcentaje del día y la gráfica de líneas por turno utilizan
+  únicamente registros disponibles; si el total semanal es cero no se calcula
+  el porcentaje. La gráfica destaca todos los turnos con el mayor valor del día
+  y no une puntos separados por un turno sin registros.
+  El bloque «Datos relevantes» muestra las reservas asistidas (completadas),
+  las reservas no asistidas y los comensales asistidos sin reserva del día
+  elegido, sumando todas sus franjas. Las reservas no equivalen a personas.
+  Las consultas del calendario y de la semana tienen carga, errores y reintento
+  propios. La tabla muestra valores reales registrados, no promedios de varias
+  semanas. La API sigue calculando el promedio, pero no se presenta en el panel.
 - La comparación de predicción y asistencia se relaciona por fecha y franja;
   indica versión, confianza, límites y fecha de generación cuando existen.
   Los totales comparan únicamente turnos con afluencia real registrada; los
@@ -255,10 +272,10 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
   entrenamiento manual y reactivación. Sus endpoints y servicios permanecen
   disponibles con los permisos correspondientes.
 - Se ajustaron los estilos para escritorio y móvil y la navegación por teclado.
-  La gráfica principal de afluencia muestra los últimos 14 días del período.
 - Los feriados reutilizan la configuración de días cerrados existente.
 
 Código: [dashboard](../Gira.frontend/src/analitica/Dashboard.jsx),
+[afluencia real](../Gira.frontend/src/analitica/AfluenciaReal.jsx),
 [predicciones](../Gira.frontend/src/analitica/Predicciones.jsx),
 [modelos](../Gira.frontend/src/analitica/ModelosAnalitica.jsx) y
 [calendario](../Gira.frontend/src/analitica/CalendarioFeriados.jsx).

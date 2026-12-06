@@ -72,7 +72,6 @@ async function pagina(role = 'Gerente') {
   let vacio = false;
   let descartada = false;
   let primeraFecha = null;
-  let feriados = [];
   const modelos = [
     { id: 'modelo-vigente', franjaHorariaId: 'franja-prueba', franja: 'Almuerzo', version: 'ssa-vigente',
       entrenamientoDesde: '2026-09-01', entrenamientoHasta: '2026-10-26',
@@ -165,9 +164,12 @@ async function pagina(role = 'Gerente') {
         data = historialAvance.map((registro) => ({ ...registro, fecha: hasta }));
       } else {
         status = fallarHistorial ? 503 : 200;
-        data = historialPrincipal ?? (desde === hasta ? (casoComparacion
-          ? casoComparacion.reales.map((registro) => ({ ...registro, fecha: desde }))
-          : [{ fecha: desde, franjaHorariaId: 'franja-prueba', totalComensales: 7 }]) : []);
+        data = historialPrincipal ? historialPrincipal.filter((registro) => registro.fecha >= desde && registro.fecha <= hasta)
+          : (desde === hasta ? (casoComparacion
+          ? casoComparacion.reales.map((registro) => ({ comensalesConReserva: registro.totalComensales,
+            comensalesSinReserva: 0, reservasCompletadas: 0, reservasNoAsistidas: 0, ...registro, fecha: desde }))
+          : [{ fecha: desde, franjaHorariaId: 'franja-prueba', totalComensales: 7,
+            comensalesConReserva: 7, comensalesSinReserva: 0, reservasCompletadas: 0, reservasNoAsistidas: 0 }]) : []);
       }
     } else if (url.pathname === '/api/reservas') {
       status = fallarReservas ? 503 : 200;
@@ -191,16 +193,6 @@ async function pagina(role = 'Gerente') {
       status = 204;
     } else if (url.pathname === '/api/analitica/modelos' && request.method() === 'GET') {
       data = modelos;
-    } else if (url.pathname === '/api/feriados' && request.method() === 'GET') {
-      data = feriados;
-    } else if (url.pathname === '/api/feriados' && request.method() === 'POST') {
-      const solicitud = request.postDataJSON();
-      const feriado = { id: 'feriado-prueba', ...solicitud };
-      feriados = [...feriados, feriado];
-      data = { diaCerrado: feriado, advertencias: [] };
-    } else if (url.pathname === '/api/feriados/feriado-prueba' && request.method() === 'DELETE') {
-      feriados = feriados.filter((feriado) => feriado.id !== 'feriado-prueba');
-      status = 204;
     } else if (url.pathname === '/api/inventario/alertas') {
       data = { items: [], total: 0, page: 1, pageSize: 5 };
     } else {
@@ -215,7 +207,10 @@ async function pagina(role = 'Gerente') {
     fallarHistorial: (valor) => { fallarHistorial = valor; },
     fallarReservas: (valor) => { fallarReservas = valor; },
     reservasConfirmadas: (valor) => { reservasConfirmadas = valor; },
-    historialPrincipal: (valor) => { historialPrincipal = valor; },
+    historialPrincipal: (valor) => { historialPrincipal = valor.map((registro) => ({
+      comensalesConReserva: registro.totalComensales, comensalesSinReserva: 0,
+      reservasCompletadas: 0, reservasNoAsistidas: 0, ...registro,
+    })); },
     historialAvance: (valor) => { historialAvance = valor; },
     fallarAvance: (valor) => { fallarAvance = valor; },
     fallar: (valor) => { fallar = valor; }, vacio: (valor) => { vacio = valor; },
@@ -230,6 +225,179 @@ async function pagina(role = 'Gerente') {
     fallarSinReserva: (valor) => { fallarSinReserva = valor; },
     demorarPrediccion: (valor) => { demorarPrediccion = valor; } };
 }
+
+test('afluencia semanal distingue registros, ceros y fechas ausentes sin mostrar una lista de promedios', async () => {
+  const prueba = await pagina();
+  const { page, context } = prueba;
+  prueba.historialPrincipal([
+    { fecha: '2020-12-28', franjaHorariaId: 'franja-prueba', totalComensales: 0 },
+    { fecha: '2020-12-30', franjaHorariaId: 'franja-prueba', totalComensales: 8 },
+    { fecha: '2020-12-30', franjaHorariaId: 'franja-cena', totalComensales: 2 },
+    { fecha: '2021-01-03', franjaHorariaId: 'franja-inactiva', totalComensales: 1 },
+  ]);
+  prueba.datosKpi({ afluenciaPromedio: [{ diaSemana: 1, franjaHorariaId: 'franja-prueba',
+    franja: 'Almuerzo', promedio: 5, fechasObservadas: 2 }] });
+  try {
+    await page.goto(`${base}/gerencia/dashboard`);
+    const panel = page.locator('.dashboard-afluencia');
+    await panel.getByLabel('Elige un día').fill('2020-12-30');
+    await panel.locator('.dashboard-afluencia-tabla').waitFor();
+    assert.match(await panel.locator('.dashboard-afluencia-semana-cabecera').innerText(), /28 dic.*3 ene/i);
+    await panel.getByLabel('Almuerzo, 28/12/2020: 0 comensales').waitFor();
+    await panel.getByLabel('Almuerzo, 29/12/2020: sin datos').waitFor();
+    await panel.getByLabel('Cerrada, 03/01/2021: 1 comensales').waitFor();
+    assert.deepEqual(await panel.locator('.dashboard-afluencia-leyenda span').allTextContents(),
+      ['Sin datos', '0 comensales', '1–3 comensales', '4–7 comensales', '8 o más comensales']);
+    assert.match(await panel.locator('.dashboard-afluencia-resumen').innerText(), /10 comensales[\s\S]*90[.,]9 %[\s\S]*11 comensales[\s\S]*3 fecha/);
+    await panel.getByText('10 comensales asistidos', { exact: true }).waitFor();
+    assert.equal(await panel.getByRole('heading', { name: 'Afluencia promedio por día y franja' }).count(), 0);
+    await panel.getByRole('button', { name: 'Mes anterior' }).click();
+    assert.equal(await panel.getByLabel('Elige un día').inputValue(), '2020-12-30');
+    await panel.getByText('No hay registros en este mes.').waitFor();
+    await page.getByRole('button', { name: 'Últimos 5 días' }).click();
+    assert.equal(await panel.getByLabel('Elige un día').inputValue(), '2020-12-30');
+    await panel.getByRole('button', { name: 'Semana anterior' }).click();
+    assert.equal(await panel.getByLabel('Elige un día').inputValue(), '2020-12-23');
+    await panel.getByText('Sin datos', { exact: true }).first().waitFor();
+    await panel.getByRole('button', { name: 'Semana siguiente' }).click();
+    await panel.getByLabel('Almuerzo, 28/12/2020: 0 comensales').waitFor();
+    await comprobarAccesibilidad(panel);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await comprobarAccesibilidad(panel);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    const ultimoDia = panel.getByRole('button', { name: 'Elegir domingo, 3 de enero de 2021' });
+    await ultimoDia.focus();
+    assert.equal(await ultimoDia.evaluate((elemento) => {
+      const rect = elemento.getBoundingClientRect();
+      const contenedor = elemento.closest('.dashboard-afluencia-tabla-contenedor').getBoundingClientRect();
+      return rect.left >= contenedor.left && rect.right <= contenedor.right;
+    }), true);
+  } finally {
+    await context.close();
+  }
+});
+
+test('muestra datos relevantes del día seleccionado sin confundir reservas y personas', async () => {
+  const prueba = await pagina();
+  prueba.historialPrincipal([
+    { fecha: '2020-12-28', franjaHorariaId: 'franja-prueba', totalComensales: 6,
+      comensalesConReserva: 6, comensalesSinReserva: 0, reservasCompletadas: 2, reservasNoAsistidas: 1 },
+    { fecha: '2020-12-28', franjaHorariaId: 'franja-cena', totalComensales: 4,
+      comensalesConReserva: 2, comensalesSinReserva: 2, reservasCompletadas: 1, reservasNoAsistidas: 2 },
+    { fecha: '2020-12-30', franjaHorariaId: 'franja-prueba', totalComensales: 0,
+      comensalesConReserva: 0, comensalesSinReserva: 0, reservasNoAsistidas: 1 },
+    { fecha: '2020-12-31', franjaHorariaId: 'franja-prueba', totalComensales: 2,
+      comensalesConReserva: 2, comensalesSinReserva: 0, reservasCompletadas: 1, reservasNoAsistidas: 0 },
+    { fecha: '2021-01-04', franjaHorariaId: 'franja-prueba', totalComensales: 2,
+      comensalesConReserva: 0, comensalesSinReserva: 2, reservasNoAsistidas: 0 },
+  ]);
+  try {
+    await prueba.page.goto(`${base}/gerencia/dashboard`);
+    const panel = prueba.page.locator('.dashboard-afluencia');
+    const desglose = panel.locator('.dashboard-afluencia-desglose');
+    await panel.getByLabel('Elige un día').fill('2020-12-28');
+    await desglose.getByText('Datos relevantes · 28/12/2020').waitFor();
+    await desglose.getByText('3 reservas asistidas', { exact: true }).waitFor();
+    await desglose.getByText('2 comensales asistidos sin reserva').waitFor();
+    await desglose.getByText('3 reservas no asistidas').waitFor();
+    assert.match(await desglose.innerText(), /3 reservas asistidas[\s\S]*3 reservas no asistidas[\s\S]*2 comensales asistidos sin reserva/);
+    assert.doesNotMatch(await desglose.innerText(), /comensales asistidos con reserva|Desglose del día elegido/);
+    await panel.getByText('10 comensales asistidos', { exact: true }).waitFor();
+    await panel.getByLabel('Elige un día').fill('2020-12-30');
+    await desglose.getByText('0 reservas asistidas', { exact: true }).waitFor();
+    await desglose.getByText('0 comensales asistidos sin reserva').waitFor();
+    await desglose.getByText('1 reserva no asistida').waitFor();
+    await panel.getByLabel('Elige un día').fill('2020-12-29');
+    await desglose.getByText('Sin datos', { exact: true }).waitFor();
+    await panel.getByLabel('Elige un día').fill('2020-12-31');
+    await desglose.getByText('1 reserva asistida', { exact: true }).waitFor();
+    await panel.getByLabel('Elige un día').fill('2021-01-04');
+    await desglose.getByText('2 comensales asistidos sin reserva').waitFor();
+    await desglose.getByText('0 reservas no asistidas').waitFor();
+  } finally {
+    await prueba.context.close();
+  }
+});
+
+test('una semana con cero registrado no inventa un porcentaje', async () => {
+  const prueba = await pagina();
+  prueba.historialPrincipal([{ fecha: '2020-12-28', franjaHorariaId: 'franja-prueba', totalComensales: 0 }]);
+  try {
+    await prueba.page.goto(`${base}/gerencia/dashboard`);
+    const panel = prueba.page.locator('.dashboard-afluencia');
+    await panel.getByLabel('Elige un día').fill('2020-12-28');
+    await panel.getByLabel('Almuerzo, 28/12/2020: 0 comensales').waitFor();
+    const texto = await panel.locator('.dashboard-afluencia-resumen').innerText();
+    assert.match(texto, /0 comensales[\s\S]*0 comensales/);
+    assert.doesNotMatch(texto, /%|NaN/);
+    await panel.getByText('0 comensales asistidos', { exact: true }).waitFor();
+    const grafica = panel.locator('.dashboard-afluencia-grafica');
+    assert.match(await grafica.locator('li').filter({ hasText: 'Almuerzo' }).innerText(), /0 comensales.*Mayor valor registrado/s);
+    assert.match(await grafica.locator('li').filter({ hasText: 'Cena' }).innerText(), /Sin datos/);
+  } finally {
+    await prueba.context.close();
+  }
+});
+
+test('gráfica por turno destaca máximos y empates sin unir registros ausentes', async () => {
+  const prueba = await pagina();
+  prueba.historialPrincipal([
+    { fecha: '2020-12-28', franjaHorariaId: 'franja-prueba', totalComensales: 0 },
+    { fecha: '2020-12-28', franjaHorariaId: 'franja-inactiva', totalComensales: 4 },
+    { fecha: '2020-12-30', franjaHorariaId: 'franja-prueba', totalComensales: 8 },
+    { fecha: '2020-12-30', franjaHorariaId: 'franja-cena', totalComensales: 8 },
+  ]);
+  try {
+    await prueba.page.goto(`${base}/gerencia/dashboard`);
+    const panel = prueba.page.locator('.dashboard-afluencia');
+    await panel.getByLabel('Elige un día').fill('2020-12-28');
+    const grafica = panel.locator('.dashboard-afluencia-grafica');
+    await grafica.getByRole('heading', { name: '28/12/2020 por franja' }).waitFor();
+    await grafica.getByRole('img', { name: /Afluencia por turno del 28\/12\/2020/ }).waitFor();
+    assert.match(await grafica.locator('li').filter({ hasText: 'Almuerzo' }).innerText(), /0 comensales/);
+    assert.match(await grafica.locator('li').filter({ hasText: 'Cena' }).innerText(), /Sin datos/);
+    assert.match(await grafica.locator('li').filter({ hasText: 'Cerrada' }).innerText(), /4 comensales.*Mayor valor registrado/s);
+    assert.equal(await grafica.locator('.dashboard-afluencia-grafica-linea').count(), 0);
+    assert.equal(await grafica.locator('.dashboard-afluencia-grafica-maximo').count(), 1);
+    await panel.getByLabel('Elige un día').fill('2020-12-30');
+    await grafica.getByRole('heading', { name: '30/12/2020 por franja' }).waitFor();
+    assert.equal(await grafica.getByText('Mayor valor registrado').count(), 2);
+    assert.equal(await grafica.locator('.dashboard-afluencia-grafica-maximo').count(), 2);
+    assert.equal(await grafica.locator('.dashboard-afluencia-grafica-linea').count(), 1);
+    await prueba.page.setViewportSize({ width: 360, height: 800 });
+    const desplazamiento = grafica.locator('.dashboard-afluencia-grafica-desplazamiento');
+    assert.equal(await desplazamiento.evaluate((elemento) => elemento.scrollWidth > elemento.clientWidth), true);
+    assert.equal(await prueba.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    await panel.getByLabel('Elige un día').fill('2020-12-29');
+    await grafica.getByText('No hay registros de afluencia para el día elegido.').waitFor();
+    assert.equal(await grafica.getByRole('img').count(), 0);
+    assert.equal(await grafica.getByText('Mayor valor registrado').count(), 0);
+  } finally {
+    await prueba.context.close();
+  }
+});
+
+test('afluencia semanal informa errores y permite reintentar sin afectar indicadores', async () => {
+  const prueba = await pagina();
+  const { page, context } = prueba;
+  try {
+    prueba.fallarHistorial(true);
+    await page.goto(`${base}/gerencia/dashboard`);
+    const panel = page.locator('.dashboard-afluencia');
+    await panel.getByText('No se pudo consultar la afluencia real. Intenta nuevamente.').waitFor();
+    await panel.getByText('No se pudo consultar las fechas del calendario. Intenta nuevamente.').waitFor();
+    assert.equal(await panel.locator('.dashboard-afluencia-tabla').count(), 0);
+    await page.locator('.dashboard-stat').filter({ hasText: 'Reservas' }).getByText('18', { exact: true }).waitFor();
+    prueba.fallarHistorial(false);
+    await panel.getByRole('button', { name: 'Reintentar afluencia' }).click();
+    await panel.locator('.dashboard-afluencia-tabla').waitFor();
+    await panel.getByRole('button', { name: 'Reintentar calendario' }).click();
+    await panel.getByRole('button', { name: 'Reintentar calendario' }).waitFor({ state: 'hidden' });
+    assert.equal(await panel.getByRole('alert').count(), 0);
+  } finally {
+    await context.close();
+  }
+});
 
 test('reservas muestra el total por servicio y sus errores no afectan los demás indicadores', async () => {
   const prueba = await pagina();
@@ -402,7 +570,7 @@ test('gerencia consulta KPI y predicciones, cambia fecha y maneja vacío, error 
     await page.getByText('Se necesitan más datos.').waitFor();
     await page.locator('.dashboard-comparacion-totales > div').nth(1).getByText('7', { exact: true }).waitFor();
     await page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) }).getByText('18', { exact: true }).waitFor();
-    assert.equal(await page.locator('.dashboard-stat').count(), 9);
+    assert.equal(await page.locator('.dashboard-stat').count(), 8);
     assert.equal(await page.locator('.dashboard-stat').getByText('Merma', { exact: true }).count(), 0);
     assert.match(await page.locator('.dashboard-stat').filter({ hasText: 'Tasa de ocupación' }).innerText(), /capacidad y horarios actuales/);
     assert.equal(await page.locator('.dashboard-predicciones').getByText('Baja confianza', { exact: false }).count(), 1);
@@ -702,20 +870,13 @@ test('sin sesión o con rol no autorizado no muestra el dashboard ni solicita su
   }
 });
 
-test('gerencia registra y quita un feriado', async () => {
-  const { page, context } = await pagina();
+test('el dashboard no muestra ni consulta el calendario de feriados', async () => {
+  const { page, context, consultas } = await pagina();
   try {
     await page.goto(`${base}/gerencia/dashboard`);
-    const hasta = await page.getByLabel('Hasta', { exact: true }).inputValue();
-    const futuro = new Date(`${hasta}T00:00:00Z`);
-    futuro.setUTCDate(futuro.getUTCDate() + 5);
-    await page.getByLabel('Fecha', { exact: true }).fill(futuro.toISOString().slice(0, 10));
-    await page.getByLabel('Motivo', { exact: true }).fill('Feriado de prueba');
-    await page.getByRole('button', { name: 'Agregar fecha' }).click();
-    await page.getByText('El feriado se agregó al calendario.').waitFor();
-    await page.getByRole('button', { name: 'Quitar', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
-    await page.getByText('El feriado se quitó del calendario.').waitFor();
+    await page.getByRole('heading', { name: 'Dashboard gerencial' }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Calendario de feriados y cierres' }).count(), 0);
+    assert.equal(consultas.includes('/api/feriados'), false);
   } finally {
     await context.close();
   }
@@ -757,6 +918,7 @@ test('el avance informa errores sin mostrarlos como cero y permite reintentar', 
     assert.equal(await panel.locator('progress').count(), 0);
     prueba.fallarAvance(false);
     await panel.getByRole('button', { name: 'Reintentar avance' }).click();
+    await panel.locator('progress').first().waitFor();
     assert.equal(await panel.locator('progress').count(), 2);
   } finally {
     await prueba.context.close();
@@ -788,6 +950,7 @@ test('el dashboard es responsive y sus acciones se operan por teclado', async ()
           .map((elemento) => elemento.getBoundingClientRect().toJSON());
         const controles = [...document.querySelectorAll('.dashboard input, .dashboard button, .dashboard a')]
           .filter((elemento) => elemento.getClientRects().length > 0)
+          .filter((elemento) => !elemento.closest('.dashboard-afluencia-tabla-contenedor'))
           .map((elemento) => elemento.getBoundingClientRect().toJSON());
         return {
           anchoDocumento: document.documentElement.scrollWidth,
