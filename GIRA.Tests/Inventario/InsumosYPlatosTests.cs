@@ -41,6 +41,22 @@ public class InsumosYPlatosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task La_Lista_Muestra_Primero_Lo_Critico_Luego_Lo_Bajo_Y_Al_Final_Lo_Normal()
+    {
+        var arroz = await CrearInsumoAsync(_cliente, "Arroz", 0);
+        var bacalao = await CrearInsumoAsync(_cliente, "Bacalao", 10);
+        await CrearInsumoAsync(_cliente, "Comino", 10);
+        (await Movimiento(_cliente, arroz.Id, "Entrada", 10)).EnsureSuccessStatusCode();
+        (await Movimiento(_cliente, bacalao.Id, "Entrada", 7)).EnsureSuccessStatusCode();
+
+        var pagina = await _cliente.GetFromJsonAsync<PaginaInsumos>("/api/insumos");
+
+        Assert.Equal(["Comino", "Bacalao", "Arroz"], pagina!.Items.Select(i => i.Nombre));
+    }
+
+    private sealed record PaginaInsumos(List<InsumoDto> Items);
+
+    [Fact]
     public async Task Un_Mesero_Que_Crea_Un_Insumo_Recibe_403_Caso_De_Prueba_2()
     {
         var cuerpo = await InsumoRequestAsync(_cliente, "Sal", 1);

@@ -3,7 +3,7 @@ import { useAuth } from '../../security/AuthContext.jsx';
 import Icon from '../../security/components/Icon.jsx';
 import Modal from '../../security/components/Modal.jsx';
 import PaginaInventario, { AvisoError, Paginacion } from '../components/PaginaInventario.jsx';
-import { ESTADOS_ALERTA, ROLES_GESTIONAR, TIPOS_ALERTA, aNumero, fecha, fechaHora, mensajeError, numero, tieneRol } from '../inventarioFormato.js';
+import { ESTADOS_ALERTA, ROLES_GESTIONAR, TIPOS_ALERTA, aNumero, fecha, fechaHora, mensajeError, numero, soloEntero, tieneRol } from '../inventarioFormato.js';
 import { inventarioService } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
 
@@ -79,7 +79,7 @@ export default function Alertas() {
         ))}
       </div>
       <div className="panel">
-        <div className="panel-heading"><div><h2>{estado === 'Abierta' ? 'Por atender' : `Alertas ${ESTADOS_ALERTA[estado].toLowerCase()}s`}</h2><p>Una entrada que repone el stock cierra sola las alertas de stock bajo y de quiebre.</p></div><span className="count-badge">{pagina.total}</span></div>
+        <div className="panel-heading"><div><h2>{estado === 'Abierta' ? 'Por atender' : `Alertas ${ESTADOS_ALERTA[estado].toLowerCase()}s`}</h2><p>Una llegada de mercancía que repone el stock cierra sola las alertas de stock bajo y de quiebre.</p></div><span className="count-badge">{pagina.total}</span></div>
         {parametros && (
           <p className="field-hint inv-ajustes">
             Avisa un quiebre si el stock no alcanza para los próximos <strong>{parametros.diasProyeccionInventario} días</strong> y un vencimiento <strong>{parametros.diasAvisoVencimientoInventario} días</strong> antes.
@@ -120,9 +120,9 @@ export default function Alertas() {
           <form onSubmit={guardarDias} className="inv-form">
             <AvisoError mensaje={errorModal} />
             <label className="form-field"><span>Días de proyección para avisar un quiebre (1 a 14) <i>*</i></span>
-              <input type="number" min={1} max={14} required value={editandoDias.proyeccion} onChange={(e) => setEditandoDias({ ...editandoDias, proyeccion: e.target.value })} /></label>
+              <input inputMode="numeric" required value={editandoDias.proyeccion} onChange={(e) => setEditandoDias({ ...editandoDias, proyeccion: soloEntero(e.target.value).slice(0, 2) })} /></label>
             <label className="form-field"><span>Días antes del vencimiento de un lote (1 a 30) <i>*</i></span>
-              <input type="number" min={1} max={30} required value={editandoDias.vencimiento} onChange={(e) => setEditandoDias({ ...editandoDias, vencimiento: e.target.value })} /></label>
+              <input inputMode="numeric" required value={editandoDias.vencimiento} onChange={(e) => setEditandoDias({ ...editandoDias, vencimiento: soloEntero(e.target.value).slice(0, 2) })} /></label>
             <p className="field-hint">El cambio se usa desde la próxima revisión de alertas.</p>
             <div className="modal-actions">
               <button type="button" className="button button-secondary" onClick={() => setEditandoDias(null)} disabled={ocupado === 'dias'}>Cancelar</button>

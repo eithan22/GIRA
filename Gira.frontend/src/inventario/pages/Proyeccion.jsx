@@ -32,6 +32,13 @@ export default function Proyeccion() {
         <div className="filter-row inv-filtros inv-filtros-arriba">
           <label className="inv-fecha">Desde <input type="date" value={rango.desde} min={hoy} max={rango.hasta} onChange={(e) => setRango({ ...rango, desde: e.target.value })} /></label>
           <label className="inv-fecha">Hasta <input type="date" value={rango.hasta} min={rango.desde} max={sumarDias(hoy, 13)} onChange={(e) => setRango({ ...rango, hasta: e.target.value })} /></label>
+          <div className="inv-segmentado inv-rangos" role="group" aria-label="Rango rápido">
+            {[7, 14].map((dias) => {
+              const hasta = sumarDias(hoy, dias - 1);
+              const activo = rango.desde === hoy && rango.hasta === hasta;
+              return <button key={dias} type="button" className={activo ? 'active' : ''} aria-pressed={activo} onClick={() => setRango({ desde: hoy, hasta })}>{dias} días</button>;
+            })}
+          </div>
           <span className="field-hint">Hasta 14 días contando hoy. Cada día usa lo mayor entre las personas con reserva y la predicción de Analítica.</span>
         </div>
         {cargando ? <p className="table-message"><span className="button-spinner" /> Calculando…</p> : datos && (

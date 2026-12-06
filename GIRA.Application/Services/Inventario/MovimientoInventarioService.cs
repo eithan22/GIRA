@@ -65,7 +65,8 @@ public class MovimientoInventarioService : IMovimientoInventarioService
 
         var tipo = ReglasInventario.Leer<TipoMovimientoInventario>(request.Tipo);
         var hoy = _reloj.HoyLocal();
-        var lote = tipo == TipoMovimientoInventario.Entrada && insumo.Perecedero;
+        // Lo que entra a un perecedero (entrada o ajuste hacia arriba) va a un lote, para que lotes y stock cuadren.
+        var lote = insumo.Perecedero && (tipo == TipoMovimientoInventario.Entrada || (tipo == TipoMovimientoInventario.Ajuste && request.Cantidad > 0));
         if (lote && request.FechaVencimiento is null)
         {
             return OperationResult.Failure<MovimientoDto>(ErrorType.Validation, "Los insumos perecederos necesitan fecha de vencimiento.");
@@ -95,7 +96,7 @@ public class MovimientoInventarioService : IMovimientoInventarioService
                 Id = Guid.NewGuid(),
                 InsumoId = insumo.Id,
                 Cantidad = request.Cantidad,
-                CostoUnitario = costo,
+                CostoUnitario = costo ?? insumo.CostoUnitario,
                 FechaEntrada = hoy,
                 FechaVencimiento = request.FechaVencimiento!.Value
             });
@@ -198,6 +199,15 @@ public class MovimientoInventarioService : IMovimientoInventarioService
 
             ajustes.Add(await AplicarAsync(insumo, TipoMovimientoInventario.Ajuste, diferencia, request.Motivo, "Conteo físico", null, teorico: false, usuarioId, cancellationToken));
             ajustados.Add(insumo);
+            if (diferencia > 0 && insumo.Perecedero)
+            {
+                // El conteo no pide fecha: el sobrante se suma al lote que vence último. Sin lotes, queda como stock sin lote.
+                var ultimo = (await _insumos.ListarLotesConSaldoAsync(insumo.Id, cancellationToken)).LastOrDefault();
+                if (ultimo is not null)
+                {
+                    ultimo.Cantidad += diferencia;
+                }
+            }
         }
 
         if (ajustes.Count == 0)

@@ -1,5 +1,6 @@
 using GIRA.Application.Events.Reservas;
 using GIRA.Application.Interfaces.Services.Inventario;
+using GIRA.Domain.Exceptions.Inventario;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -12,6 +13,7 @@ namespace GIRA.Application.EventHandlers.Inventario;
 /// </summary>
 public class SalidaTeoricaPorVisitaHandler : INotificationHandler<VisitaCompletadaEvent>
 {
+    private const int MaxIntentos = 3;
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<SalidaTeoricaPorVisitaHandler> _logger;
 
@@ -25,11 +27,25 @@ public class SalidaTeoricaPorVisitaHandler : INotificationHandler<VisitaCompleta
     /// <inheritdoc />
     public async Task Handle(VisitaCompletadaEvent notification, CancellationToken cancellationToken)
     {
-        // Scope propio: si Inventario falla, no deja cambios a medias en el contexto de Reservas.
-        using var scope = _scopes.CreateScope();
-        var movimientos = scope.ServiceProvider.GetRequiredService<IMovimientoInventarioService>();
-        var descontada = await movimientos.RegistrarSalidasTeoricasAsync(
-            notification.Fecha, notification.PersonasReales, notification.ConReserva, notification.VisitaId, cancellationToken);
+        bool descontada;
+        for (var intento = 1; ; intento++)
+        {
+            // Scope propio por intento: si Inventario falla, no deja cambios a medias en Reservas ni en el reintento.
+            using var scope = _scopes.CreateScope();
+            var movimientos = scope.ServiceProvider.GetRequiredService<IMovimientoInventarioService>();
+            try
+            {
+                descontada = await movimientos.RegistrarSalidasTeoricasAsync(
+                    notification.Fecha, notification.PersonasReales, notification.ConReserva, notification.VisitaId, cancellationToken);
+                break;
+            }
+            catch (InventarioConflictoConcurrenciaException) when (intento < MaxIntentos)
+            {
+                // Otro movimiento cambió el mismo insumo a la vez: se vuelve a leer el stock y se descuenta otra vez.
+                _logger.LogInformation("Conflicto al descontar la visita {VisitaId}; intento {Intento} de {Max}.",
+                    notification.VisitaId, intento + 1, MaxIntentos);
+            }
+        }
 
         if (!descontada)
         {
