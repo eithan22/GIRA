@@ -189,6 +189,40 @@ public class SalidasYVencimientosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Un_Ajuste_Hacia_Arriba_De_Un_Perecedero_Pide_Fecha_Y_Crea_Su_Lote()
+    {
+        var leche = await CrearInsumoAsync(_cliente, "Leche ajuste", 0, perecedero: true);
+
+        var sinFecha = await Movimiento(_cliente, leche.Id, "Ajuste", 2, motivo: "Sobrante");
+        var conFecha = await Movimiento(_cliente, leche.Id, "Ajuste", 2, motivo: "Sobrante", vence: Hoy.AddDays(3));
+
+        Assert.Equal(HttpStatusCode.BadRequest, sinFecha.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, conFecha.StatusCode);
+        Assert.Equal([(2m, Hoy.AddDays(3))], await LotesAsync(leche.Id));
+    }
+
+    [Fact]
+    public async Task El_Sobrante_De_Un_Conteo_Se_Suma_Al_Lote_Que_Vence_Ultimo()
+    {
+        var leche = await CrearInsumoAsync(_cliente, "Leche conteo", 0, perecedero: true);
+        (await Movimiento(_cliente, leche.Id, "Entrada", 2, vence: Hoy.AddDays(1))).EnsureSuccessStatusCode();
+        (await Movimiento(_cliente, leche.Id, "Entrada", 3, vence: Hoy.AddDays(4))).EnsureSuccessStatusCode();
+
+        (await _cliente.PostAsJsonAsync("/api/movimientos/conteo-fisico",
+            new ConteoFisicoRequest("Conteo semanal", [new LineaConteoRequest(leche.Id, 7)]))).EnsureSuccessStatusCode();
+
+        Assert.Equal([(2m, Hoy.AddDays(1)), (5m, Hoy.AddDays(4))], await LotesAsync(leche.Id));
+    }
+
+    private async Task<List<(decimal, DateOnly)>> LotesAsync(Guid insumoId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<GiraDbContext>().LotesInsumo
+                .Where(l => l.InsumoId == insumoId).OrderBy(l => l.FechaVencimiento).ToListAsync())
+            .Select(l => (l.Cantidad, l.FechaVencimiento)).ToList();
+    }
+
+    [Fact]
     public async Task Un_Lote_Ya_Gastado_No_Avisa()
     {
         var leche = await PerecederoConLoteAsync("Leche", Hoy.AddDays(1));

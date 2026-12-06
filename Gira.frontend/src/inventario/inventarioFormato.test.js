@@ -1,7 +1,7 @@
 // Pruebas de funciones puras de Inventario: node --test src/inventario/inventarioFormato.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aNumero, armarMovimiento, fecha, hoyLocal, mensajeError, sumarDias, tieneRol } from './inventarioFormato.js';
+import { aNumero, armarMovimiento, soloDecimal, soloEntero, fecha, hoyLocal, mensajeError, sumarDias, tieneRol } from './inventarioFormato.js';
 
 test('fecha convierte AAAA-MM-DD sin mover el día', () => {
   assert.equal(fecha('2026-11-01'), '01/11/2026');
@@ -44,4 +44,24 @@ test('mensajeError muestra el detalle del servidor solo en 400, 404 y 409', () =
 test('tieneRol', () => {
   assert.equal(tieneRol({ roles: ['Cocina'] }, ['Gerente', 'Cocina']), true);
   assert.equal(tieneRol(null, ['Gerente']), false);
+});
+
+test('aNumero rechaza letras y formas raras que Number() aceptaría', () => {
+  for (const malo of ['12a', '0x10', '1e3', '-3', '.', ' ']) assert.equal(aNumero(malo), null, malo);
+  assert.equal(aNumero('1,234.5'), 1234.5);
+  assert.equal(aNumero('.5'), 0.5);
+});
+
+test('soloDecimal y soloEntero filtran mientras se escribe', () => {
+  assert.equal(soloDecimal('12a.5b'), '12.5');
+  assert.equal(soloDecimal('2,5'), '2.5');
+  assert.equal(soloDecimal('1,234.50'), '1234.50');
+  assert.equal(soloDecimal('1.2.3'), '1.23');
+  assert.equal(soloDecimal('-4e2'), '42');
+  assert.equal(soloEntero('2.7 porciones'), '27');
+});
+
+test('armarMovimiento: el ajuste que suma lleva fecha de vencimiento; el que resta no', () => {
+  assert.equal(armarMovimiento({ tipo: 'Ajuste', cantidad: '2', sentido: '+', fechaVencimiento: '2026-12-10' }).fechaVencimiento, '2026-12-10');
+  assert.equal(armarMovimiento({ tipo: 'Ajuste', cantidad: '2', sentido: '-', fechaVencimiento: '2026-12-10' }).fechaVencimiento, null);
 });

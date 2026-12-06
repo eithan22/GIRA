@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { deepStrictEqual, rejects, throws } from 'node:assert';
-import { avanceEntrenamiento, compararPredicciones, diasGrafico, sumarReservasConfirmadas, validarFechaPrediccion, validarFranjasPrediccion, validarHistorialPrediccion, validarKpis, validarPredicciones, validarRecomendaciones, validarTotalPeriodo } from './dashboardDatos.js';
+import { avanceEntrenamiento, compararPredicciones, diasGrafico, inicioSemana, resumirAfluenciaSemana, sumarReservasConfirmadas, validarFechaPrediccion, validarFranjasPrediccion, validarHistorialPrediccion, validarHistorialRango, validarKpis, validarPredicciones, validarRecomendaciones, validarTotalPeriodo } from './dashboardDatos.js';
 import { sumarDias } from '../inventario/inventarioFormato.js';
 
 test('valida el total y el período consultado', () => {
@@ -24,6 +24,38 @@ test('distingue fechas sin registros de ceros recibidos y suma las franjas', () 
     { fecha: '2026-11-19', total: null },
     { fecha: '2026-11-20', total: 5 },
   ]);
+});
+
+test('resume la semana de lunes a domingo incluso al cruzar el año', () => {
+  const inicio = inicioSemana('2021-01-03');
+  deepStrictEqual(inicio, '2020-12-28');
+  const registros = [
+    { fecha: '2020-12-28', franjaHorariaId: 'a', totalComensales: 0 },
+    { fecha: '2020-12-30', franjaHorariaId: 'a', totalComensales: 3 },
+    { fecha: '2020-12-30', franjaHorariaId: 'b', totalComensales: 2 },
+    { fecha: '2021-01-04', franjaHorariaId: 'a', totalComensales: 8 },
+  ];
+  const resumen = resumirAfluenciaSemana(registros, inicio);
+  deepStrictEqual(resumen.dias[6], '2021-01-03');
+  deepStrictEqual(resumen.totales, [0, null, 5, null, null, null, null]);
+  deepStrictEqual(resumen.total, 5);
+  deepStrictEqual(resumen.registros.get('2020-12-28|a'), 0);
+  deepStrictEqual(resumirAfluenciaSemana([], inicio).total, null);
+  deepStrictEqual(resumirAfluenciaSemana(registros.slice(0, 1), inicio).total, 0);
+});
+
+test('valida fechas, cantidades y agrupaciones del historial semanal', () => {
+  const fila = { fecha: '2020-12-30', franjaHorariaId: 'a', totalComensales: 0,
+    comensalesConReserva: 0, comensalesSinReserva: 0, reservasCompletadas: 1, reservasNoAsistidas: 1 };
+  const validar = (datos) => validarHistorialRango(datos, '2020-12-28', '2021-01-03');
+  deepStrictEqual(validar([fila]), [fila]);
+  for (const datos of [[fila, fila], [{ ...fila, totalComensales: -1 }],
+    [{ ...fila, fecha: '2021-01-04' }], [{ ...fila, fecha: '2020-12-31extra' }],
+    [{ ...fila, franjaHorariaId: '' }], [{ ...fila, comensalesSinReserva: 1 }],
+    [{ ...fila, reservasNoAsistidas: null }], [{ ...fila, comensalesConReserva: undefined }],
+    [{ ...fila, reservasCompletadas: null }], [{ ...fila, reservasCompletadas: -1 }],
+    [fila, { ...fila, franjaHorariaId: 'b', reservasNoAsistidas: Number.MAX_SAFE_INTEGER }],
+    [fila, { ...fila, franjaHorariaId: 'b', reservasCompletadas: Number.MAX_SAFE_INTEGER }]]) throws(() => validar(datos));
 });
 
 test('valida fechas históricas y futuras sin sustituir la fecha introducida', () => {

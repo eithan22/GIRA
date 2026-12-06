@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../security/AuthContext.jsx';
 import Icon from '../../security/components/Icon.jsx';
 import PaginaInventario, { AvisoError } from '../components/PaginaInventario.jsx';
-import { ROLES_ATENDER, TIPOS_MOVIMIENTO, aNumero, armarMovimiento, hoyLocal, mensajeError, numero, tieneRol } from '../inventarioFormato.js';
+import { ROLES_ATENDER, TIPOS_MOVIMIENTO, aNumero, armarMovimiento, hoyLocal, mensajeError, numero, soloDecimal, tieneRol } from '../inventarioFormato.js';
 import { inventarioService, todosLosInsumos } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
 
@@ -46,6 +46,12 @@ export default function Movimientos() {
   );
 }
 
+const AYUDA_TIPO = {
+  Entrada: 'Llegó mercancía del proveedor o de una compra. Suma al stock.',
+  Merma: 'Algo se dañó, se venció o se botó. Resta del stock.',
+  Ajuste: 'El número del sistema está mal y lo corriges. Puede sumar o restar.',
+};
+
 function FormularioMovimiento({ insumos, onGuardado }) {
   const [form, setForm] = useState(VACIO);
   const [ocupado, setOcupado] = useState(false);
@@ -53,7 +59,8 @@ function FormularioMovimiento({ insumos, onGuardado }) {
   const [hechos, setHechos] = useState([]); // solo los de esta sesión de pantalla
   const insumo = insumos.find((i) => i.id === form.insumoId);
   const pideMotivo = form.tipo === 'Merma' || form.tipo === 'Ajuste';
-  const campo = (nombre) => ({ value: form[nombre], onChange: (e) => setForm({ ...form, [nombre]: e.target.value }) });
+  const campo = (nombre, filtro = (v) => v) => ({ value: form[nombre], onChange: (e) => setForm({ ...form, [nombre]: filtro(e.target.value) }) });
+  const pideVencimiento = insumo?.perecedero && (form.tipo === 'Entrada' || (form.tipo === 'Ajuste' && form.sentido === '+'));
 
   async function guardar(evento) {
     evento.preventDefault();
@@ -72,7 +79,7 @@ function FormularioMovimiento({ insumos, onGuardado }) {
   return (
     <div className="inv-dos-columnas">
       <form className="panel inv-panel-form" onSubmit={guardar}>
-        <div className="panel-heading"><div><h2>Registrar movimiento</h2><p>Entrada: llegó mercancía. Merma: se dañó o se botó. Ajuste: corregir una diferencia.</p></div></div>
+        <div className="panel-heading"><div><h2>Registrar movimiento</h2><p>Anota lo que cambió en el stock de un insumo.</p></div></div>
         <div className="inv-form inv-form-panel">
           <AvisoError mensaje={error} onCerrar={() => setError('')} />
           <div className="inv-segmentado" role="group" aria-label="Tipo de movimiento">
@@ -80,24 +87,27 @@ function FormularioMovimiento({ insumos, onGuardado }) {
               <button key={t} type="button" className={form.tipo === t ? 'active' : ''} aria-pressed={form.tipo === t} onClick={() => setForm({ ...form, tipo: t })}>{TIPOS_MOVIMIENTO[t]}</button>
             ))}
           </div>
+          <p className="field-hint">{AYUDA_TIPO[form.tipo]}</p>
           <label className="form-field"><span>Insumo <i>*</i></span>
             <select {...campo('insumoId')} required>
               <option value="">Elige un insumo</option>
               {insumos.map((i) => <option key={i.id} value={i.id}>{i.nombre} ({numero(i.cantidadStock)} {i.unidad})</option>)}
             </select>
+            <small className="field-hint">Entre paréntesis ves cuánto hay ahora.</small>
           </label>
           <div className="form-grid">
-            <label className="form-field"><span>Cantidad {insumo ? `(${insumo.unidad})` : ''} <i>*</i></span><input {...campo('cantidad')} inputMode="decimal" required /></label>
+            <label className="form-field"><span>Cantidad {insumo ? `(${insumo.unidad})` : ''} <i>*</i></span><input {...campo('cantidad', soloDecimal)} inputMode="decimal" required /><small className="field-hint">Cuánto, en la unidad del insumo.</small></label>
             {form.tipo === 'Ajuste' && (
               <label className="form-field"><span>El ajuste…</span>
                 <select {...campo('sentido')}><option value="+">Suma al stock</option><option value="-">Resta del stock</option></select>
+                <small className="field-hint">Suma si hay más de lo que dice el sistema; resta si hay menos.</small>
               </label>
             )}
-            {form.tipo === 'Entrada' && <label className="form-field"><span>Costo por unidad (RD$)</span><input {...campo('costoUnitario')} inputMode="decimal" /></label>}
-            {form.tipo === 'Entrada' && insumo?.perecedero && <label className="form-field"><span>Vence el <i>*</i></span><input type="date" min={hoyLocal()} {...campo('fechaVencimiento')} required /></label>}
+            {form.tipo === 'Entrada' && <label className="form-field"><span>Costo por unidad (RD$)</span><input {...campo('costoUnitario', soloDecimal)} inputMode="decimal" /><small className="field-hint">Lo que pagaste por cada unidad. Vacío: se usa el costo guardado del insumo.</small></label>}
+            {pideVencimiento && <label className="form-field"><span>Vence el <i>*</i></span><input type="date" min={hoyLocal()} {...campo('fechaVencimiento')} required /><small className="field-hint">Cuándo se daña este lote. GIRA te avisa antes.</small></label>}
           </div>
-          <label className="form-field"><span>Motivo {pideMotivo && <i>*</i>}</span><input {...campo('motivo')} maxLength={300} required={pideMotivo} placeholder={form.tipo === 'Merma' ? 'Ej. se dañó en la nevera' : ''} /></label>
-          <label className="form-field"><span>Referencia</span><input {...campo('referencia')} maxLength={200} placeholder="Ej. factura 0012" /></label>
+          <label className="form-field"><span>Motivo {pideMotivo && <i>*</i>}</span><input {...campo('motivo')} maxLength={250} required={pideMotivo} placeholder={form.tipo === 'Merma' ? 'Ej. se dañó en la nevera' : ''} /><small className="field-hint">{pideMotivo ? 'Por qué pasó. Es obligatorio.' : 'Opcional. Un comentario sobre esta llegada.'}</small></label>
+          <label className="form-field"><span>Referencia</span><input {...campo('referencia')} maxLength={100} placeholder="Ej. factura 0012" /><small className="field-hint">Opcional. Un dato para encontrarlo después, como el número de factura.</small></label>
           {insumo && aNumero(form.cantidad) !== null && (
             <p className="field-hint">Stock después: <strong>{numero(insumo.cantidadStock + (form.tipo === 'Entrada' || (form.tipo === 'Ajuste' && form.sentido === '+') ? 1 : -1) * Math.abs(aNumero(form.cantidad)))} {insumo.unidad}</strong></p>
           )}
@@ -109,7 +119,7 @@ function FormularioMovimiento({ insumos, onGuardado }) {
         {hechos.length ? (
           <ul className="inv-hechos">
             {hechos.map((m) => (
-              <li key={m.id}><Icon name="check" size={14} /><span><strong>{TIPOS_MOVIMIENTO[m.tipo]}</strong> de {numero(Math.abs(m.cantidad))} {m.unidad} de {m.nombre}<small>Queda: {numero(m.saldoResultante)} {m.unidad}</small></span></li>
+              <li key={m.id}><Icon name="check" size={14} /><span><strong>{TIPOS_MOVIMIENTO[m.tipo]}:</strong> {numero(Math.abs(m.cantidad))} {m.unidad} de {m.nombre}<small>Queda: {numero(m.saldoResultante)} {m.unidad}</small></span></li>
             ))}
           </ul>
         ) : <div className="empty-state"><span className="empty-icon"><Icon name="box" size={21} /></span><strong>Todavía no registras nada</strong></div>}
@@ -130,6 +140,12 @@ function ConteoFisico({ insumos, onGuardado }) {
 
   async function guardar(evento) {
     evento.preventDefault();
+    // Una fila con algo escrito que no es número no se salta en silencio: se avisa.
+    const sinNumero = insumos.filter((i) => (contado[i.id] ?? '').trim() !== '' && aNumero(contado[i.id]) === null);
+    if (sinNumero.length > 0) {
+      setError(`Revisa lo contado de: ${sinNumero.map((i) => i.nombre).join(', ')}.`);
+      return;
+    }
     setOcupado(true);
     setError('');
     try {
@@ -143,11 +159,11 @@ function ConteoFisico({ insumos, onGuardado }) {
 
   return (
     <form className="panel" onSubmit={guardar}>
-      <div className="panel-heading"><div><h2>Conteo físico</h2><p>Escribe lo que contaste. Solo se crea un ajuste donde haya diferencia; lo que dejes vacío no se toca.</p></div><span className="count-badge">{lineas.length} contados</span></div>
+      <div className="panel-heading"><div><h2>Conteo físico</h2><p>Escribe lo que contaste. Solo se crea un ajuste de mercancía donde haya diferencia; lo que dejes vacío no se toca.</p></div><span className="count-badge">{lineas.length} contados</span></div>
       <div className="inv-form inv-form-panel">
         <AvisoError mensaje={error} onCerrar={() => setError('')} />
         {resultado && <div className="inv-demanda" role="status"><Icon name="check" size={16} /><span>Listo: se generaron <strong>{resultado.ajustesGenerados}</strong> {resultado.ajustesGenerados === 1 ? 'ajuste' : 'ajustes'}.</span></div>}
-        <label className="form-field"><span>Motivo <i>*</i></span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} required /></label>
+        <label className="form-field"><span>Motivo <i>*</i></span><input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={250} required /></label>
       </div>
       <div className="table-scroll">
         <table className="data-table">
@@ -160,7 +176,7 @@ function ConteoFisico({ insumos, onGuardado }) {
                 <tr key={i.id}>
                   <td><strong className="inv-nombre">{i.nombre}</strong></td>
                   <td className="inv-num">{numero(i.cantidadStock)} {i.unidad}</td>
-                  <td><input className="inv-input-tabla" inputMode="decimal" aria-label={`Contado de ${i.nombre}`} value={contado[i.id] ?? ''} onChange={(e) => setContado({ ...contado, [i.id]: e.target.value })} /></td>
+                  <td><input className="inv-input-tabla" inputMode="decimal" aria-label={`Contado de ${i.nombre}`} value={contado[i.id] ?? ''} onChange={(e) => setContado({ ...contado, [i.id]: soloDecimal(e.target.value) })} /></td>
                   <td className={`inv-num${diferencia ? (diferencia < 0 ? ' inv-negativo' : ' inv-positivo') : ''}`}>{diferencia === null ? '—' : `${diferencia > 0 ? '+' : ''}${numero(diferencia)} ${i.unidad}`}</td>
                 </tr>
               );

@@ -3,7 +3,7 @@ import { useAuth } from '../../security/AuthContext.jsx';
 import Icon from '../../security/components/Icon.jsx';
 import Modal from '../../security/components/Modal.jsx';
 import PaginaInventario, { AvisoError, FilaEstado, Paginacion } from '../components/PaginaInventario.jsx';
-import { NIVELES, ROLES_GESTIONAR, aNumero, dinero, mensajeError, numero, tieneRol } from '../inventarioFormato.js';
+import { NIVELES, ROLES_GESTIONAR, aNumero, dinero, mensajeError, numero, soloDecimal, tieneRol } from '../inventarioFormato.js';
 import { inventarioService } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
 
@@ -98,9 +98,9 @@ export default function Insumos() {
     } finally { setOcupado(false); setCambiarEstado(null); }
   }
 
-  const campo = (nombre) => ({
+  const campo = (nombre, filtro = (v) => v) => ({
     value: editando.form[nombre],
-    onChange: (e) => setEditando({ ...editando, form: { ...editando.form, [nombre]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } }),
+    onChange: (e) => setEditando({ ...editando, form: { ...editando.form, [nombre]: e.target.type === 'checkbox' ? e.target.checked : filtro(e.target.value) } }),
   });
 
   return (
@@ -163,12 +163,12 @@ export default function Insumos() {
             <div className="form-grid">
               <label className="form-field"><span>Categoría <i>*</i></span><select {...campo('categoriaInsumoId')} required>{catalogos.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
               <label className="form-field"><span>Unidad de medida <i>*</i></span><select {...campo('unidadMedidaId')} required>{catalogos.unidades.map((u) => <option key={u.id} value={u.id}>{u.nombre} ({u.abreviatura})</option>)}</select></label>
-              <label className="form-field"><span>Punto de reorden <i>*</i></span><input {...campo('puntoReorden')} inputMode="decimal" required /></label>
-              <label className="form-field"><span>Costo por unidad (RD$) <i>*</i></span><input {...campo('costoUnitario')} inputMode="decimal" required /></label>
+              <label className="form-field"><span>Punto de reorden <i>*</i></span><input {...campo('puntoReorden', soloDecimal)} inputMode="decimal" required /><small className="field-hint">Cuando el stock baje a esta cantidad, GIRA te avisa para volver a comprar.</small></label>
+              <label className="form-field"><span>Costo por unidad (RD$) <i>*</i></span><input {...campo('costoUnitario', soloDecimal)} inputMode="decimal" required /></label>
             </div>
             <label className="form-field"><span>Proveedor</span><select {...campo('proveedorId')}><option value="">Sin proveedor</option>{catalogos.proveedores.filter((p) => p.activo || p.id === editando.form.proveedorId).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
             <label className="inv-check"><input type="checkbox" checked={editando.form.perecedero} onChange={campo('perecedero').onChange} /> Es perecedero (pide fecha de vencimiento en cada entrada)</label>
-            {!editando.id && <p className="field-hint">El insumo empieza con stock 0. Para cargar lo que ya hay, registra una entrada en Movimientos.</p>}
+            {!editando.id && <p className="field-hint">El insumo empieza con stock 0. Para cargar lo que ya hay, registra una llegada de mercancía en Movimientos.</p>}
             <div className="modal-actions">
               <button type="button" className="button button-secondary" onClick={() => setEditando(null)} disabled={ocupado}>Cancelar</button>
               <button type="submit" className="button button-primary" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>

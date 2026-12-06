@@ -6,7 +6,8 @@ export const ROLES_ATENDER = ['Administrador', 'Gerente', 'Supervisor'];
 export const ROLES_GESTIONAR = ['Administrador', 'Gerente'];
 
 export const NIVELES = { Normal: 'Normal', Bajo: 'Bajo', Critico: 'Crítico' };
-export const TIPOS_MOVIMIENTO = { Entrada: 'Entrada', Salida: 'Salida (consumo)', Merma: 'Merma', Ajuste: 'Ajuste' };
+// Solo cambia el texto que se ve; la API sigue usando Entrada, Salida, Merma y Ajuste.
+export const TIPOS_MOVIMIENTO = { Entrada: 'Llegada de mercancía', Salida: 'Salida (consumo)', Merma: 'Se dañó o se botó', Ajuste: 'Ajuste de mercancía' };
 export const TIPOS_ALERTA = {
   StockBajo: 'Stock bajo',
   QuiebreProyectado: 'Se acabará pronto',
@@ -61,11 +62,26 @@ export function sumarDias(iso, dias) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Convierte lo escrito en un campo numérico; null si está vacío o no es número. */
+/**
+ * Filtro de un campo de cantidad o dinero mientras se escribe: solo dígitos y un punto decimal.
+ * La coma cuenta como punto decimal, salvo que ya haya un punto: entonces es separador de miles y se quita.
+ */
+export function soloDecimal(texto) {
+  const crudo = String(texto ?? '');
+  const t = (crudo.includes('.') ? crudo.replace(/,/g, '') : crudo.replace(/,/g, '.')).replace(/[^\d.]/g, '');
+  const punto = t.indexOf('.');
+  return punto < 0 ? t : t.slice(0, punto + 1) + t.slice(punto + 1).replace(/\./g, '');
+}
+
+/** Filtro de un campo de números enteros (porciones, días): solo dígitos. */
+export const soloEntero = (texto) => String(texto ?? '').replace(/\D/g, '');
+
+/** Convierte lo escrito en un campo numérico; null si está vacío o trae algo que no sea número. */
 export function aNumero(texto) {
-  if (texto === null || texto === undefined || String(texto).trim() === '') return null;
-  const valor = Number(String(texto).replace(',', '.'));
-  return Number.isFinite(valor) ? valor : null;
+  const crudo = String(texto ?? '').trim();
+  if (!/^[\d.,]+$/.test(crudo)) return null;
+  const limpio = soloDecimal(crudo);
+  return limpio === '' || limpio === '.' ? null : Number(limpio);
 }
 
 /**
@@ -73,7 +89,7 @@ export function aNumero(texto) {
  * en entrada y merma la cantidad siempre va positiva (la merma la resta el servidor).
  */
 export function armarMovimiento({ insumoId, tipo, cantidad, sentido = '+', costoUnitario, motivo, referencia, fechaVencimiento }) {
-  const valor = Math.abs(aNumero(cantidad) ?? 0);
+  const valor = aNumero(soloDecimal(cantidad)) ?? 0; // el signo lo pone `sentido`, nunca lo escrito
   return {
     insumoId,
     tipo,
@@ -81,7 +97,8 @@ export function armarMovimiento({ insumoId, tipo, cantidad, sentido = '+', costo
     costoUnitario: tipo === 'Entrada' ? aNumero(costoUnitario) : null,
     motivo: motivo?.trim() || null,
     referencia: referencia?.trim() || null,
-    fechaVencimiento: tipo === 'Entrada' && fechaVencimiento ? fechaVencimiento : null,
+    // Lo que entra a un perecedero (entrada o ajuste que suma) lleva fecha de vencimiento para su lote.
+    fechaVencimiento: (tipo === 'Entrada' || (tipo === 'Ajuste' && sentido === '+')) && fechaVencimiento ? fechaVencimiento : null,
   };
 }
 

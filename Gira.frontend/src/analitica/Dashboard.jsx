@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../security/components/Icon.jsx';
 import { inventarioService } from '../inventario/inventarioService.js';
 import { TIPOS_ALERTA, fecha, hoyLocal, numero, sumarDias } from '../inventario/inventarioFormato.js';
 import { analiticaService } from './analiticaService.js';
-import { diasGrafico, mensajeErrorAnalitica, validarKpis, validarTotalPeriodo } from './dashboardDatos.js';
+import { mensajeErrorAnalitica, validarKpis, validarTotalPeriodo } from './dashboardDatos.js';
+import AfluenciaReal from './AfluenciaReal.jsx';
 import Predicciones from './Predicciones.jsx';
 import Recomendaciones from './Recomendaciones.jsx';
 import ModelosAnalitica from './ModelosAnalitica.jsx';
-import CalendarioFeriados from './CalendarioFeriados.jsx';
 import './dashboard.css';
 
 function Tarjeta({ titulo, valor, detalle, icono, tono = 'violet', desgloseId, desglose, ventana = false }) {
@@ -64,17 +64,13 @@ function DesgloseOcupacion({ kpis, cargando }) {
   </>;
 }
 
-const FILAS_BLOQUES = 10;
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const estadoVacio = { clave: '', cargandoHistorial: true, cargandoAlertas: true, cargandoKpis: true, historial: null, alertas: null, kpis: null, errorHistorial: '', errorAlertas: '', errorKpis: '' };
+const estadoVacio = { clave: '', cargandoAlertas: true, cargandoKpis: true, alertas: null, kpis: null, errorAlertas: '', errorKpis: '' };
 
 export default function Dashboard() {
   const hoy = hoyLocal();
   const [formulario, setFormulario] = useState(() => ({ desde: sumarDias(hoy, -13), hasta: hoy }));
   const [periodo, setPeriodo] = useState(formulario);
   const [recarga, setRecarga] = useState(0);
-  const [seleccion, setSeleccion] = useState(null);
   const [resultado, setEstado] = useState(estadoVacio);
   const [resultadoReservas, setResultadoReservas] = useState({ clave: '', total: null, error: '' });
   const [resultadoNoAsistidas, setResultadoNoAsistidas] = useState({ clave: '', total: null, error: '' });
@@ -136,9 +132,6 @@ export default function Dashboard() {
   useEffect(() => {
     let activo = true;
     setEstado({ ...estadoVacio, clave });
-    analiticaService.historial(periodo)
-      .then((historial) => { if (activo) setEstado((anterior) => ({ ...anterior, historial, cargandoHistorial: false })); })
-      .catch((error) => { if (activo) setEstado((anterior) => ({ ...anterior, errorHistorial: mensajeErrorAnalitica(error, 'el historial de afluencia'), cargandoHistorial: false })); });
     inventarioService.listarAlertas({ estado: 'Abierta', page: 1, pageSize: 5 })
       .then((alertas) => { if (activo) setEstado((anterior) => ({ ...anterior, alertas, cargandoAlertas: false })); })
       .catch((error) => { if (activo) setEstado((anterior) => ({ ...anterior, errorAlertas: mensajeErrorAnalitica(error, 'las alertas de inventario'), cargandoAlertas: false })); });
@@ -149,13 +142,6 @@ export default function Dashboard() {
     return () => { activo = false; };
   }, [periodo, clave]);
 
-  const dias = useMemo(() => estado.historial ? diasGrafico(estado.historial, periodo.desde, periodo.hasta) : [], [estado.historial, periodo]);
-  const maximo = Math.max(1, ...dias.map((dia) => dia.total ?? 0));
-  const comensalesPorBloque = Math.ceil(maximo / FILAS_BLOQUES);
-  const totalPeriodo = dias.reduce((suma, dia) => suma + (dia.total ?? 0), 0);
-  const diaMayor = dias.reduce((mayor, dia) => (dia.total ?? 0) > (mayor?.total ?? 0) ? dia : mayor, null);
-  const diaActivo = dias.find((dia) => dia.fecha === seleccion) ?? diaMayor;
-  const diaActivoEsMayor = Boolean(diaActivo && diaMayor && (diaActivo.total ?? 0) === diaMayor.total);
   const valorKpi = (valor, formatear = (v) => numero(v, 0)) =>
     estado.cargandoKpis ? '…' : estado.kpis ? formatear(valor) : '—';
   const detallePrecision = estado.cargandoKpis ? 'Consultando predicciones verificables'
@@ -184,7 +170,7 @@ export default function Dashboard() {
     <section className="page-section dashboard enter">
       <div className="page-heading-row">
         <div><span className="eyebrow">ANALÍTICA · GIRA</span><h1>Dashboard gerencial</h1><p>Una vista de la afluencia y las alertas que requieren atención.</p></div>
-        <button type="button" className="button button-secondary" onClick={() => setRecarga((valor) => valor + 1)} disabled={estado.cargandoHistorial || estado.cargandoAlertas || estado.cargandoKpis}>Actualizar</button>
+        <button type="button" className="button button-secondary" onClick={() => setRecarga((valor) => valor + 1)} disabled={estado.cargandoAlertas || estado.cargandoKpis}>Actualizar</button>
       </div>
       <form className="dashboard-filtros panel" onSubmit={aplicar}>
         <div><strong>Período de análisis</strong><small>La afluencia corresponde a las fechas seleccionadas.</small></div>
@@ -205,15 +191,15 @@ export default function Dashboard() {
       </div>
       {errorRango && <div className="notice-error" role="alert">{errorRango}</div>}
       {!errorRango && <>
-      {(estado.errorHistorial || estado.errorAlertas || estado.errorKpis) && (
+      {(estado.errorAlertas || estado.errorKpis) && (
         <div className="notice-error" role="alert">
-          {[estado.errorHistorial, estado.errorAlertas, estado.errorKpis].filter(Boolean).join(' ')}
+          {[estado.errorAlertas, estado.errorKpis].filter(Boolean).join(' ')}
           <button type="button" className="button button-secondary button-small" onClick={() => setRecarga((valor) => valor + 1)}>Reintentar</button>
         </div>
       )}
       <p className="dashboard-nota">La afluencia muestra los eventos registrados por Analítica. Los hechos anteriores disponibles en Reservas pueden recuperarse manualmente; no se recuperan automáticamente.</p>
       <p className="dashboard-nota">Período mostrado: {fecha(periodo.desde)} al {fecha(periodo.hasta)}.</p>
-      <p className="dashboard-nota">Los indicadores corresponden al período seleccionado, salvo las alertas abiertas, que son actuales. Para comparar con los períodos del SRS, selecciona un día, semana o mes según el indicador.</p>
+      <p className="dashboard-nota">Los indicadores corresponden al período seleccionado, salvo las alertas abiertas, que son actuales, y la vista semanal de afluencia, que tiene su propia fecha.</p>
       <div className="dashboard-stats" aria-live="polite">
         <Tarjeta titulo="Reservas" valor={reservas.error ? '—' : reservas.total === null ? '…' : numero(reservas.total, 0)}
           detalle={reservas.error || 'Todas las reservas por fecha de servicio'} icono="users"
@@ -252,64 +238,8 @@ export default function Dashboard() {
         <Tarjeta titulo="Alertas abiertas" valor={valorKpi(estado.kpis?.alertasAbiertas)} detalle="Inventario · estado actual" icono="alert" tono="amber" />
         <Tarjeta titulo="Horas de personal por comensal" valor={valorKpi(estado.kpis?.horasPersonalPorComensal, (v) => v === null || v === undefined ? '—' : `${numero(v, 2)} h`)} detalle="Se calcula con turnos que tengan entrada y salida registradas" icono="users" />
       </div>
-      <section className="panel dashboard-promedio">
-        <h2>Afluencia promedio por día y franja</h2>
-        <p>Período seleccionado · usa solo fechas con registros; no interpreta las fechas sin registros como cero. Los nombres de franjas son los actuales.</p>
-        {estado.cargandoKpis ? <p>Cargando promedio…</p>
-          : !estado.kpis ? <p>No se pudo consultar el promedio.</p>
-            : estado.kpis.afluenciaPromedio.length === 0 ? <p>No hay fechas observadas en el período.</p>
-              : <ul>{estado.kpis.afluenciaPromedio.map((item) => (
-                <li key={`${item.diaSemana}-${item.franjaHorariaId}`}>
-                  <strong>{diasSemana[item.diaSemana]} · {item.franja}</strong>
-                  <span>{numero(item.promedio, 1)} comensales · {item.fechasObservadas} fecha(s) observada(s)</span>
-                </li>
-              ))}</ul>}
-      </section>
+      <AfluenciaReal hoy={hoy} recarga={recarga} />
       <div className="dashboard-contenido">
-        <section className="panel dashboard-panel">
-          <div className="panel-heading"><div><h2>Afluencia real</h2><p>Últimos 14 días del período · comensales por día</p></div><span className="count-badge">REAL</span></div>
-          {estado.cargandoHistorial ? <p className="dashboard-mensaje">Cargando afluencia…</p>
-            : !estado.historial ? <p className="dashboard-mensaje">No se puede mostrar el gráfico sin el historial.</p>
-              : dias.every((dia) => dia.total === null) ? <p className="dashboard-mensaje">No hay registros de afluencia en las fechas mostradas.</p>
-              : <>
-                <ol className="dashboard-bloques" aria-label="Comensales atendidos por día">
-                  {dias.map((dia, indice) => {
-                    const [dd, mm] = fecha(dia.fecha).split('/');
-                    const rellenos = dia.total ? Math.ceil(dia.total / comensalesPorBloque) : 0;
-                    const destacado = diaActivo && dia.fecha === diaActivo.fecha;
-                    return (
-                      <li key={dia.fecha} className={destacado ? 'es-mayor' : undefined}>
-                        <button type="button" onClick={() => setSeleccion(dia.fecha === seleccion ? null : dia.fecha)} aria-pressed={destacado}
-                          aria-label={`${dd}/${mm}: ${dia.total === null ? 'sin datos' : `${numero(dia.total, 0)} comensales`}`}>
-                          <strong className="dashboard-bloques-valor">{dia.total === null ? '–' : numero(dia.total, 0)}</strong>
-                          <span className="dashboard-bloques-columna" aria-hidden="true">
-                            {Array.from({ length: FILAS_BLOQUES }, (_, fila) => {
-                              const lleno = FILAS_BLOQUES - fila <= rellenos;
-                              const traza = dia.total === 0 && fila === FILAS_BLOQUES - 1;
-                              return <span key={fila} className={lleno ? 'lleno' : traza ? 'traza' : undefined} />;
-                            })}
-                          </span>
-                          <span className="dashboard-bloques-dia">{dd}</span>
-                          <small>{indice === 0 || dd === '01' ? MESES[Number(mm) - 1] : ''}</small>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-                <div className="dashboard-bloques-leyenda">
-                  <span><i className="lleno" />comensal = {comensalesPorBloque === 1 ? '1 comensal' : `${comensalesPorBloque} comensales`}</span>
-                  <span><i />Sin datos</span>
-                </div>
-                <div className="dashboard-bloques-resumen" aria-live="polite">
-                  <div>
-                    <small>{diaActivoEsMayor ? 'Día con más afluencia' : 'Afluencia'}</small>
-                    <strong>{diaActivo ? `${fecha(diaActivo.fecha).slice(0, 5)} · ${diaActivo.total === null ? 'Sin datos' : numero(diaActivo.total, 0)}` : '—'}</strong>
-                  </div>
-                  <div><small>Total del período</small><strong>{numero(totalPeriodo, 0)} comensales</strong></div>
-                </div>
-              </>}
-          <p className="dashboard-pendiente">La comparación por fecha y franja se presenta en la sección de predicciones cuando hay datos disponibles.</p>
-        </section>
         <section className="panel dashboard-panel">
           <div className="panel-heading"><div><h2>Alertas de inventario</h2><p>Las más recientes que siguen abiertas</p></div><Link className="dashboard-enlace" to="/inventario/alertas">Ver todas <Icon name="arrow" size={14} /></Link></div>
           {estado.cargandoAlertas ? <p className="dashboard-mensaje">Cargando alertas…</p>
@@ -325,7 +255,6 @@ export default function Dashboard() {
         fechaInicial={periodo.hasta} recarga={recarga} />
       <Recomendaciones recarga={recarga} />
       <ModelosAnalitica hoy={hoy} recarga={recarga} />
-      <CalendarioFeriados hoy={hoy} recarga={recarga} />
     </section>
   );
 }

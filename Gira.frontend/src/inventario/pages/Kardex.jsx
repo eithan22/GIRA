@@ -47,14 +47,21 @@ export default function Kardex() {
           <label className="select-wrap inv-ancho"><span className="sr-only">Insumo</span><select value={filtros.insumoId} onChange={(e) => filtrar({ insumoId: e.target.value })}>{insumos.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}</select></label>
           <label className="inv-fecha">Desde <input type="date" value={filtros.desde} max={filtros.hasta} onChange={(e) => filtrar({ desde: e.target.value })} /></label>
           <label className="inv-fecha">Hasta <input type="date" value={filtros.hasta} min={filtros.desde} onChange={(e) => filtrar({ hasta: e.target.value })} /></label>
+          <div className="inv-segmentado inv-rangos" role="group" aria-label="Rango rápido">
+            {[7, 15, 30].map((dias) => {
+              const desde = sumarDias(hoyLocal(), -(dias - 1));
+              const activo = filtros.desde === desde && filtros.hasta === hoyLocal();
+              return <button key={dias} type="button" className={activo ? 'active' : ''} aria-pressed={activo} onClick={() => filtrar({ desde, hasta: hoyLocal() })}>{dias} días</button>;
+            })}
+          </div>
         </div>
         {kardex && (
           <div className="inv-totales">
-            <div><span>Stock al {fecha(kardex.desde)}</span><strong>{numero(kardex.saldoInicial)} {u}</strong></div>
-            <div><span>Entradas</span><strong className="inv-positivo">+{numero(kardex.entradas)} {u}</strong></div>
+            <div><span>Había al empezar ({fecha(kardex.desde)})</span><strong>{numero(kardex.saldoInicial)} {u}</strong></div>
+            <div><span>Llegadas de mercancía</span><strong className="inv-positivo">+{numero(kardex.entradas)} {u}</strong></div>
             <div><span>Consumo</span><strong className="inv-negativo">{numero(kardex.salidas)} {u}</strong></div>
-            <div><span>Mermas</span><strong className="inv-negativo">{numero(kardex.mermas)} {u}</strong></div>
-            <div><span>Ajustes</span><strong>{numero(kardex.ajustes)} {u}</strong></div>
+            <div><span>Se dañó o se botó</span><strong className="inv-negativo">{numero(kardex.mermas)} {u}</strong></div>
+            <div><span>Ajustes de mercancía</span><strong>{numero(kardex.ajustes)} {u}</strong></div>
             <div><span>Stock actual</span><strong>{numero(kardex.stockActual)} {u}</strong></div>
           </div>
         )}
