@@ -33,7 +33,7 @@ actual de todas las secciones.
 | Predicción e IA | Entrenamiento SSA, validación, versiones, predicción y alternativa de baja confianza. | Implementado; generación automática apagada por defecto. |
 | Indicadores | Cálculo de afluencia, ocupación, reservas, costos, alertas, precisión y horas de personal. | Implementado; depende de la disponibilidad y calidad de las fuentes. |
 | Recomendaciones | Reglas de demanda, no-show, alertas recurrentes y baja confianza. | Implementadas; la entrega mediante Notificaciones está pendiente. |
-| Dashboard | Consulta de indicadores, historial, predicciones, recomendaciones, modelos y cierres. | Implementado para Gerente y Administrador. |
+| Dashboard | Consulta de indicadores, historial, predicciones, recomendaciones y modelos. | Implementado para Gerente y Administrador. |
 | Integración con Inventario | El evento de predicción alimenta la proyección de consumo de Inventario. | Flujo probado; falta validación del responsable antes de habilitar la generación. |
 | Integración con Personal | Se utilizan turnos cerrados para el indicador de horas por comensal; se amplió el contrato de predicción. | Marcaciones básicas implementadas; el consumidor de predicciones de Personal está pendiente de coordinación y prueba. |
 
@@ -51,7 +51,6 @@ El dashboard se abre con una sesión autorizada en `/analitica/dashboard` o
 | Predicción y afluencia real | Consultar una fecha y franja y comparar la estimación con los registros reales. |
 | Recomendaciones | Revisar recomendaciones vigentes, marcarlas como vistas o descartarlas. |
 | Modelos de afluencia | Consultar el avance del historial por franja y actualizarlo. |
-| Calendario de feriados y cierres | Consultar, agregar y quitar fechas cerradas. |
 
 ### 3.1 Período de análisis
 
@@ -87,18 +86,22 @@ para actualizar.
 
 Las fórmulas y fuentes se detallan en la sección 6.
 
-### 3.3 Afluencia promedio y gráfica de afluencia real
+### 3.3 Afluencia real semanal
 
-**Qué muestra:** el promedio de comensales por día de la semana y franja, y una
-gráfica de asistencia diaria de los últimos 14 días del período seleccionado.
-
-![Afluencia promedio por día y franja](imagenes/analitica/afluencia-promedio.png)
+**Qué muestra:** los comensales registrados por fecha y franja en la semana
+del día elegido, con totales y detalle del día. Son registros reales, no
+promedios de varias semanas.
 
 **Funcionalidades:**
 
-- Indica cuántas fechas observadas se utilizaron para cada promedio.
-- Identifica los días sin registros; no los convierte automáticamente en cero.
-- Muestra los nombres actuales de las franjas.
+- Permite elegir un día y navegar semanas y meses independientemente del período principal.
+- Distingue los días sin registros de los ceros registrados.
+- «Datos relevantes» suma las reservas asistidas (completadas), las reservas
+  no asistidas y los comensales asistidos sin reserva de todas las franjas del
+  día. Las cantidades de reservas no son cantidades de personas.
+- La gráfica de líneas del día destaca el mayor valor registrado por turno,
+  incluidos empates; se interrumpe cuando falta un registro.
+- Conserva las franjas inactivas que tienen registros en la semana.
 - Informa cuando no hay datos o no se puede consultar el historial.
 
 ### 3.4 Alertas de Inventario
@@ -180,18 +183,9 @@ entrenamientos se solicitan **bajo demanda mediante la API**; no existe una
 programación diaria de entrenamiento. Las métricas y el rollback no están
 disponibles en el dashboard.
 
-### 3.8 Calendario de feriados y cierres
-
-**Qué muestra:** fechas cerradas próximas y, si existe, el motivo.
-
-![Calendario de feriados y cierres](imagenes/analitica/calendario-cierres.png)
-
-**Funcionalidades:**
-
-- Permite agregar una fecha de cierre y un motivo opcional.
-- Permite quitar una fecha con confirmación.
-- Reutiliza los días cerrados de Configuración: en esas fechas no se aceptan
-  nuevas reservas ni se generan predicciones.
+Los días cerrados se gestionan desde Configuración de reservas, no desde el
+dashboard de Analítica. En esas fechas no se aceptan nuevas reservas ni se
+generan predicciones.
 
 ## 4. Funcionamiento paso a paso
 
