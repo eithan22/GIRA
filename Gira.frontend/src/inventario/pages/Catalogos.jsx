@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from '../../security/components/Icon.jsx';
 import Modal from '../../security/components/Modal.jsx';
 import PaginaInventario, { AvisoError, FilaEstado } from '../components/PaginaInventario.jsx';
-import { mensajeError } from '../inventarioFormato.js';
+import { mensajeError, soloEntero } from '../inventarioFormato.js';
 import { inventarioService } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
 
@@ -11,7 +11,7 @@ const CATALOGOS = {
   'unidades-medida': { titulo: 'Unidades de medida', campos: [['nombre', 'Nombre', 50], ['abreviatura', 'Abreviatura', 10]] },
   'categorias-insumo': { titulo: 'Categorías de insumo', campos: [['nombre', 'Nombre', 60]] },
   'categorias-plato': { titulo: 'Categorías de plato', campos: [['nombre', 'Nombre', 60]] },
-  proveedores: { titulo: 'Proveedores', campos: [['nombre', 'Nombre', 100], ['telefono', 'Teléfono (809, 829 u 849)', 14]], conActivo: true },
+  proveedores: { titulo: 'Proveedores', campos: [['nombre', 'Nombre', 100], ['telefono', 'Teléfono (809, 829 u 849)', 10, soloEntero]], conActivo: true },
 };
 
 /** Ruta /inventario/catalogos: unidades, categorías y proveedores (RF-INV-02, RF-INV-13). Gerente y Administrador. */
@@ -97,8 +97,9 @@ export default function Catalogos() {
         <Modal title={`${editando.id ? 'Editar' : 'Agregar'}: ${def.titulo.toLowerCase()}`} eyebrow="GIRA · INVENTARIO" onClose={() => !ocupado && setEditando(null)}>
           <form onSubmit={guardar} className="inv-form">
             <AvisoError mensaje={errorModal} />
-            {def.campos.map(([c, t, max]) => (
-              <label key={c} className="form-field"><span>{t} <i>*</i></span><input value={editando.form[c] ?? ''} maxLength={max} required onChange={(e) => setEditando({ ...editando, form: { ...editando.form, [c]: e.target.value } })} /></label>
+            {def.campos.map(([c, t, max, filtro]) => (
+              // Con filtro se filtra y luego se corta (maxLength cortaría antes y al pegar se perderían dígitos).
+              <label key={c} className="form-field"><span>{t} <i>*</i></span><input value={editando.form[c] ?? ''} maxLength={filtro ? undefined : max} inputMode={filtro ? 'numeric' : undefined} required onChange={(e) => setEditando({ ...editando, form: { ...editando.form, [c]: filtro ? filtro(e.target.value).slice(0, max) : e.target.value } })} /></label>
             ))}
             {def.conActivo && <label className="inv-check"><input type="checkbox" checked={editando.form.activo} onChange={(e) => setEditando({ ...editando, form: { ...editando.form, activo: e.target.checked } })} /> Activo</label>}
             <div className="modal-actions">

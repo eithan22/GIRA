@@ -69,7 +69,9 @@ public class InsumoRepository : IInsumoRepository
 
         var total = await consulta.CountAsync(cancellationToken);
         var items = await consulta
-            .OrderBy(i => i.Nombre).ThenBy(i => i.Id)
+            // Primero lo que hay que reponer: Crítico, luego Bajo, luego Normal (mismo corte que ReglasInventario.Nivel).
+            .OrderBy(i => i.CantidadStock <= i.PuntoReorden / 2 ? 0 : i.CantidadStock <= i.PuntoReorden ? 1 : 2)
+            .ThenBy(i => i.Nombre).ThenBy(i => i.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

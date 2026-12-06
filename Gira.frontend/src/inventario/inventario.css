@@ -1,6 +1,6 @@
 /* Estilos propios de Inventario. Reusa las clases globales (panel, data-table, form-field, ...) y solo agrega lo que falta. */
 
-.inventario .page-heading-row p { margin: 6px 0 0; color: #96a0b0; font-size: 11px; }
+.inventario .page-heading-row p { margin: 6px 0 0; color: #5f6b80; font-size: 11px; }
 
 /* Pestañas de secciones */
 .inv-tabs { margin: 0 0 18px; display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
@@ -11,6 +11,7 @@
 /* Botones agrupados (tipo de movimiento, estado de alerta, catálogo) */
 .inv-segmentado { margin-bottom: 16px; display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #f1f2f7; border-radius: 9px; }
 .inv-segmentado button { min-height: 32px; padding: 0 13px; color: #6b768a; background: transparent; border: 0; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.inv-rangos { margin-bottom: 0; }
 .inv-segmentado button.active { color: var(--purple); background: #fff; box-shadow: 0 1px 4px #202d4c14; }
 
 /* Formularios: selects y textarea con el mismo look que los inputs globales */
@@ -44,7 +45,7 @@
 
 /* Tablas */
 .inv-nombre { display: block; color: #364155; font-size: 10px; }
-.inv-sub { display: block; margin-top: 3px; color: #99a2b0; font-size: 9px; }
+.inv-sub { display: block; margin-top: 3px; color: #5f6b80; font-size: 10px; }
 .inv-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .data-table th.inv-num { text-align: right; }
 .inv-inactivo td { opacity: .6; }
@@ -67,7 +68,7 @@
 
 /* Editor de receta */
 .inv-lineas { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; border: 0; }
-.inv-lineas legend { margin-bottom: 8px; color: #929cae; font-size: 9px; font-weight: 800; letter-spacing: .75px; }
+.inv-lineas legend { margin-bottom: 8px; color: #5f6b80; font-size: 10px; font-weight: 800; letter-spacing: .75px; }
 .inv-linea { display: grid; grid-template-columns: minmax(0, 1fr) 110px 34px 29px; align-items: center; gap: 8px; }
 .inv-unidad { color: #7c879b; font-size: 10px; }
 .inv-lineas .text-link { align-self: flex-start; padding: 4px 0; background: transparent; border: 0; color: var(--purple); font-size: 11px; font-weight: 700; }
@@ -79,12 +80,14 @@
 .inv-hechos { margin: 0; padding: 0 19px 19px; display: flex; flex-direction: column; gap: 8px; list-style: none; }
 .inv-hechos li { padding: 10px 12px; display: flex; gap: 9px; color: #536075; background: #f8fbfa; border: 1px solid #e1f1ea; border-radius: 8px; font-size: 11px; animation: enter .32s both; }
 .inv-hechos li > svg { flex: none; margin-top: 2px; color: var(--green); }
-.inv-hechos small { display: block; margin-top: 3px; color: #8d97a8; font-size: 10px; }
+.inv-hechos small { display: block; margin-top: 3px; color: #5f6b80; font-size: 10px; }
 
 /* Kardex */
 .inv-totales { padding: 0 19px 15px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
 .inv-totales > div { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; background: #fafbfe; border: 1px solid #eef0f5; border-radius: 8px; }
-.inv-totales span { color: #929cae; font-size: 9px; font-weight: 700; }
+.inv-totales span { color: #4f5a6e; font-size: 11px; font-weight: 700; }
+/* Ayudas de los formularios de Inventario: el gris general (9px #9ba4b1) casi no se lee. */
+.inventario .field-hint, .inv-form .field-hint { color: #5f6b80; font-size: 10.5px; }
 .inv-totales strong { color: #2b364a; font: 700 13px Manrope, sans-serif; }
 
 /* Alertas */
@@ -98,7 +101,7 @@
 .inv-alerta-cuerpo { min-width: 0; flex: 1; }
 .inv-alerta-cuerpo strong { color: #364155; font-size: 11px; }
 .inv-alerta-cuerpo p { margin: 4px 0; color: #647086; font-size: 10px; line-height: 1.55; }
-.inv-alerta-cuerpo small { color: #99a2b0; font-size: 9px; }
+.inv-alerta-cuerpo small { color: #5f6b80; font-size: 10px; }
 .inv-alerta-acciones { display: flex; gap: 6px; flex: none; }
 
 /* Proyección */
