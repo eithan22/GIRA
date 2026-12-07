@@ -20,6 +20,15 @@ public interface INotificacionRepository
     /// <summary>Notificación del usuario por id, con seguimiento de cambios; null si no existe o es de otro usuario.</summary>
     Task<Notificacion?> BuscarDelUsuarioAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Aviso sin leer del usuario con el mismo tipo, título y mensaje, con seguimiento de cambios; null si no hay.
+    /// Sirve para juntar avisos iguales (<see cref="Domain.Entities.Configuracion.Notificacion.Cantidad"/>).
+    /// </summary>
+    Task<Notificacion?> BuscarSinLeerIgualAsync(Guid usuarioId, string tipo, string titulo, string mensaje, CancellationToken cancellationToken);
+
+    /// <summary>Notificaciones de cualquier usuario que nacen de <paramref name="referenciaId"/>, con seguimiento de cambios.</summary>
+    Task<IReadOnlyList<Notificacion>> ListarPorReferenciaAsync(Guid referenciaId, CancellationToken cancellationToken);
+
     /// <summary>Guarda los cambios pendientes.</summary>
     Task GuardarCambiosAsync(CancellationToken cancellationToken);
 }

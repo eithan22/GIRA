@@ -30,6 +30,17 @@ public class Notificacion : BaseEntity
     /// <summary>True cuando el usuario la marcó como leída.</summary>
     public bool Leida { get; set; }
 
+    /// <summary>
+    /// Objeto del que nace el aviso (por ejemplo la alerta de inventario). Si ese objeto se resuelve, el aviso se quita
+    /// de la bandeja. Null en avisos que no dependen de nada que se pueda resolver.
+    /// </summary>
+    public Guid? ReferenciaId { get; set; }
+
+    /// <summary>
+    /// Cuántos avisos iguales se juntaron en este (por ejemplo, dos platos listos iguales sin leer). 1 si es uno solo.
+    /// </summary>
+    public int Cantidad { get; set; } = 1;
+
     /// <summary>Resultado del envío en tiempo real.</summary>
     public EstadoNotificacion Estado { get; set; } = EstadoNotificacion.Pendiente;
 

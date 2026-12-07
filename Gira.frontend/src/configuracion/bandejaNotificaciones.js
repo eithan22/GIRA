@@ -1,6 +1,15 @@
-/** Suma una notificación recibida en tiempo real sin duplicarla (puede llegar mientras se recarga la bandeja). */
+/**
+ * Suma una notificación recibida en tiempo real sin duplicarla (puede llegar mientras se recarga la bandeja).
+ * Si llega una que ya está (un aviso agrupado que creció, por ejemplo ×2), reemplaza la anterior y ajusta el contador.
+ */
 export function agregarNotificacion(bandeja, nueva) {
-  if (bandeja.notificaciones.some((n) => n.id === nueva.id)) return bandeja;
+  const anterior = bandeja.notificaciones.find((n) => n.id === nueva.id);
+  if (anterior) {
+    return {
+      notificaciones: bandeja.notificaciones.map((n) => (n.id === nueva.id ? nueva : n)),
+      noLeidas: Math.max(0, bandeja.noLeidas - (anterior.leida ? 0 : 1) + (nueva.leida ? 0 : 1)),
+    };
+  }
   return {
     notificaciones: [nueva, ...bandeja.notificaciones],
     noLeidas: bandeja.noLeidas + (nueva.leida ? 0 : 1),
@@ -17,9 +26,24 @@ export function marcarLeidaLocal(bandeja, id) {
   };
 }
 
-/** Ruta a la que lleva un aviso al hacer clic; null si el tipo no tiene pantalla propia (solo se marca como leído). */
+/** Quita una notificación de la bandeja local; si no estaba leída, baja el contador. */
+export function eliminarLocal(bandeja, id) {
+  const objetivo = bandeja.notificaciones.find((n) => n.id === id);
+  if (!objetivo) return bandeja;
+  return {
+    notificaciones: bandeja.notificaciones.filter((n) => n.id !== id),
+    noLeidas: objetivo.leida ? bandeja.noLeidas : Math.max(0, bandeja.noLeidas - 1),
+  };
+}
+
+/**
+ * Ruta a la que lleva un aviso al hacer clic; null si el tipo no tiene pantalla propia (solo se marca como leído).
+ * Las alertas de inventario (stock bajo, quiebre o lote por vencer) llevan a Insumos, donde se ve el stock.
+ */
 export function rutaDeNotificacion(tipo) {
   if (tipo === 'SolicitudAusencia') return '/personal/ausencias';
+  if (tipo === 'AlertaInventario') return '/inventario/insumos';
+  if (tipo === 'PlatoListo') return '/personal/mi-atencion';
   return null;
 }
 

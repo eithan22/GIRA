@@ -11,7 +11,7 @@ namespace GIRA.Application.Validations.Personal;
 /// </summary>
 public class CargoRequestValidator : AbstractValidator<CargoRequest>
 {
-    private static readonly string[] RolesPermitidos = [Roles.Gerente, Roles.Supervisor, Roles.Mesero, Roles.Cocina];
+    private static readonly string[] RolesPermitidos = [Roles.Gerente, Roles.Supervisor, Roles.Mesero, Roles.Cocina, Roles.Empleado];
 
     /// <summary>Define las reglas del nombre, la descripción, el tipo de cuenta y las cantidades.</summary>
     public CargoRequestValidator()

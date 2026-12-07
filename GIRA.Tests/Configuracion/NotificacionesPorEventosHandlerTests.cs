@@ -37,6 +37,7 @@ public class NotificacionesPorEventosHandlerTests
     private sealed class NotificacionesFalsas : INotificacionService
     {
         public List<(IReadOnlyCollection<DestinatarioNotificacion> A, AvisoNuevo Aviso)> Enviadas { get; } = [];
+        public List<Guid> ReferenciasQuitadas { get; } = [];
 
         public Task NotificarAsync(IReadOnlyCollection<DestinatarioNotificacion> destinatarios, AvisoNuevo aviso, CancellationToken ct)
         {
@@ -44,8 +45,15 @@ public class NotificacionesPorEventosHandlerTests
             return Task.CompletedTask;
         }
 
+        public Task QuitarPorReferenciaAsync(Guid referenciaId, CancellationToken ct)
+        {
+            ReferenciasQuitadas.Add(referenciaId);
+            return Task.CompletedTask;
+        }
+
         public Task<BandejaNotificacionesDto> ListarMiasAsync(Guid usuarioId, bool? leidas, CancellationToken ct) => throw new NotSupportedException();
         public Task<OperationResult> MarcarLeidaAsync(Guid id, Guid usuarioId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<OperationResult> EliminarAsync(Guid id, Guid usuarioId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private readonly ConsultaFalsa _consulta = new();
@@ -76,6 +84,26 @@ public class NotificacionesPorEventosHandlerTests
     }
 
     [Fact]
+    public async Task AlertaResuelta_QuitaLosAvisosQueNacieronDeEsaAlerta()
+    {
+        var alerta = Guid.NewGuid();
+        await _handler.Handle(new AlertaInventarioResueltaEvent(alerta), default);
+
+        Assert.Equal([alerta], _notificaciones.ReferenciasQuitadas);
+    }
+
+    [Fact]
+    public async Task AlertaAbierta_GuardaSuIdComoReferenciaDelAviso()
+    {
+        var alerta = Guid.NewGuid();
+        await _handler.Handle(new AlertaInventarioGeneradaEvent(
+            alerta, Guid.NewGuid(), TipoAlertaInventario.StockBajo, 2m, null, null), default);
+
+        var (_, aviso) = Assert.Single(_notificaciones.Enviadas);
+        Assert.Equal(alerta, aviso.ReferenciaId);
+    }
+
+    [Fact]
     public async Task AusenciaSolicitada_AvisaSoloAlAdministrador_ConNombreTipoYFechas()
     {
         await _handler.Handle(new AusenciaSolicitadaEvent(
@@ -89,13 +117,15 @@ public class NotificacionesPorEventosHandlerTests
     }
 
     [Fact]
-    public async Task PlatoListo_AvisaSoloAlMeseroQueLoRegistro_ConMesaYQuienLoPidio()
+    public async Task PlatoListo_AvisaAlMeseroYAlAdministrador_ConMesaYQuienLoPidio()
     {
         var mesero = Guid.NewGuid();
         await _handler.Handle(new PlatoListoEvent(mesero, Guid.NewGuid(), "Pollo asado", 5, "Juan"), default);
 
         var (a, aviso) = Assert.Single(_notificaciones.Enviadas);
-        Assert.Equal(mesero, Assert.Single(a).UsuarioId);
+        Assert.Equal([Roles.Administrador], _consulta.RolesPedidos);
+        Assert.Equal([mesero, Gerente], a.Select(d => d.UsuarioId));
+        Assert.Equal(Roles.Mesero, a.First().Motivo);
         Assert.Equal("PlatoListo", aviso.Tipo);
         Assert.Equal("Plato listo: Pollo asado", aviso.Titulo);
         Assert.Equal("Mesa 5 · Pidió: Juan. Ya puedes llevarlo.", aviso.Mensaje);

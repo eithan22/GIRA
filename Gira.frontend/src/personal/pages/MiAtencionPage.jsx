@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { atencionService } from '../atencionService.js';
 import {
+  agruparHistorial,
   agruparPendientes,
   armarRegistroAtencion,
   textoEstadoGrupo,
@@ -325,13 +326,12 @@ export default function MiAtencionPage() {
           <div className="table-scroll">
             <table className="data-table">
               <thead>
-                <tr><th>Fecha</th><th>Hora</th><th>Mesa</th><th>Pidió</th><th>Plato</th><th>Porciones</th><th>Estado</th></tr>
+                <tr><th>Fecha</th><th>Mesa</th><th>Pidió</th><th>Plato</th><th>Porciones</th><th>Estado</th></tr>
               </thead>
               <tbody>
-                {historial.map((pedido) => (
-                  <tr key={pedido.id}>
+                {agruparHistorial(historial).map((pedido) => (
+                  <tr key={`${pedido.fecha}|${pedido.mesaId}|${pedido.solicitadoPor}|${pedido.platoId}|${pedido.estado}`}>
                     <td>{fechaDiaCorta(pedido.fecha)}</td>
-                    <td>{horaCorta(pedido.fechaServicio ?? pedido.creadoEn)}</td>
                     <td>{textoMesa(pedido.mesaNumero, pedido.zona)}</td>
                     <td>{pedido.solicitadoPor || '—'}</td>
                     <td>{pedido.platoNombre}</td>

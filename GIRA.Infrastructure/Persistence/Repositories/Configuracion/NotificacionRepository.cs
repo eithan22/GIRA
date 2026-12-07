@@ -37,5 +37,16 @@ public class NotificacionRepository : INotificacionRepository
         _contexto.Notificaciones.FirstOrDefaultAsync(n => n.Id == id && n.UsuarioId == usuarioId, cancellationToken);
 
     /// <inheritdoc />
+    public Task<Notificacion?> BuscarSinLeerIgualAsync(
+        Guid usuarioId, string tipo, string titulo, string mensaje, CancellationToken cancellationToken) =>
+        _contexto.Notificaciones.FirstOrDefaultAsync(
+            n => n.UsuarioId == usuarioId && !n.Leida && n.Tipo == tipo && n.Titulo == titulo && n.Mensaje == mensaje,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Notificacion>> ListarPorReferenciaAsync(Guid referenciaId, CancellationToken cancellationToken) =>
+        await _contexto.Notificaciones.Where(n => n.ReferenciaId == referenciaId).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public Task GuardarCambiosAsync(CancellationToken cancellationToken) => _contexto.SaveChangesAsync(cancellationToken);
 }

@@ -33,25 +33,45 @@ public class NotificacionService : INotificacionService
     public async Task NotificarAsync(
         IReadOnlyCollection<DestinatarioNotificacion> destinatarios, AvisoNuevo aviso, CancellationToken cancellationToken)
     {
-        var notificaciones = destinatarios
-            .DistinctBy(d => d.UsuarioId)
-            .Select(d => new Notificacion
-            {
-                UsuarioId = d.UsuarioId,
-                Destinatario = d.Motivo,
-                Tipo = aviso.Tipo,
-                Titulo = aviso.Titulo,
-                Mensaje = aviso.Mensaje
-            })
-            .ToList();
-        if (notificaciones.Count == 0)
+        var unicos = destinatarios.DistinctBy(d => d.UsuarioId).ToList();
+        if (unicos.Count == 0)
         {
             _logger.LogInformation("Aviso {Tipo} sin destinatarios activos; no se guardó nada.", aviso.Tipo);
             return;
         }
 
+        // Lo que se envía: avisos nuevos y, si el aviso es agrupable, los sin leer iguales que ya suman uno más.
+        var nuevas = new List<Notificacion>();
+        var notificaciones = new List<Notificacion>();
+        foreach (var destinatario in unicos)
+        {
+            if (aviso.AgruparSinLeer)
+            {
+                var existente = await _repositorio.BuscarSinLeerIgualAsync(
+                    destinatario.UsuarioId, aviso.Tipo, aviso.Titulo, aviso.Mensaje, cancellationToken);
+                if (existente is not null)
+                {
+                    existente.Cantidad++;
+                    notificaciones.Add(existente);
+                    continue;
+                }
+            }
+
+            var nueva = new Notificacion
+            {
+                UsuarioId = destinatario.UsuarioId,
+                Destinatario = destinatario.Motivo,
+                Tipo = aviso.Tipo,
+                Titulo = aviso.Titulo,
+                Mensaje = aviso.Mensaje,
+                ReferenciaId = aviso.ReferenciaId
+            };
+            nuevas.Add(nueva);
+            notificaciones.Add(nueva);
+        }
+
         // Primero se guardan: así el aviso no se pierde aunque falle el envío en tiempo real.
-        _repositorio.Agregar(notificaciones);
+        _repositorio.Agregar(nuevas);
         await _repositorio.GuardarCambiosAsync(cancellationToken);
 
         foreach (var notificacion in notificaciones)
@@ -97,5 +117,50 @@ public class NotificacionService : INotificacionService
         return OperationResult.Success();
     }
 
-    private static NotificacionDto ToDto(Notificacion n) => new(n.Id, n.Tipo, n.Titulo, n.Mensaje, n.Leida, n.CreatedAt);
+    /// <inheritdoc />
+    public async Task<OperationResult> EliminarAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var notificacion = await _repositorio.BuscarDelUsuarioAsync(id, usuarioId, cancellationToken);
+        if (notificacion is null)
+        {
+            return OperationResult.Failure(ErrorType.NotFound, "La notificación no existe.");
+        }
+
+        // Borrado lógico: el filtro global de la base la deja fuera de la bandeja y del contador de no leídas.
+        notificacion.IsDeleted = true;
+        await _repositorio.GuardarCambiosAsync(cancellationToken);
+        return OperationResult.Success();
+    }
+
+    /// <inheritdoc />
+    public async Task QuitarPorReferenciaAsync(Guid referenciaId, CancellationToken cancellationToken)
+    {
+        var notificaciones = await _repositorio.ListarPorReferenciaAsync(referenciaId, cancellationToken);
+        if (notificaciones.Count == 0)
+        {
+            return;
+        }
+
+        // Borrado lógico, igual que EliminarAsync: el filtro global de la base las deja fuera de la bandeja.
+        foreach (var notificacion in notificaciones)
+        {
+            notificacion.IsDeleted = true;
+        }
+        await _repositorio.GuardarCambiosAsync(cancellationToken);
+
+        foreach (var notificacion in notificaciones)
+        {
+            try
+            {
+                await _emisor.QuitarAsync(notificacion.UsuarioId, notificacion.Id, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Si el aviso no llega en vivo, la campana lo deja de mostrar al recargar la bandeja.
+                _logger.LogWarning(ex, "No se pudo avisar en tiempo real que la notificación {NotificacionId} se quitó.", notificacion.Id);
+            }
+        }
+    }
+
+    private static NotificacionDto ToDto(Notificacion n) => new(n.Id, n.Tipo, n.Titulo, n.Mensaje, n.Leida, n.CreatedAt, n.Cantidad);
 }

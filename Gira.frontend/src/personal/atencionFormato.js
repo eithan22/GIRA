@@ -85,6 +85,23 @@ export function agruparPendientes(pedidos) {
   return [...grupos.values()];
 }
 
+/**
+ * Junta en una sola fila los platos del historial iguales en el mismo día (misma mesa, persona, plato y estado),
+ * con la cantidad sumada. Las filas salen en el orden en que aparecen por primera vez.
+ */
+export function agruparHistorial(pedidos) {
+  const grupos = new Map();
+  for (const pedido of pedidos ?? []) {
+    const solicitadoPor = pedido.solicitadoPor ?? '';
+    const clave = `${pedido.fecha}|${pedido.mesaId}|${solicitadoPor}|${pedido.platoId}|${pedido.estado}`;
+    if (!grupos.has(clave)) {
+      grupos.set(clave, { ...pedido, solicitadoPor, cantidad: 0 });
+    }
+    grupos.get(clave).cantidad += Number(pedido.cantidad) || 0;
+  }
+  return [...grupos.values()];
+}
+
 /** Estado de un grupo de pendientes: «Listo», «En cocina» o «2 de 3 listos». */
 export function textoEstadoGrupo(grupo) {
   if (grupo.listos === grupo.lineas) return 'Listo';

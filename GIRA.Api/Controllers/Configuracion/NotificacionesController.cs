@@ -47,4 +47,17 @@ public class NotificacionesController : ControllerBase
         }
         return (await _servicio.MarcarLeidaAsync(id, usuarioId, ct)).ToActionResult();
     }
+
+    /// <summary>Quita de la bandeja una notificación propia. 404 si no existe o es de otro usuario.</summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Eliminar(Guid id, CancellationToken ct)
+    {
+        if (User.ObtenerUsuarioId() is not { } usuarioId)
+        {
+            return Unauthorized();
+        }
+        return (await _servicio.EliminarAsync(id, usuarioId, ct)).ToActionResult();
+    }
 }

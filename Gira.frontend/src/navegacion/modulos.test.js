@@ -397,3 +397,16 @@ test('quien ve una pantalla en el menú también puede abrirla (RequireRole de A
     }
   }
 });
+
+test('Empleado solo ve Inicio y, en Mi trabajo, Mi turno y Mi horario', () => {
+  const empleado = ['Empleado'];
+  const visibles = SECCIONES.flatMap((seccion) => modulosVisibles(empleado, seccion.id)).map((modulo) => modulo.id);
+  assert.deepEqual(visibles, ['inicio', 'mi-trabajo']);
+  assert.deepEqual(etiquetas(pantallasPermitidas(moduloPorId('mi-trabajo'), empleado)), ['Mi turno', 'Mi horario']);
+});
+
+test('Mis ausencias no aparece para Empleado, pero sí para el resto del personal', () => {
+  const ausencias = moduloPorId('mi-trabajo').pantallas.find((pantalla) => pantalla.ruta === '/personal/mis-ausencias');
+  assert.ok(!ausencias.roles.includes('Empleado'));
+  assert.ok(ausencias.roles.includes('Mesero'));
+});
