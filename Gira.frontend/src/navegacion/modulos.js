@@ -15,6 +15,10 @@ const GESTION_Y_SUPERVISION = ['Administrador', 'Gerente', 'Supervisor'];
 const SALON = ['Administrador', 'Gerente', 'Supervisor', 'Mesero'];
 const CONSULTA_INVENTARIO = ['Administrador', 'Gerente', 'Supervisor', 'Cocina'];
 const SOLO_ADMINISTRADOR = ['Administrador'];
+// Mi atención: quien lleva platos a las mesas (el mesero) y la gestión que supervisa el historial.
+const ATENCION_MESAS = ['Administrador', 'Gerente', 'Mesero'];
+// Cocina: los platos que los meseros registran, para marcarlos como listos. Misma política que el backend (AtenderCocina).
+const COCINA_PLATOS = ['Administrador', 'Gerente', 'Cocina'];
 
 /**
  * Secciones del menú lateral, en orden. «Mi trabajo» va aparte, debajo de un divisor.
@@ -77,15 +81,16 @@ export const MODULOS = [
     icono: 'users',
     ruta: '/personal/empleados',
     descripcion: 'Equipo y horarios',
-    roles: GESTION_Y_SUPERVISION,
+    roles: GESTION,
     prefijos: ['/personal'],
     seccion: 'principal',
     variante: 'botones',
     etiquetaNavegacion: 'Secciones de Personal',
     pantallas: [
-      { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION_Y_SUPERVISION },
+      { etiqueta: 'Empleados', ruta: '/personal/empleados', roles: GESTION },
       { etiqueta: 'Ausencias', ruta: '/personal/ausencias', roles: GESTION },
       { etiqueta: 'Cargos', ruta: '/personal/cargos', roles: SOLO_ADMINISTRADOR },
+      { etiqueta: 'Equipo en vivo', ruta: '/personal/equipo-en-vivo', roles: GESTION },
     ],
   },
   {
@@ -159,6 +164,8 @@ export const MODULOS = [
       { etiqueta: 'Mi turno', ruta: '/personal/marcaciones', roles: TODOS_LOS_ROLES },
       { etiqueta: 'Mi horario', ruta: '/personal/mis-turnos', roles: TODOS_LOS_ROLES },
       { etiqueta: 'Mis ausencias', ruta: '/personal/mis-ausencias', roles: TODOS_LOS_ROLES },
+      { etiqueta: 'Mi atención', ruta: '/personal/mi-atencion', roles: ATENCION_MESAS },
+      { etiqueta: 'Cocina', ruta: '/personal/cocina', roles: COCINA_PLATOS },
     ],
   },
 ];
@@ -205,6 +212,20 @@ export function rutaEntrada(modulo, rolesUsuario) {
   const permitidas = pantallasPermitidas(modulo, rolesUsuario);
   if (permitidas.length === 0) return modulo.ruta;
   return permitidas.some((pantalla) => pantalla.ruta === modulo.ruta) ? modulo.ruta : permitidas[0].ruta;
+}
+
+/**
+ * Rutas que el personal puede abrir sin turno abierto (regla de ponche): Inicio, Mi turno (para ponchar),
+ * cambiar contraseña y la pantalla de acceso denegado. Todo lo demás se bloquea hasta la entrada.
+ * El Administrador no tiene esta restricción.
+ */
+export const RUTAS_SIN_PONCHE = ['/inicio', '/personal/marcaciones', '/perfil/cambiar-password', '/acceso-denegado'];
+
+/** true si la ruta se puede abrir sin haber ponchado la entrada. */
+export function rutaLibreSinPonche(ruta) {
+  if (typeof ruta !== 'string' || ruta === '') return false;
+  const limpia = ruta.length > 1 && ruta.endsWith('/') ? ruta.slice(0, -1) : ruta;
+  return RUTAS_SIN_PONCHE.includes(limpia);
 }
 
 function coincidePrefijo(ruta, prefijo) {

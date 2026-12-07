@@ -14,6 +14,20 @@ export const personalService = {
     return response.data;
   },
 
+  // Cambia cuántas personas por turno (o mesas por persona, si el cargo es por mesas) necesita un cargo (Administrador).
+  // No cambia su tipo de cuenta ni su modo. Responde 400 si la cantidad no está entre 1 y 50.
+  async cambiarCantidadCargo(id, cantidad) {
+    const response = await api.put(`/api/cargos/${id}/cantidad`, { cantidad });
+    return response.data;
+  },
+
+  // Cambia solo el nombre de un cargo (Administrador). No toca su tipo de cuenta, modo ni cantidad, así que los empleados no cambian.
+  // Responde 409 si otro cargo ya usa ese nombre y 400 si el nombre está vacío.
+  async cambiarNombreCargo(id, nombre) {
+    const response = await api.put(`/api/cargos/${id}/nombre`, { nombre });
+    return response.data;
+  },
+
   async listarEmpleados({ soloActivos = false } = {}) {
     const response = await api.get('/api/empleados', { params: { soloActivos } });
     return response.data;
@@ -38,6 +52,12 @@ export const personalService = {
 
   async cambiarEstadoEmpleado(id, activo) {
     const response = await api.patch(`/api/empleados/${id}/estado`, { activo });
+    return response.data;
+  },
+
+  // Da acceso a GIRA a un empleado sin cuenta (Administrador): devuelve { empleado, passwordTemporal }, que solo viene en esta respuesta.
+  async darAccesoEmpleado(id) {
+    const response = await api.post(`/api/empleados/${id}/acceso`);
     return response.data;
   },
 

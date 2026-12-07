@@ -1,3 +1,4 @@
+using GIRA.Api.Authorization;
 using GIRA.Api.Common;
 using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.Interfaces.Services.Configuracion;
@@ -9,6 +10,7 @@ namespace GIRA.Api.Controllers.Configuracion;
 /// <summary>Bandeja de notificaciones del usuario autenticado (SRS 5.6, RF-CFG-05). Cada quien ve solo las suyas.</summary>
 [ApiController]
 [Authorize]
+[PermitidoSinTurno] // La campana de avisos debe verse también antes del ponche.
 [Route("api/notificaciones")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public class NotificacionesController : ControllerBase

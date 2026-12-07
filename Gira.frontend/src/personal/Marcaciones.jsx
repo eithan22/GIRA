@@ -3,6 +3,8 @@ import { api } from '../security/authService.js';
 import './personal.css';
 import { formatearHoras } from './personalFormato.js';
 import PestanasModulo from '../navegacion/PestanasModulo.jsx';
+import { useAuth } from '../security/AuthContext.jsx';
+import { avisarTurnoActualizado } from '../security/turnoAbierto.js';
 
 const ruta = '/api/personal/marcaciones';
 
@@ -25,6 +27,9 @@ export default function Marcaciones() {
   const [error, setError] = useState('');
   const [exito, setExito] = useState('');
   const [ahora, setAhora] = useState(() => new Date());
+  // El Administrador no es empleado: no tiene ponche (lo ve en Equipo en vivo).
+  const { user } = useAuth();
+  const esAdministrador = user?.roles?.includes('Administrador') ?? false;
 
   // Reloj en vivo, como el de un ponche.
   useEffect(() => {
@@ -33,6 +38,10 @@ export default function Marcaciones() {
   }, []);
 
   useEffect(() => {
+    if (esAdministrador) {
+      setCargando(false);
+      return undefined;
+    }
     let activo = true;
     api.get(`${ruta}/actual`)
       .then((respuesta) => { if (activo) setTurno(respuesta.data); })
@@ -42,7 +51,7 @@ export default function Marcaciones() {
       })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
-  }, []);
+  }, [esAdministrador]);
 
   async function marcarEntrada() {
     setGuardando(true);
@@ -52,6 +61,7 @@ export default function Marcaciones() {
       const respuesta = await api.post(`${ruta}/entrada`);
       setTurno(respuesta.data);
       setExito('Entrada ponchada. Que tengas buen turno.');
+      avisarTurnoActualizado();
     } catch (fallo) {
       setError(mensaje(fallo, 'No se pudo ponchar la entrada.'));
     } finally {
@@ -70,6 +80,7 @@ export default function Marcaciones() {
       setTurno(null);
       setPausa('');
       setExito(`Salida ponchada. Trabajaste ${formatearHoras(respuesta.data.horasTrabajadas)}.`);
+      avisarTurnoActualizado();
     } catch (fallo) {
       setError(mensaje(fallo, 'No se pudo ponchar la salida.'));
     } finally {
@@ -100,7 +111,11 @@ export default function Marcaciones() {
       {error && <p className="notice-error" role="alert">{error}</p>}
       {exito && <p className="form-success" role="status">{exito}</p>}
 
-      {cargando ? <p role="status">Consultando tu turno…</p> : (
+      {esAdministrador ? (
+        <section className="panel marcacion-panel" aria-label="Administrador">
+          <p className="marcacion-estado">Tu cuenta de Administrador no tiene ponche. Para ver quién trabaja ahora, usa Equipo en vivo.</p>
+        </section>
+      ) : cargando ? <p role="status">Consultando tu turno…</p> : (
         <section className="panel marcacion-panel" aria-label="Estado de tu turno">
           {turno ? (
             <>
@@ -108,9 +123,10 @@ export default function Marcaciones() {
                 <span className="marcacion-punto activo" aria-hidden="true" />
                 Trabajando desde las <time dateTime={turno.inicioEn}>{horaDe(turno.inicioEn)}</time>
               </p>
+              <p className="field-hint">Si no ponchas la salida, el turno se cierra solo a las 8 horas.</p>
               <form className="marcacion-form" onSubmit={marcarSalida}>
                 <label className="form-field">
-                  <span>Minutos de pausa (opcional)</span>
+                  <span>Minutos de pausa</span>
                   <input type="number" min="0" max="720" step="1" inputMode="numeric" placeholder="0"
                     value={pausa} onChange={(evento) => setPausa(evento.target.value)} />
                   <span className="field-hint">Tiempo que no trabajaste, por ejemplo el almuerzo. Déjalo vacío si no tuviste pausa.</span>

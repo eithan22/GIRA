@@ -1,4 +1,5 @@
 using FluentValidation;
+using GIRA.Application.Common.Personal;
 using GIRA.Application.DTOs.Personal;
 
 namespace GIRA.Application.Validations.Personal;
@@ -73,7 +74,7 @@ public class EmpleadoRequestValidator : AbstractValidator<EmpleadoRequest>
 
         RuleFor(x => x.Turno).IsInEnum().WithMessage("El turno no es válido.");
         RuleFor(x => x.DiaLibre)
-            .Must(d => d is null || d != DayOfWeek.Saturday)
-            .WithMessage("El sábado no es día libre fijo: se turna por grupos.");
+            .Must(d => d is null || d == PlantillaPersonal.DiaLibreFijo)
+            .WithMessage("El día libre es domingo para todo el personal.");
     }
 }

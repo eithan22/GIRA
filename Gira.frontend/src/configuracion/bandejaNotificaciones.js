@@ -17,6 +17,12 @@ export function marcarLeidaLocal(bandeja, id) {
   };
 }
 
+/** Ruta a la que lleva un aviso al hacer clic; null si el tipo no tiene pantalla propia (solo se marca como leído). */
+export function rutaDeNotificacion(tipo) {
+  if (tipo === 'SolicitudAusencia') return '/personal/ausencias';
+  return null;
+}
+
 /** Fecha corta en hora de Santo Domingo: «26/11, 14:05». */
 export function fechaCorta(iso) {
   // El servidor guarda UTC sin la «Z»; se agrega para que el navegador no la lea como hora local.

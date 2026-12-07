@@ -26,6 +26,9 @@ public static class ReservasServiceExtensions
         services.AddScoped<IZonaService, ZonaService>();
         services.AddScoped<IMesaService, MesaService>();
         services.AddScoped<IFranjaService, FranjaService>();
+        services.AddScoped<IConsultaCatalogoPlatos, ConsultaCatalogoPlatosService>();
+        services.AddScoped<IZonaDelMesero, ZonaDelMeseroService>();
+        services.AddScoped<IAtencionService, AtencionService>();
         return services;
     }
 }

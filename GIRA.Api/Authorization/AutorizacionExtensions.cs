@@ -25,6 +25,8 @@ public static class AutorizacionExtensions
             // Reservas
             Agregar(Politicas.OperarReservas, Roles.Administrador, Roles.Gerente, Roles.Supervisor, Roles.Mesero);
             Agregar(Politicas.GestionarSalon, Roles.Administrador, Roles.Gerente);
+            Agregar(Politicas.AtenderMesas, Roles.Administrador, Roles.Gerente, Roles.Mesero);
+            Agregar(Politicas.AtenderCocina, Roles.Administrador, Roles.Gerente, Roles.Cocina);
 
             // Inventario
             Agregar(Politicas.ConsultarInventario, Roles.Administrador, Roles.Gerente, Roles.Supervisor, Roles.Cocina);
@@ -34,11 +36,11 @@ public static class AutorizacionExtensions
 
             // Personal
             Agregar(Politicas.GestionarPersonal, Roles.Administrador, Roles.Gerente);
-            Agregar(Politicas.LeerPersonal, Roles.Administrador, Roles.Gerente, Roles.Supervisor);
+            Agregar(Politicas.LeerPersonal, Roles.Administrador, Roles.Gerente);
             Agregar(Politicas.ModificarEmpleados, Roles.Administrador, Roles.Gerente);
             Agregar(Politicas.EditarEmpleados, Roles.Administrador);
             Agregar(Politicas.ConsultarMisTurnos, Roles.Todos);
-            Agregar(Politicas.VerEquipoEnVivo, Roles.Administrador);
+            Agregar(Politicas.VerEquipoEnVivo, Roles.Administrador, Roles.Gerente);
 
             // Analítica
             Agregar(Politicas.VerDashboard, Roles.Administrador, Roles.Gerente);

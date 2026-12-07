@@ -1,3 +1,4 @@
+using GIRA.Api.Authorization;
 using GIRA.Api.Common;
 using GIRA.Application.DTOs.Personal;
 using GIRA.Application.Interfaces.Services.Personal;
@@ -11,6 +12,7 @@ namespace GIRA.Api.Controllers.Personal;
 [ApiController]
 [Route("api/personal/marcaciones")]
 [Authorize(Policy = Politicas.ConsultarMisTurnos)]
+[PermitidoSinTurno] // Aquí se ponchan la entrada y la salida: no pueden exigir turno abierto.
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 public sealed class MarcacionesController(IMarcacionTurnoService servicio) : ControllerBase

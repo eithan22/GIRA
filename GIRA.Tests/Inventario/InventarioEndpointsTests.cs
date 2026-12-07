@@ -191,34 +191,6 @@ public class InventarioEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Visita_Completada_Descuenta_Lo_Que_Comieron_Y_Si_No_Alcanza_Abre_Inconsistencia()
-    {
-        _cliente.UsarToken(Token(_factory, Roles.Gerente));
-        var pollo = await CrearInsumoAsync(_cliente, "Pollo", reorden: 0);
-        var plato = (await CrearPlatoAsync(_cliente, "Pollo asado", demanda: 100)).Plato;
-        (await _cliente.PutAsJsonAsync($"/api/platos/{plato.Id}/receta",
-            new GuardarRecetaRequest(1, null, [new LineaRecetaRequest(pollo.Id, 0.5m)]))).EnsureSuccessStatusCode();
-        await Movimiento(_cliente, pollo.Id, "Entrada", 3);
-        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
-
-        // 4 personas × 0.5 kg = 2 kg: alcanza.
-        await PublicarAsync(new VisitaCompletadaEvent(hoy, Guid.NewGuid(), 4, ConReserva: true, VisitaId: Guid.NewGuid()));
-        Assert.Equal(1, (await _cliente.GetFromJsonAsync<InsumoDto>($"/api/insumos/{pollo.Id}"))!.CantidadStock);
-
-        // 4 personas más piden 2 kg y queda 1: el stock queda en 0 y se avisa (RN-INV-02).
-        await PublicarAsync(new VisitaCompletadaEvent(hoy, Guid.NewGuid(), 4, ConReserva: false, VisitaId: Guid.NewGuid()));
-        Assert.Equal(0, (await _cliente.GetFromJsonAsync<InsumoDto>($"/api/insumos/{pollo.Id}"))!.CantidadStock);
-
-        var kardex = await _cliente.GetFromJsonAsync<KardexDto>($"/api/movimientos?insumoId={pollo.Id}");
-        var salidas = kardex!.Movimientos.Items.Where(m => m.Teorico).ToList();
-        Assert.Equal([-2m, -1m], salidas.Select(m => m.Cantidad));
-        Assert.All(salidas, m => Assert.Equal("Salida", m.Tipo));
-
-        var alertas = await _cliente.GetFromJsonAsync<PagedResult<AlertaInventarioDto>>("/api/inventario/alertas?estado=Abierta");
-        Assert.Contains(alertas!.Items, a => a.Tipo == "Inconsistencia" && a.InsumoId == pollo.Id);
-    }
-
-    [Fact]
     public async Task Proyeccion_Usa_Las_Personas_Con_Reserva_Y_Las_Recetas()
     {
         var ahora = new DateTimeOffset(2026, 11, 18, 15, 0, 0, TimeSpan.Zero);
@@ -265,8 +237,6 @@ public class InventarioEndpointsTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
-
-    private Task PublicarAsync(INotification evento) => ApiInventario.PublicarAsync(_factory, evento);
 
     private async Task<string> TokenDeUsuarioRealAsync(string rol) => (await ApiInventario.TokenDeUsuarioRealAsync(_factory, rol)).Token;
 }

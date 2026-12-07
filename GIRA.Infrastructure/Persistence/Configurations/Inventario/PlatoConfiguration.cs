@@ -18,6 +18,8 @@ public class PlatoConfiguration : IEntityTypeConfiguration<Plato>
         builder.Property(p => p.Nombre).HasMaxLength(100).IsRequired();
         builder.Property(p => p.Precio).HasPrecision(18, 2);
         builder.Property(p => p.PorcentajeDemanda).HasPrecision(5, 2);
+        // Los platos existentes siguen pasando por cocina hasta que se marquen como no preparados.
+        builder.Property(p => p.RequierePreparacion).HasDefaultValue(true);
         builder.HasIndex(p => p.Nombre).IsUnique().HasFilter("[IsDeleted] = 0").HasDatabaseName(IndiceNombre);
 
         builder.HasOne(p => p.CategoriaPlato).WithMany().HasForeignKey(p => p.CategoriaPlatoId).OnDelete(DeleteBehavior.Restrict);

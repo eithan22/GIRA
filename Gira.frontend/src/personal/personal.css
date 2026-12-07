@@ -233,10 +233,20 @@
 .aviso-personal ul { margin: 6px 0 0; padding-left: 18px; }
 .aviso-personal.aviso-falta { color: #a3313a; background: #fdeeee; }
 /* Faltantes por puesto y turno (prueba de tabla simple). */
-.tabla-faltantes { width: auto; max-width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 13px; color: #5c1d24; background: #fff; border-radius: 8px; overflow: hidden; }
-.tabla-faltantes th { text-align: left; padding: 8px 12px; font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: #a3313a; background: #fbe3e3; }
-.tabla-faltantes td { padding: 8px 12px; border-top: 1px solid #f3dede; }
+/* Ocupa todo el ancho de la caja roja y tiene esquinas redondeadas: por eso los bordes van separados (no colapsados). */
+.tabla-faltantes { width: 100%; margin-top: 10px; border-collapse: separate; border-spacing: 0; font-size: 12px; color: #5c1d24; background: #fff; border: 2px solid #e3b3b8; border-radius: 10px; overflow: hidden; }
+.tabla-faltantes th { text-align: left; padding: 3px 8px; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: #a3313a; background: #fbe3e3; border-right: 1px solid #e3b3b8; border-bottom: 1px solid #e3b3b8; }
+.tabla-faltantes td { padding: 3px 8px; line-height: 1.3; border-right: 1px solid #e3b3b8; border-bottom: 1px solid #e3b3b8; }
+.tabla-faltantes th:last-child, .tabla-faltantes td:last-child { border-right: 0; }
+.tabla-faltantes tbody tr:last-child td { border-bottom: 0; }
 .tabla-faltantes .numero { text-align: right; font-weight: 700; width: 1%; white-space: nowrap; }
+/* Línea de ayuda de la caja roja: mismo color que antes, con espacio a los lados y en negrita. */
+.aviso-faltantes-nota { padding: 0 12px; font-weight: 700; }
+/* «hay X de Y» en la misma línea que la cifra, más discreto. */
+.tabla-faltantes-hay { font-weight: 500; font-size: 11px; opacity: .75; }
+/* Puesto completo en todos sus turnos: la línea se pone verde (mismos colores que «Trabajas» en el calendario). */
+.tabla-faltantes tr.fila-completa td { background: #eaf7f1; color: #125e46; border-color: #9fd6bb; font-weight: 700; }
+.tabla-faltantes tr.fila-completa td .field-hint { color: #125e46; font-weight: 600; }
 
 .ficha-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
 .ficha-grid section { border: 1px solid #eef0f5; border-radius: 8px; padding: 12px 14px; }
@@ -256,6 +266,10 @@
 .acceso-fila dd { margin: 0; font: 700 15px Manrope, sans-serif; color: #1f2937; overflow-wrap: anywhere; }
 .etiqueta-dato { display: inline-block; justify-self: start; padding: 4px 10px; border-radius: 999px; background: #f0eefc; color: #3b2fa8; font: 700 11px Manrope, sans-serif; letter-spacing: .6px; text-transform: uppercase; }
 .acceso-nota { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; background: #f6f4ff; color: #3b2fa8; font-size: 13px; }
+/* Lista de cargos: separa los que entran a GIRA (con cuenta) de los que se contratan fuera de plataforma (sin cuenta). */
+.etiqueta-cuenta { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; font-family: inherit; font-size: inherit; font-weight: 600; white-space: nowrap; }
+.etiqueta-cuenta.con-cuenta { background: #f4f2fd; color: #6a5fc8; border-color: #e3dffa; }
+.etiqueta-cuenta.sin-cuenta { background: #f4f5f8; color: #6b7385; border-color: #e4e6ec; }
 @media (max-width: 720px) {
   .acceso-fila { grid-template-columns: 1fr; gap: 6px; }
 }
@@ -266,7 +280,13 @@
 .aviso-contratado .form-actions { margin-top: 12px; }
 
 /* Calendario de Mi horario (v1.7): días que trabajas, que libras y cierres del restaurante. */
-.calendario-horario { margin-top: 20px; padding: 0 20px; }
+/* Mi horario: una sola capa de padding (24 px) para los datos y el calendario, así todo queda alineado con el borde del panel. */
+.mi-horario-datos { padding: 20px 24px; border-bottom: 1px solid #eef0f5; }
+.mi-horario-datos h3 { margin: 0 0 10px; font: 700 13px Manrope, sans-serif; color: #293448; }
+.mi-horario-datos dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 12px; }
+.mi-horario-datos dt { color: #6b7588; }
+.mi-horario-datos dd { margin: 0; color: #2c3647; font-weight: 600; }
+.calendario-horario { padding: 20px 24px 24px; }
 .calendario-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .calendario-mes { font-size: 16px; }
 .calendario-tabla { width: calc(100% + 12px); margin: 0 -6px; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
@@ -291,3 +311,13 @@
 .swatch.estado-0 { background: #eaf7f1; border-color: #7fcca6; }
 .swatch.estado-1 { background: #f6f4ff; border-color: #a79cf0; }
 .swatch.estado-2 { background: #f1f2f5; border-color: #9aa0ae; }
+
+/* Buscador pequeño de las listas de personal (filtra mientras se escribe). */
+.buscador-personal { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.buscador-personal input[type='search'] { width: 9rem; padding: 0.3rem 0.5rem; border: 1px solid #d6d9e0; border-radius: 6px; font: inherit; font-size: 0.85rem; }
+
+/* Letras que coinciden con la búsqueda de personal (como Ctrl+F). */
+.resaltado-busqueda { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* Buscador más chico en Equipo en vivo. */
+.buscador-personal.compacto input[type='search'] { width: 7.5rem; }

@@ -26,7 +26,9 @@ public class PlantillaPersonalTests
         foreach (var turno in new[] { TurnoFijo.Manana, TurnoFijo.Tarde })
         {
             var delTurno = empleados.Where(e => e.Turno == turno).ToList();
-            foreach (var dia in Enum.GetValues<DayOfWeek>().Where(d => d != DayOfWeek.Saturday))
+            // Todo el personal libra domingo; de lunes a viernes trabajan todos.
+            Assert.All(delTurno, e => Assert.Equal(DayOfWeek.Sunday, e.DiaLibre));
+            foreach (var dia in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
             {
                 Assert.True(delTurno.Count(e => e.DiaLibre != dia) >= 10, $"{turno} {dia}");
             }
@@ -39,12 +41,26 @@ public class PlantillaPersonalTests
     }
 
     [Fact]
-    public void CargoSinTipoDeCuenta_NoTienePuestos()
+    public void CargoSinTipoDeCuenta_TambienTienePuestos()
     {
         var bartender = new Cargo { Id = Guid.NewGuid(), Nombre = "Bartender", CantidadPorTurno = 2 };
 
-        Assert.Empty(PlantillaPersonal.Puestos([bartender], [], [Salon]));
-        Assert.Null(PlantillaPersonal.Asignar(bartender, [], [Salon]));
+        Assert.Equal(2, PlantillaPersonal.Puestos([bartender], [], [Salon]).Count);
+        Assert.NotNull(PlantillaPersonal.Asignar(bartender, [], [Salon]));
+    }
+
+    [Fact]
+    public void CargoPorTurno_CuentaAlEmpleadoAunqueTengaZonaComoEtiqueta()
+    {
+        // Un cocinero con zona (Terraza) sigue contando en su puesto por turno: la zona no cambia el conteo.
+        var cocinero = new Cargo { Id = Guid.NewGuid(), Nombre = "Cocinero", CantidadPorTurno = 1 };
+        var empleados = new List<Empleado> { new() { CargoId = cocinero.Id, Activo = true, ZonaId = Salon.Id, Turno = TurnoFijo.Manana } };
+
+        var manana = PlantillaPersonal.Puestos([cocinero], empleados, [Salon]).Single(p => p.Turno == TurnoFijo.Manana);
+        // Por turno se necesitan dos por cada persona que trabaja (sábados alternos): 1 × 2 = 2, y hay 1.
+        Assert.Equal(1, manana.Hay);
+        Assert.Equal(2, manana.Necesarios);
+        Assert.Equal(1, manana.Faltan);
     }
 
     [Fact]

@@ -118,35 +118,6 @@ public class InventarioSqlServerIntegrationTests : IClassFixture<InventarioSqlSe
         Assert.Equal(Enumerable.Range(1, guardadas).Select(i => (decimal)i), kardex);
     }
 
-    [Fact]
-    public async Task La_Misma_Visita_Procesada_A_La_Vez_Descuenta_Una_Sola_Vez()
-    {
-        var insumoId = await CrearInsumoAsync($"Pollo {Guid.NewGuid():N}");
-        await RecetaYEntradaAsync(insumoId);
-        var visitaId = Guid.NewGuid();
-
-        async Task<bool?> ProcesarAsync()
-        {
-            await using var scope = _servicios.CreateAsyncScope();
-            try
-            {
-                return await scope.ServiceProvider.GetRequiredService<IMovimientoInventarioService>()
-                    .RegistrarSalidasTeoricasAsync(new DateOnly(2026, 11, 18), 4, true, visitaId, default);
-            }
-            catch (InventarioConflictoConcurrenciaException)
-            {
-                return null; // El otro guardó primero; Reservas registra el fallo en el log.
-            }
-        }
-
-        var resultados = await Task.WhenAll(Task.Run(ProcesarAsync), Task.Run(ProcesarAsync));
-
-        Assert.Equal(1, resultados.Count(r => r == true));
-        Assert.False(await ProcesarAsync());
-        // 4 personas × 0.5 kg = 2 kg, una sola vez.
-        Assert.Equal(8, await StockAsync(insumoId));
-    }
-
     private async Task<Guid> CrearInsumoAsync(string nombre)
     {
         await using var scope = _servicios.CreateAsyncScope();
@@ -158,20 +129,6 @@ public class InventarioSqlServerIntegrationTests : IClassFixture<InventarioSqlSe
             .CrearAsync(new GuardarInsumoRequest(nombre, categoria.Id, unidad.Id, 0, 10, false, null), default);
         Assert.True(insumo.IsSuccess, insumo.Error);
         return insumo.Value!.Id;
-    }
-
-    // Plato propio del insumo (100 % de demanda, 1 porción de 0.5 kg) y 10 kg en stock.
-    private async Task RecetaYEntradaAsync(Guid insumoId)
-    {
-        await using var scope = _servicios.CreateAsyncScope();
-        var catalogos = scope.ServiceProvider.GetRequiredService<ICatalogoInventarioService>();
-        var platos = scope.ServiceProvider.GetRequiredService<IPlatoService>();
-        var sufijo = Guid.NewGuid().ToString("N")[..8];
-        var categoria = (await catalogos.CrearCategoriaPlatoAsync(new GuardarCategoriaRequest($"Platos {sufijo}"), default)).Value!;
-        var plato = (await platos.CrearAsync(new GuardarPlatoRequest($"Plato {sufijo}", categoria.Id, 300, 100, true), default)).Value!;
-        Assert.True((await platos.GuardarRecetaAsync(plato.Plato.Id, new GuardarRecetaRequest(1, null, [new LineaRecetaRequest(insumoId, 0.5m)]), default)).IsSuccess);
-        Assert.True((await scope.ServiceProvider.GetRequiredService<IMovimientoInventarioService>()
-            .RegistrarAsync(new RegistrarMovimientoRequest(insumoId, "Entrada", 10, null, null, null, null), null, default)).IsSuccess);
     }
 
     private async Task<decimal> StockAsync(Guid insumoId)

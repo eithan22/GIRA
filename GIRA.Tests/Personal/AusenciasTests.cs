@@ -2,13 +2,16 @@ using System.Net;
 using System.Net.Http.Json;
 using GIRA.Application.Common;
 using GIRA.Application.DTOs.Personal;
+using GIRA.Application.Events.Personal;
 using GIRA.Application.Interfaces.Repository.Personal;
+using GIRA.Application.Interfaces.Services.Reservas;
 using GIRA.Application.Services.Personal;
 using GIRA.Application.Validations.Personal;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Entities.Personal;
 using GIRA.Domain.Enums.Personal;
 using GIRA.Tests.Api;
+using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GIRA.Tests.Personal;
@@ -49,6 +52,39 @@ public class AusenciasTests : IAsyncLifetime
         Assert.True(resultado.IsSuccess);
         Assert.Equal(EstadoAusencia.Solicitada, resultado.Value!.Estado);
         Assert.Single(repo.Ausencias);
+    }
+
+    [Fact]
+    public async Task Servicio_Crear_PublicaSolicitudConNombreTipoYFechas()
+    {
+        var repo = new RepositorioAusenciasEnMemoria();
+        var publicador = new PublicadorFalso();
+
+        var resultado = await Servicio(repo, publicador: publicador).CrearAsync(
+            new AusenciaRequest(Ana, Desde, Desde.AddDays(2), TipoAusencia.Vacaciones, "Viaje"), default);
+
+        Assert.True(resultado.IsSuccess);
+        var evento = Assert.IsType<AusenciaSolicitadaEvent>(Assert.Single(publicador.Publicados));
+        Assert.Equal(repo.Ausencias.Single().Id, evento.AusenciaId);
+        Assert.Equal("Ana Pérez", evento.NombreEmpleado);
+        Assert.Equal(TipoAusencia.Vacaciones, evento.Tipo);
+        Assert.Equal(Desde, evento.FechaDesde);
+        Assert.Equal(Desde.AddDays(2), evento.FechaHasta);
+    }
+
+    [Fact]
+    public async Task Servicio_CrearQueFalla_NoPublicaNada()
+    {
+        var publicador = new PublicadorFalso();
+
+        // Fechas invertidas: la validación rechaza antes de guardar.
+        await Servicio(new RepositorioAusenciasEnMemoria(), publicador: publicador).CrearAsync(
+            new AusenciaRequest(Ana, Desde.AddDays(2), Desde, TipoAusencia.Permiso, null), default);
+        // Empleado inexistente: tampoco se guarda ni se avisa.
+        await Servicio(new RepositorioAusenciasEnMemoria(), empleadoExiste: false, publicador: publicador).CrearAsync(
+            new AusenciaRequest(Ana, Desde, Desde, TipoAusencia.Permiso, null), default);
+
+        Assert.Empty(publicador.Publicados);
     }
 
     [Fact]
@@ -172,8 +208,20 @@ public class AusenciasTests : IAsyncLifetime
         _cliente.UsarToken(token);
     }
 
-    private static AusenciaService Servicio(RepositorioAusenciasEnMemoria repo, bool empleadoExiste = true) =>
-        new(repo, new RepositorioEmpleadosFalso(empleadoExiste), new AusenciaRequestValidator());
+    private static AusenciaService Servicio(RepositorioAusenciasEnMemoria repo, bool empleadoExiste = true, PublicadorFalso? publicador = null) =>
+        new(repo, new RepositorioEmpleadosFalso(empleadoExiste), new AusenciaRequestValidator(), publicador ?? new PublicadorFalso());
+
+    private sealed class PublicadorFalso : IPublicadorEventosSeguro
+    {
+        public List<INotification> Publicados { get; } = [];
+
+        public Task PublicarAsync<TEvento>(TEvento evento, string referencia, CancellationToken cancellationToken)
+            where TEvento : INotification
+        {
+            Publicados.Add(evento);
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed class RepositorioAusenciasEnMemoria : IAusenciaRepository
     {
@@ -203,7 +251,7 @@ public class AusenciasTests : IAsyncLifetime
             Task.FromResult<IReadOnlyList<Empleado>>([]);
 
         public Task<Empleado?> BuscarAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult<Empleado?>(existe ? new Empleado { Id = id, Activo = true } : null);
+            Task.FromResult<Empleado?>(existe ? new Empleado { Id = id, Activo = true, Nombre = "Ana", Apellido = "Pérez" } : null);
 
         public Task<bool> ExisteCedulaAsync(string cedula, Guid? excluirId, CancellationToken cancellationToken) => Task.FromResult(false);
         public void Agregar(Empleado empleado) { }

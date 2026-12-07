@@ -7,7 +7,7 @@ import { ROLES_GESTIONAR, aNumero, dinero, mensajeError, numero, soloDecimal, so
 import { inventarioService, todosLosInsumos } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
 
-const VACIO = { nombre: '', categoriaPlatoId: '', precio: '', porcentajeDemanda: '', activo: true };
+const VACIO = { nombre: '', categoriaPlatoId: '', precio: '', porcentajeDemanda: '', activo: true, requierePreparacion: true };
 
 /**
  * Ruta /inventario/platos: platos con su % de demanda (RN-INV-05) y sus recetas (RF-INV-03, RF-INV-04).
@@ -56,7 +56,7 @@ export default function Platos() {
   async function guardar(evento) {
     evento.preventDefault();
     const f = editando.form;
-    const cuerpo = { nombre: f.nombre, categoriaPlatoId: f.categoriaPlatoId, precio: aNumero(f.precio) ?? 0, porcentajeDemanda: aNumero(f.porcentajeDemanda) ?? -1, activo: f.activo };
+    const cuerpo = { nombre: f.nombre, categoriaPlatoId: f.categoriaPlatoId, precio: aNumero(f.precio) ?? 0, porcentajeDemanda: aNumero(f.porcentajeDemanda) ?? -1, activo: f.activo, requierePreparacion: f.requierePreparacion !== false };
     setOcupado(true);
     try {
       if (editando.id) await inventarioService.actualizarPlato(editando.id, cuerpo);
@@ -165,6 +165,8 @@ export default function Platos() {
               <label className="form-field"><span>% de demanda <i>*</i></span><input {...campo('porcentajeDemanda', soloDecimal)} inputMode="decimal" required /><small className="field-hint">De cada 100 clientes, cuántos lo piden.</small></label>
             </div>
             <label className="inv-check"><input type="checkbox" checked={editando.form.activo} onChange={campo('activo').onChange} /> Activo (está en el menú)</label>
+            <label className="inv-check"><input type="checkbox" checked={editando.form.requierePreparacion} onChange={campo('requierePreparacion').onChange} /> Pasa por cocina antes de servirse</label>
+            <small className="field-hint">Desmárcalo en bebidas y artículos sin preparación: se sirven sin esperar la señal de cocina.</small>
             <div className="modal-actions">
               <button type="button" className="button button-secondary" onClick={() => setEditando(null)} disabled={ocupado}>Cancelar</button>
               <button type="submit" className="button button-primary" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>

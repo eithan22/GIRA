@@ -71,6 +71,21 @@ public class EmpleadoServiceTests
     }
 
     [Fact]
+    public async Task Crear_TurnoYGrupoSinDiaLibre_ElSistemaLoAsignaDeDomingoAViernes()
+    {
+        var cargoId = Guid.NewGuid();
+        var servicio = CrearServicio(new RepositorioEmpleadosEnMemoria(), new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Tarde, DiaLibre = null, Grupo = GrupoSabado.B }, default);
+
+        Assert.True(resultado.IsSuccess);
+        var empleado = resultado.Value!.Empleado;
+        Assert.Equal(TurnoFijo.Tarde, empleado.Turno);
+        Assert.Equal(GrupoSabado.B, empleado.Grupo);
+        Assert.NotEqual(DayOfWeek.Saturday, empleado.DiaLibre);
+    }
+
+    [Fact]
     public async Task Listar_MarcaSoloALosEmpleadosConCuenta()
     {
         var cargoId = Guid.NewGuid();
@@ -169,12 +184,25 @@ public class EmpleadoServiceTests
     }
 
     [Fact]
+    public async Task Crear_FueraDePlataforma_CargoConCuenta_DevuelveValidacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Email = null, ConCuenta = false }, default);
+
+        Assert.Equal(ErrorType.Validation, resultado.Type);
+        Assert.Empty(empleados.Empleados);
+    }
+
+    [Fact]
     public async Task Crear_FueraDePlataforma_NoCreaCuentaNiContrasena()
     {
         var cargoId = Guid.NewGuid();
         var empleados = new RepositorioEmpleadosEnMemoria();
         var usuarios = new UsuariosFalso();
-        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), usuarios: usuarios);
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId, rolCuenta: null), usuarios: usuarios);
 
         var resultado = await servicio.CrearAsync(Datos(cargoId) with { Email = null, ConCuenta = false }, default);
 
@@ -204,22 +232,63 @@ public class EmpleadoServiceTests
         var empleados = new RepositorioEmpleadosEnMemoria();
         var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
 
-        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Tarde, DiaLibre = DayOfWeek.Wednesday, Grupo = GrupoSabado.B }, default);
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Tarde, DiaLibre = DayOfWeek.Sunday, Grupo = GrupoSabado.B }, default);
 
         Assert.True(resultado.IsSuccess);
         var empleado = empleados.Empleados.Single();
         Assert.Equal(TurnoFijo.Tarde, empleado.Turno);
-        Assert.Equal(DayOfWeek.Wednesday, empleado.DiaLibre);
+        Assert.Equal(DayOfWeek.Sunday, empleado.DiaLibre);
     }
 
     [Fact]
-    public async Task Crear_HorarioElegidoIncompleto_DevuelveValidacion()
+    public async Task Crear_DiaLibreQueNoEsDomingo_DevuelveValidacion()
     {
         var cargoId = Guid.NewGuid();
         var empleados = new RepositorioEmpleadosEnMemoria();
         var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
 
-        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = TurnoFijo.Manana, DiaLibre = null }, default);
+        var resultado = await servicio.CrearAsync(Elegido(cargoId, "00100000011", TurnoFijo.Manana, GrupoSabado.A) with { DiaLibre = DayOfWeek.Wednesday }, default);
+
+        Assert.Equal(ErrorType.Validation, resultado.Type);
+        Assert.Empty(empleados.Empleados);
+    }
+
+    [Fact]
+    public async Task Crear_PorTurnoConZona_GuardaLaZonaComoEtiqueta()
+    {
+        var cargoId = Guid.NewGuid();
+        var zonaId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var mesas = new List<Mesa> { new() { ZonaId = zonaId, Activa = true } };
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), mesas: mesas);
+
+        var resultado = await servicio.CrearAsync(Elegido(cargoId, "00100000011", TurnoFijo.Manana, GrupoSabado.A) with { ZonaId = zonaId }, default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Equal(zonaId, empleados.Empleados.Single().ZonaId);
+    }
+
+    [Fact]
+    public async Task Crear_ZonaSinMesasActivas_DevuelveValidacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Elegido(cargoId, "00100000011", TurnoFijo.Manana, GrupoSabado.A) with { ZonaId = Guid.NewGuid() }, default);
+
+        Assert.Equal(ErrorType.Validation, resultado.Type);
+        Assert.Empty(empleados.Empleados);
+    }
+
+    [Fact]
+    public async Task Crear_SoloDiaLibreSinTurnoNiGrupo_DevuelveValidacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Turno = null, DiaLibre = DayOfWeek.Monday, Grupo = null }, default);
 
         Assert.Equal(ErrorType.Validation, resultado.Type);
         Assert.Empty(empleados.Empleados);
@@ -344,6 +413,169 @@ public class EmpleadoServiceTests
         Assert.False(usuarios.CuentaActiva);
     }
 
+    [Fact]
+    public async Task Activar_PuestoYaCompleto_DevuelveConflictoYNoActiva()
+    {
+        // 1 por turno → 2 necesarios en la Mañana. Ya trabajan 2; el que estaba desactivado no puede volver.
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        empleados.Empleados.Add(EmpleadoEnTurno(cargoId, "00100000011", TurnoFijo.Manana, activo: true));
+        empleados.Empleados.Add(EmpleadoEnTurno(cargoId, "00100000022", TurnoFijo.Manana, activo: true));
+        var inactivo = EmpleadoEnTurno(cargoId, "00100000033", TurnoFijo.Manana, activo: false);
+        empleados.Empleados.Add(inactivo);
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CambiarEstadoAsync(inactivo.Id, true, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Contains("Ya hay 2 de 2 en el turno de mañana", resultado.Error);
+        Assert.Contains("Desactiva a otra persona", resultado.Error);
+        Assert.False(inactivo.Activo);
+    }
+
+    [Fact]
+    public async Task Activar_PuestoConHueco_ActivaAlEmpleado()
+    {
+        var cargoId = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        empleados.Empleados.Add(EmpleadoEnTurno(cargoId, "00100000011", TurnoFijo.Manana, activo: true));
+        var inactivo = EmpleadoEnTurno(cargoId, "00100000022", TurnoFijo.Manana, activo: false);
+        empleados.Empleados.Add(inactivo);
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.CambiarEstadoAsync(inactivo.Id, true, default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.True(inactivo.Activo);
+    }
+
+    private static Empleado EmpleadoEnTurno(Guid cargoId, string cedula, TurnoFijo turno, bool activo)
+    {
+        var empleado = EmpleadoSinCuenta(Guid.NewGuid(), cargoId);
+        empleado.Cedula = cedula;
+        empleado.Turno = turno;
+        empleado.Activo = activo;
+        return empleado;
+    }
+
+    [Fact]
+    public async Task DarAcceso_EmpleadoSinCuenta_CreaLaCuentaConElRolDelCargoYDevuelveLaContrasena()
+    {
+        var cargoId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        empleados.Empleados.Add(EmpleadoSinCuenta(id, cargoId));
+        var usuarios = new UsuariosFalso();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), usuarios: usuarios);
+
+        var resultado = await servicio.DarAccesoAsync(id, default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Equal("Temporal#1", resultado.Value!.PasswordTemporal);
+        Assert.True(resultado.Value.Empleado.TieneCuenta);
+        Assert.Equal(id, usuarios.Creados.Single().EmpleadoId);
+        Assert.Equal([Roles.Mesero], usuarios.RolesAsignados);
+        Assert.False(empleados.Empleados.Single().IsDeleted);
+    }
+
+    [Fact]
+    public async Task DarAcceso_EmpleadoQueYaTieneCuenta_DevuelveConflicto()
+    {
+        var cargoId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        empleados.Empleados.Add(EmpleadoSinCuenta(id, cargoId));
+        var usuarios = new UsuariosFalso { CuentaDe = id };
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), usuarios: usuarios);
+
+        var resultado = await servicio.DarAccesoAsync(id, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Empty(usuarios.Creados);
+    }
+
+    [Fact]
+    public async Task DarAcceso_CargoSinTipoDeCuenta_DevuelveConflicto()
+    {
+        var cargoId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        empleados.Empleados.Add(EmpleadoSinCuenta(id, cargoId));
+        var usuarios = new UsuariosFalso();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId, rolCuenta: null), usuarios: usuarios);
+
+        var resultado = await servicio.DarAccesoAsync(id, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Empty(usuarios.Creados);
+    }
+
+    [Fact]
+    public async Task DarAcceso_EmpleadoInactivo_DevuelveConflicto()
+    {
+        var cargoId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var inactivo = EmpleadoSinCuenta(id, cargoId);
+        inactivo.Activo = false;
+        empleados.Empleados.Add(inactivo);
+        var usuarios = new UsuariosFalso();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), usuarios: usuarios);
+
+        var resultado = await servicio.DarAccesoAsync(id, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Empty(usuarios.Creados);
+    }
+
+    [Fact]
+    public async Task DarAcceso_SinCorreo_DevuelveValidacion()
+    {
+        var cargoId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        var sinCorreo = EmpleadoSinCuenta(id, cargoId);
+        sinCorreo.Email = null;
+        empleados.Empleados.Add(sinCorreo);
+        var usuarios = new UsuariosFalso();
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), usuarios: usuarios);
+
+        var resultado = await servicio.DarAccesoAsync(id, default);
+
+        Assert.Equal(ErrorType.Validation, resultado.Type);
+        Assert.Empty(usuarios.Creados);
+    }
+
+    [Fact]
+    public async Task DarAcceso_EmpleadoInexistente_DevuelveNoEncontrado()
+    {
+        var cargoId = Guid.NewGuid();
+        var servicio = CrearServicio(new RepositorioEmpleadosEnMemoria(), new RepositorioCargosEnMemoria(cargoId));
+
+        var resultado = await servicio.DarAccesoAsync(Guid.NewGuid(), default);
+
+        Assert.Equal(ErrorType.NotFound, resultado.Type);
+    }
+
+    [Fact]
+    public async Task DarAcceso_CorreoYaEnUso_NoBorraAlEmpleado()
+    {
+        var cargoId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        var empleados = new RepositorioEmpleadosEnMemoria();
+        empleados.Empleados.Add(EmpleadoSinCuenta(id, cargoId));
+        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId), usuarios: new UsuariosFalso { CorreoEnUso = true });
+
+        var resultado = await servicio.DarAccesoAsync(id, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.False(empleados.Empleados.Single().IsDeleted);
+        Assert.Null(resultado.Value);
+    }
+
+    private static Empleado EmpleadoSinCuenta(Guid id, Guid cargoId) =>
+        new() { Id = id, Nombre = "Ana", Apellido = "Pérez", Cedula = "00100000011", Email = "ana@gira.test", CargoId = cargoId, Activo = true };
+
     private static EmpleadoRequest Elegido(Guid cargoId, string cedula, TurnoFijo turno, GrupoSabado grupo) =>
         Datos(cargoId, cedula) with { Turno = turno, DiaLibre = DayOfWeek.Sunday, Grupo = grupo };
 
@@ -354,11 +586,12 @@ public class EmpleadoServiceTests
     private static EmpleadoService CrearServicio(
         RepositorioEmpleadosEnMemoria empleados,
         RepositorioCargosEnMemoria cargos,
-        UsuariosFalso? usuarios = null) =>
+        UsuariosFalso? usuarios = null,
+        IReadOnlyList<Mesa>? mesas = null) =>
         new(
             empleados,
             cargos,
-            new MesasFalsas(),
+            mesas is null ? new MesasFalsas() : new MesasFalsas(mesas),
             new ZonasFalsas(),
             usuarios ?? new UsuariosFalso(),
             new EmpleadoRequestValidator());
@@ -408,16 +641,18 @@ public class EmpleadoServiceTests
         public Task<Cargo?> BuscarAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(id == cargoExistente ? new Cargo { Id = id, Nombre = "Mesero", RolCuenta = rolCuenta, CantidadPorTurno = 1 } : null);
 
-        public Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> ExisteNombreAsync(string nombre, Guid? excluirId, CancellationToken cancellationToken) => Task.FromResult(false);
 
         public void Agregar(Cargo cargo) => throw new NotImplementedException();
 
         public Task GuardarCambiosAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    private sealed class MesasFalsas : IMesaRepository
+    private sealed class MesasFalsas(IReadOnlyList<Mesa> mesas) : IMesaRepository
     {
-        public Task<IReadOnlyList<Mesa>> ListarActivasAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Mesa>>([]);
+        public MesasFalsas() : this([]) { }
+
+        public Task<IReadOnlyList<Mesa>> ListarActivasAsync(CancellationToken cancellationToken) => Task.FromResult(mesas);
     }
 
     private sealed class ZonasFalsas : IZonaRepository

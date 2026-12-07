@@ -2,9 +2,12 @@ using GIRA.Application.Common;
 using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.EventHandlers.Configuracion;
 using GIRA.Application.Events.Inventario;
+using GIRA.Application.Events.Personal;
+using GIRA.Application.Events.Reservas;
 using GIRA.Application.Interfaces.Services.Configuracion;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Enums.Inventario;
+using GIRA.Domain.Enums.Personal;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -70,5 +73,42 @@ public class NotificacionesPorEventosHandlerTests
         Assert.Equal(Gerente, Assert.Single(a).UsuarioId);
         Assert.Equal("Se acabará pronto: Arroz", aviso.Titulo);
         Assert.Equal("Quedan 4.5 kg. Con el consumo proyectado bajará del punto de reorden el 28/11/2026.", aviso.Mensaje);
+    }
+
+    [Fact]
+    public async Task AusenciaSolicitada_AvisaSoloAlAdministrador_ConNombreTipoYFechas()
+    {
+        await _handler.Handle(new AusenciaSolicitadaEvent(
+            Guid.NewGuid(), "Ana Pérez", TipoAusencia.Vacaciones, new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 9)), default);
+
+        Assert.Equal([Roles.Administrador], _consulta.RolesPedidos);
+        var (_, aviso) = Assert.Single(_notificaciones.Enviadas);
+        Assert.Equal("SolicitudAusencia", aviso.Tipo);
+        Assert.Equal("Nueva solicitud de ausencia", aviso.Titulo);
+        Assert.Equal("Ana Pérez pidió vacaciones del 07/12/2026 al 09/12/2026. Revísala en Personal y Turnos.", aviso.Mensaje);
+    }
+
+    [Fact]
+    public async Task PlatoListo_AvisaSoloAlMeseroQueLoRegistro_ConMesaYQuienLoPidio()
+    {
+        var mesero = Guid.NewGuid();
+        await _handler.Handle(new PlatoListoEvent(mesero, Guid.NewGuid(), "Pollo asado", 5, "Juan"), default);
+
+        var (a, aviso) = Assert.Single(_notificaciones.Enviadas);
+        Assert.Equal(mesero, Assert.Single(a).UsuarioId);
+        Assert.Equal("PlatoListo", aviso.Tipo);
+        Assert.Equal("Plato listo: Pollo asado", aviso.Titulo);
+        Assert.Equal("Mesa 5 · Pidió: Juan. Ya puedes llevarlo.", aviso.Mensaje);
+    }
+
+    [Fact]
+    public async Task PlatosRegistrados_AvisaAlaCocina_ConMesaYCantidad()
+    {
+        await _handler.Handle(new PlatosRegistradosEvent(5, 2), default);
+
+        Assert.Equal([Roles.Cocina], _consulta.RolesPedidos);
+        var (_, aviso) = Assert.Single(_notificaciones.Enviadas);
+        Assert.Equal("Nuevo pedido en cocina", aviso.Titulo);
+        Assert.Equal("Mesa 5 · 2 platos.", aviso.Mensaje);
     }
 }

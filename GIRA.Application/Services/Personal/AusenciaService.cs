@@ -1,8 +1,10 @@
 using FluentValidation;
 using GIRA.Application.Common;
 using GIRA.Application.DTOs.Personal;
+using GIRA.Application.Events.Personal;
 using GIRA.Application.Interfaces.Repository.Personal;
 using GIRA.Application.Interfaces.Services.Personal;
+using GIRA.Application.Interfaces.Services.Reservas;
 using GIRA.Domain.Entities.Personal;
 using GIRA.Domain.Enums.Personal;
 
@@ -19,13 +21,19 @@ public class AusenciaService : IAusenciaService
     private readonly IAusenciaRepository _ausencias;
     private readonly IEmpleadoRepository _empleados;
     private readonly IValidator<AusenciaRequest> _validador;
+    private readonly IPublicadorEventosSeguro _publicador;
 
-    /// <summary>Crea el servicio con los repositorios de ausencias y empleados y el validador.</summary>
-    public AusenciaService(IAusenciaRepository ausencias, IEmpleadoRepository empleados, IValidator<AusenciaRequest> validador)
+    /// <summary>Crea el servicio con los repositorios de ausencias y empleados, el validador y el publicador de eventos.</summary>
+    public AusenciaService(
+        IAusenciaRepository ausencias,
+        IEmpleadoRepository empleados,
+        IValidator<AusenciaRequest> validador,
+        IPublicadorEventosSeguro publicador)
     {
         _ausencias = ausencias;
         _empleados = empleados;
         _validador = validador;
+        _publicador = publicador;
     }
 
     /// <inheritdoc />
@@ -45,7 +53,8 @@ public class AusenciaService : IAusenciaService
             return OperationResult.Failure<AusenciaDto>(ErrorType.Validation, mensaje);
         }
 
-        if (await _empleados.BuscarAsync(request.EmpleadoId, cancellationToken) is null)
+        var empleado = await _empleados.BuscarAsync(request.EmpleadoId, cancellationToken);
+        if (empleado is null)
         {
             return OperationResult.Failure<AusenciaDto>(ErrorType.NotFound, EmpleadoNoEncontrado);
         }
@@ -61,6 +70,12 @@ public class AusenciaService : IAusenciaService
         };
         _ausencias.Agregar(ausencia);
         await _ausencias.GuardarCambiosAsync(cancellationToken);
+
+        // Tras guardar, una sola vez: el Administrador se entera por la campana. Si el aviso falla, la solicitud ya quedó guardada.
+        await _publicador.PublicarAsync(
+            new AusenciaSolicitadaEvent(ausencia.Id, $"{empleado.Nombre} {empleado.Apellido}", ausencia.Tipo, ausencia.FechaDesde, ausencia.FechaHasta),
+            $"AusenciaId={ausencia.Id}",
+            cancellationToken);
 
         return OperationResult.Success(ToDto(ausencia));
     }

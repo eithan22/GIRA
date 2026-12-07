@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import {
   ESPACIO_NEUTRO,
   MODULOS,
+  RUTAS_SIN_PONCHE,
+  rutaLibreSinPonche,
   SECCIONES,
   TODOS_LOS_ROLES,
   espacioDeTrabajo,
@@ -46,11 +48,11 @@ const CONTRATO = {
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa', 'Configuración'],
-      personal: ['Empleados', 'Ausencias', 'Cargos'],
+      personal: ['Empleados', 'Ausencias', 'Cargos', 'Equipo en vivo'],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: ['Usuarios'],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Mi atención', 'Cocina'],
     },
     entrada: {
       inicio: '/inicio',
@@ -68,11 +70,11 @@ const CONTRATO = {
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa', 'Configuración'],
-      personal: ['Empleados', 'Ausencias'],
+      personal: ['Empleados', 'Ausencias', 'Equipo en vivo'],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Mi atención', 'Cocina'],
     },
     entrada: {
       inicio: '/inicio',
@@ -84,12 +86,12 @@ const CONTRATO = {
     },
   },
   Supervisor: {
-    menu: ['Inicio', 'Reservas', 'Personal', 'Inventario'],
+    menu: ['Inicio', 'Reservas', 'Inventario'],
     miTrabajo: ['Mi trabajo'],
     pestanas: {
       inicio: [],
       reservas: ['Agenda', 'Mapa'],
-      personal: ['Empleados'],
+      personal: [],
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección'],
       analitica: [],
       seguridad: [],
@@ -98,7 +100,6 @@ const CONTRATO = {
     entrada: {
       inicio: '/inicio',
       reservas: '/reservas/agenda',
-      personal: '/personal/empleados',
       inventario: '/inventario/insumos',
       'mi-trabajo': '/personal/marcaciones',
     },
@@ -113,7 +114,7 @@ const CONTRATO = {
       inventario: [],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Mi atención'],
     },
     entrada: {
       inicio: '/inicio',
@@ -131,7 +132,7 @@ const CONTRATO = {
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos'],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Cocina'],
     },
     entrada: {
       inicio: '/inicio',
@@ -246,6 +247,7 @@ test('la ruta actual decide el módulo activo, también en las rutas hijas y las
     '/seguridad/usuarios/7f3a/editar': 'seguridad',
     '/personal/marcaciones': 'mi-trabajo',
     '/personal/mis-turnos': 'mi-trabajo',
+    '/personal/equipo-en-vivo': 'personal',
     '/personal/mis-ausencias': 'mi-trabajo',
   };
   for (const [ruta, id] of Object.entries(casos)) {
@@ -254,7 +256,10 @@ test('la ruta actual decide el módulo activo, también en las rutas hijas y las
 });
 
 test('las pantallas de «Mi trabajo» no activan el módulo Personal aunque compartan el prefijo /personal', () => {
+  assert.equal(moduloDeRuta('/personal/mis-ausencias').id, 'mi-trabajo');
+  assert.equal(moduloDeRuta('/personal/marcaciones').id, 'mi-trabajo');
   assert.equal(moduloDeRuta('/personal/mis-turnos').id, 'mi-trabajo');
+  assert.equal(moduloDeRuta('/personal/equipo-en-vivo').id, 'personal');
   assert.equal(moduloDeRuta('/personal/empleados').id, 'personal');
 });
 
@@ -264,6 +269,26 @@ test('las rutas transversales y las públicas no pertenecen a ningún módulo', 
   }
   assert.equal(moduloDeRuta(''), null);
   assert.equal(moduloDeRuta(undefined), null);
+});
+
+test('sin ponche solo se abren Inicio, Mi turno, cambiar contraseña y acceso denegado', () => {
+  assert.equal(rutaLibreSinPonche('/inicio'), true);
+  assert.equal(rutaLibreSinPonche('/personal/marcaciones'), true);
+  assert.equal(rutaLibreSinPonche('/personal/marcaciones/'), true);
+  assert.equal(rutaLibreSinPonche('/perfil/cambiar-password'), true);
+  assert.equal(rutaLibreSinPonche('/acceso-denegado'), true);
+  assert.equal(rutaLibreSinPonche('/personal/mi-atencion'), false);
+  assert.equal(rutaLibreSinPonche('/personal/mis-turnos'), false);
+  assert.equal(rutaLibreSinPonche('/inventario/insumos'), false);
+  assert.equal(rutaLibreSinPonche(''), false);
+  assert.equal(rutaLibreSinPonche(null), false);
+});
+
+test('todas las rutas libres sin ponche existen en App.jsx', () => {
+  const rutas = rutasDeApp();
+  for (const ruta of RUTAS_SIN_PONCHE) {
+    assert.ok(rutas.includes(ruta), `${ruta} no está en App.jsx`);
+  }
 });
 
 test('la barra final no cambia el módulo', () => {
@@ -361,7 +386,7 @@ function rolesPorRutaDeApp() {
 
 test('quien ve una pantalla en el menú también puede abrirla (RequireRole de App.jsx)', () => {
   const roles = rolesPorRutaDeApp();
-  assert.deepEqual(roles.get('/personal/empleados'), ['Administrador', 'Gerente', 'Supervisor']);
+  assert.deepEqual(roles.get('/personal/empleados'), ['Administrador', 'Gerente']);
   for (const modulo of MODULOS) {
     for (const pantalla of modulo.pantallas) {
       const permitidos = roles.get(pantalla.ruta);

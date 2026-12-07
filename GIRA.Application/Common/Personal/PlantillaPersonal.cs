@@ -32,9 +32,8 @@ public static class PlantillaPersonal
 
     private static readonly TurnoFijo[] Turnos = [TurnoFijo.Manana, TurnoFijo.Tarde];
 
-    // Domingo a viernes: el sábado no es día libre fijo porque se turna por grupos.
-    private static readonly DayOfWeek[] DiasLibresPosibles =
-        [DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+    /// <summary>Día libre fijo de todo el personal: domingo. El sábado se turna por grupos (A y B).</summary>
+    public const DayOfWeek DiaLibreFijo = DayOfWeek.Sunday;
 
     /// <summary>Hora de entrada y de salida de un turno.</summary>
     /// <remarks>shortcut: TimeOnly no admite 24:00, así que la Tarde termina a las 23:59; cambiar si un turno llega a cruzar la medianoche.</remarks>
@@ -46,11 +45,11 @@ public static class PlantillaPersonal
     public static IEnumerable<DayOfWeek> DiasDeTrabajo(DayOfWeek diaLibre) =>
         Enum.GetValues<DayOfWeek>().Where(d => d != diaLibre);
 
-    /// <summary>Cuántos hay y cuántos hacen falta en cada puesto de los cargos que se pueden contratar (los que tienen rol de cuenta).</summary>
+    /// <summary>Cuántos hay y cuántos hacen falta en cada puesto de todos los cargos, con o sin tipo de cuenta.</summary>
     public static IReadOnlyList<PuestoFaltante> Puestos(IEnumerable<Cargo> cargos, IReadOnlyCollection<Empleado> empleados, IReadOnlyCollection<ZonaMesas> zonas)
     {
         var puestos = new List<PuestoFaltante>();
-        foreach (var cargo in cargos.Where(c => c.RolCuenta is not null))
+        foreach (var cargo in cargos)
         {
             // Por mesas: un puesto por zona. Por turno: un solo puesto sin zona.
             var porZona = cargo.Modo == ModoPersonal.PorMesas
@@ -80,14 +79,18 @@ public static class PlantillaPersonal
             return null;
         }
 
-        // Descanso parejo: el día libre con menos compañeros libres y el grupo de sábado más pequeño.
+        // Grupo de sábado más chico en ese puesto, para que el sábado quede parejo.
         var pares = DelPuesto(empleados, cargo.Id, mejor.ZonaId, mejor.Turno).ToList();
-        var diaLibre = DiasLibresPosibles.MinBy(d => pares.Count(e => e.DiaLibre == d));
+        var diaLibre = DiaLibreFijo;
         var enA = pares.Count(e => e.Grupo == GrupoSabado.A);
         var grupo = enA <= pares.Count - enA ? GrupoSabado.A : GrupoSabado.B;
         return new AsignacionHorario(mejor.ZonaId, mejor.Turno, diaLibre, grupo);
     }
 
+    /// <summary>
+    /// Personas activas de un cargo en un turno. Si el puesto no tiene zona (cargos por turno), cuentan todas sin importar
+    /// la zona que tengan como etiqueta; en los cargos por mesas, solo las de esa zona.
+    /// </summary>
     private static IEnumerable<Empleado> DelPuesto(IEnumerable<Empleado> empleados, Guid cargoId, Guid? zonaId, TurnoFijo turno) =>
-        empleados.Where(e => e.Activo && e.CargoId == cargoId && e.ZonaId == zonaId && e.Turno == turno);
+        empleados.Where(e => e.Activo && e.CargoId == cargoId && (zonaId is null || e.ZonaId == zonaId) && e.Turno == turno);
 }

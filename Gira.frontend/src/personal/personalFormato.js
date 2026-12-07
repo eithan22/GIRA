@@ -23,6 +23,18 @@ export const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Vier
 export const MODO = { POR_TURNO: 0, POR_MESAS: 1 };
 export const GRUPOS = [{ valor: 0, etiqueta: 'Grupo A (libra la semana 1)' }, { valor: 1, etiqueta: 'Grupo B (libra la semana 2)' }];
 
+/** Solo el día libre: "Domingo". */
+export function textoDia(e) {
+  if (e?.diaLibre === null || e?.diaLibre === undefined) return 'Sin horario';
+  return DIAS[e.diaLibre];
+}
+
+/** Solo el grupo del sábado: "Grupo A" o "Grupo B". */
+export function textoGrupo(e) {
+  if (e?.grupo === null || e?.grupo === undefined) return 'Sin grupo';
+  return e.grupo === 1 ? 'Grupo B' : 'Grupo A';
+}
+
 /** "Martes y un sábado sí y otro no (grupo A)". */
 export function textoDescanso(e) {
   if (e?.diaLibre === null || e?.diaLibre === undefined) return 'Sin horario';
@@ -31,8 +43,21 @@ export function textoDescanso(e) {
 
 export const textoTurno = (valor) => TURNOS.find((t) => t.valor === valor)?.etiqueta ?? '—';
 
+// Equipo en vivo: «hoy» muestra a quien le toca trabajar hoy y cuyo turno aún no termina; «todos» muestra a todo el personal.
+export const VISTA_EQUIPO = { HOY: 'hoy', TODOS: 'todos' };
+export function equipoDeVista(equipo, vista) {
+  if (vista === VISTA_EQUIPO.TODOS) return equipo;
+  return equipo.filter((e) => e.leTocaHoy && !e.turnoTerminado);
+}
+
 // Cargos (Administrador): tipos de cuenta que se pueden elegir. El Administrador no se asigna por cargo.
 export const ROLES_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina'];
+
+/**
+ * Un cargo entra a GIRA (conCuenta = true, con rol y modo elegidos) o no (false: se contrata fuera de plataforma,
+ * sin rol y siempre por turno). Mientras no se elija, conCuenta queda en '' y el formulario no deja guardar.
+ */
+const entraAGira = (form) => form.conCuenta === true;
 
 /** Errores del formulario de cargo nuevo: { campo: mensaje }. Vacío si es válido. */
 export function validarCargo(form) {
@@ -41,23 +66,27 @@ export function validarCargo(form) {
   if (!nombre) errores.nombre = 'Escribe el nombre del cargo.';
   else if (nombre.length > 100) errores.nombre = 'El nombre no puede superar 100 caracteres.';
   if (texto(form.descripcion).length > 250) errores.descripcion = 'La descripción no puede superar 250 caracteres.';
-  if (!ROLES_CARGO.includes(form.rolCuenta)) errores.rolCuenta = 'Elige el tipo de cuenta de este cargo.';
+  if (typeof form.conCuenta !== 'boolean') errores.conCuenta = 'Indica si el cargo entra a GIRA.';
+  // Solo los cargos que entran a GIRA necesitan un tipo de cuenta válido.
+  if (entraAGira(form) && !ROLES_CARGO.includes(form.rolCuenta)) errores.rolCuenta = 'Elige el tipo de cuenta.';
   const cantidad = Number(form.cantidad);
+  const porMesas = entraAGira(form) && Number(form.modo) === MODO.POR_MESAS;
   if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 50) {
-    errores.cantidad = Number(form.modo) === MODO.POR_MESAS ? 'Indica entre 1 y 50 mesas por persona.' : 'Indica entre 1 y 50 personas por turno.';
+    errores.cantidad = porMesas ? 'Indica entre 1 y 50 mesas por persona.' : 'Indica entre 1 y 50 personas por turno.';
   }
   return errores;
 }
 
-/** Cuerpo que espera la API para crear un cargo: la cantidad va en el campo que corresponde a su modo. */
+/** Cuerpo que espera la API para crear un cargo: sin cuenta no lleva rol y se cuenta por turno. */
 export function aEnvioCargo(form) {
-  const porMesas = Number(form.modo) === MODO.POR_MESAS;
+  const conCuenta = entraAGira(form);
+  const porMesas = conCuenta && Number(form.modo) === MODO.POR_MESAS;
   const cantidad = Number(form.cantidad);
   return {
     nombre: texto(form.nombre),
     descripcion: texto(form.descripcion) || null,
-    rolCuenta: form.rolCuenta,
-    modo: Number(form.modo),
+    rolCuenta: conCuenta ? form.rolCuenta : null,
+    modo: porMesas ? MODO.POR_MESAS : MODO.POR_TURNO,
     cantidadPorTurno: porMesas ? 0 : cantidad,
     mesasPorEmpleado: porMesas ? cantidad : 1,
   };
@@ -161,14 +190,13 @@ export function aEnvioEmpleado(form) {
     apellido: texto(form.apellido),
     cedula: texto(form.cedula),
     telefono: texto(form.telefono),
-    email: texto(form.email),
+    email: texto(form.email) || null,
     cargoId: form.cargoId,
     fechaIngreso: form.fechaIngreso,
     sueldo: Number(form.sueldo),
     contactos: (form.contactos ?? []).map((c) => ({ nombre: texto(c.nombre), parentesco: texto(c.parentesco), telefono: texto(c.telefono) })),
     zonaId: form.zonaId || null,
     turno: numeroONull(form.turno),
-    diaLibre: numeroONull(form.diaLibre),
     grupo: numeroONull(form.grupo),
     conCuenta: form.conCuenta !== false,
   };
@@ -183,6 +211,11 @@ export function mensajeDeError(error, porDefecto) {
 /** Cuenta de GIRA del empleado: "Con usuario" si tiene cuenta para entrar, "Sin usuario" si es fuera de plataforma. */
 export function etiquetaCuenta(tieneCuenta) {
   return tieneCuenta ? 'Con usuario' : 'Sin usuario';
+}
+
+/** Se puede dar acceso a GIRA si el empleado está activo, tiene correo, no tiene cuenta y su cargo tiene tipo de cuenta. */
+export function puedeDarAcceso(empleado, cargo) {
+  return Boolean(empleado?.activo && !empleado.tieneCuenta && empleado.email && cargo?.rolCuenta);
 }
 
 export function etiquetaEstado(activo) {
@@ -259,4 +292,53 @@ export function formatearHoras(horas) {
   const m = minutos % 60;
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+// Búsqueda tipo Ctrl+F para las listas de personal: cada palabra de la búsqueda debe aparecer en alguno de los textos
+// de la fila. Ignora mayúsculas y acentos, así «mesero» encuentra «Mesero» y «jose» encuentra «José».
+const sinAcentos = (t) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export function coincideBusqueda(textos, busqueda) {
+  const palabras = sinAcentos(busqueda).split(/\s+/).filter(Boolean);
+  if (palabras.length === 0) return true;
+  const texto = sinAcentos(textos.filter(Boolean).join(' '));
+  return palabras.every((p) => texto.includes(p));
+}
+
+// Parte un texto en trozos marcados o no, para resaltar lo que coincide con la búsqueda (como Ctrl+F).
+// Usa el mismo criterio que coincideBusqueda: sin mayúsculas ni acentos, pero con las posiciones del texto original.
+export function resaltarCoincidencias(texto, busqueda) {
+  const original = String(texto ?? '');
+  const palabras = sinAcentos(busqueda).split(/\s+/).filter(Boolean);
+  if (!original || palabras.length === 0) return [{ texto: original, resaltado: false }];
+
+  // Texto plegado letra a letra y, para cada letra plegada, la posición de la letra original que le toca.
+  let plegado = '';
+  const origenDe = [];
+  for (let i = 0; i < original.length; i++) {
+    const letra = sinAcentos(original[i]);
+    for (const c of letra) {
+      plegado += c;
+      origenDe.push(i);
+    }
+  }
+
+  const marcado = new Array(original.length).fill(false);
+  for (const palabra of palabras) {
+    let pos = plegado.indexOf(palabra);
+    while (pos !== -1) {
+      for (let k = 0; k < palabra.length; k++) marcado[origenDe[pos + k]] = true;
+      pos = plegado.indexOf(palabra, pos + 1);
+    }
+  }
+
+  // Agrupa las posiciones seguidas con el mismo estado.
+  const partes = [];
+  let inicio = 0;
+  for (let i = 1; i <= original.length; i++) {
+    if (i === original.length || marcado[i] !== marcado[inicio]) {
+      partes.push({ texto: original.slice(inicio, i), resaltado: marcado[inicio] });
+      inicio = i;
+    }
+  }
+  return partes;
 }
