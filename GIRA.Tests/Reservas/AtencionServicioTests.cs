@@ -24,6 +24,7 @@ public class AtencionServicioTests
     private static readonly Guid MesaSalon = Guid.NewGuid();
     private static readonly Guid Arroz = Guid.NewGuid();
     private static readonly Guid Pollo = Guid.NewGuid();
+    private static readonly Guid Agua = Guid.NewGuid();
 
     private sealed class PedidosFalsos : IPedidoPlatoRepository
     {
@@ -66,7 +67,12 @@ public class AtencionServicioTests
     private sealed class CatalogoFalso : IConsultaCatalogoPlatos
     {
         public Task<IReadOnlyList<PlatoCatalogoDto>> ListarActivosAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PlatoCatalogoDto>>([new PlatoCatalogoDto(Arroz, "Arroz"), new PlatoCatalogoDto(Pollo, "Pollo")]);
+            Task.FromResult<IReadOnlyList<PlatoCatalogoDto>>(
+            [
+                new PlatoCatalogoDto(Arroz, "Arroz"),
+                new PlatoCatalogoDto(Pollo, "Pollo"),
+                new PlatoCatalogoDto(Agua, "Agua", RequierePreparacion: false),
+            ]);
     }
 
     private sealed class PublicadorFalso : IPublicadorEventosSeguro
@@ -264,6 +270,24 @@ public class AtencionServicioTests
         Assert.Equal(ErrorType.Conflict, resultado.Type);
         Assert.Equal("Pendiente", pedidos.Lista[0].Estado.ToString());
         Assert.Empty(publicador.Publicados);
+    }
+
+    [Fact]
+    public async Task Bebida_Queda_Lista_Al_Registrarse_y_Se_Sirve_Sin_Esperar_A_Cocina()
+    {
+        var (servicio, pedidos, publicador) = Crear();
+        await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Agua, 2, "Ana")]), Mesero, default);
+        var id = pedidos.Lista[0].Id;
+
+        var cocina = await servicio.ListarCocinaAsync(default);
+        Assert.Empty(cocina.Value!);
+
+        var resultado = await servicio.ServirAsync(id, Mesero, default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Equal("Servido", resultado.Value!.Estado);
+        var evento = Assert.Single(publicador.Publicados);
+        Assert.Equal(Agua, Assert.Single(evento.Platos).PlatoId);
     }
 
     [Fact]

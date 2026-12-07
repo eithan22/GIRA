@@ -38,8 +38,9 @@ public class PedidoPlato : BaseEntity
     public DateTime? FechaServicio { get; private set; }
 
     /// <summary>
-    /// Momento en que cocina marcó el plato como listo; null mientras no lo esté. No cambia el estado: el plato
-    /// sigue Pendiente hasta que el mesero lo confirma como servido.
+    /// Momento en que el plato quedó listo para servirse: cuando cocina lo marca, o al registrarse si el plato no
+    /// requiere preparación (bebidas). Null mientras no lo esté. No cambia el estado: el plato sigue Pendiente
+    /// hasta que el mesero lo confirma como servido.
     /// </summary>
     public DateTime? FechaListo { get; private set; }
 

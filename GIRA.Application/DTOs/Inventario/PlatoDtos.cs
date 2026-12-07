@@ -1,6 +1,6 @@
 namespace GIRA.Application.DTOs.Inventario;
 
-/// <summary>Plato con su precio, su porcentaje de demanda y cuántas líneas tiene su receta (0 = sin receta).</summary>
+/// <summary>Plato con su precio, su porcentaje de demanda, cuántas líneas tiene su receta (0 = sin receta) y si pasa por cocina.</summary>
 public record PlatoDto(
     Guid Id,
     string Nombre,
@@ -9,10 +9,11 @@ public record PlatoDto(
     decimal Precio,
     decimal PorcentajeDemanda,
     bool Activo,
-    int LineasReceta);
+    int LineasReceta,
+    bool RequierePreparacion);
 
-/// <summary>Alta o edición de un plato.</summary>
-public record GuardarPlatoRequest(string Nombre, Guid CategoriaPlatoId, decimal Precio, decimal PorcentajeDemanda, bool Activo);
+/// <summary>Alta o edición de un plato. Sin <paramref name="RequierePreparacion"/> se asume que pasa por cocina.</summary>
+public record GuardarPlatoRequest(string Nombre, Guid CategoriaPlatoId, decimal Precio, decimal PorcentajeDemanda, bool Activo, bool RequierePreparacion = true);
 
 /// <summary>
 /// Lista de platos con la suma del porcentaje de demanda de los activos. <see cref="Advertencia"/>

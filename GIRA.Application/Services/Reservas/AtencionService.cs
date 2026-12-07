@@ -110,6 +110,7 @@ public class AtencionService : IAtencionService
         }
 
         var fecha = _reloj.HoyLocal();
+        var ahora = _reloj.GetUtcNow().UtcDateTime;
         var nuevos = request.Platos
             .Select(p => new PedidoPlato
             {
@@ -121,9 +122,19 @@ public class AtencionService : IAtencionService
                 PlatoNombre = menu[p.PlatoId].Nombre,
                 Cantidad = p.Cantidad,
                 SolicitadoPor = p.SolicitadoPor.Trim(),
-                CreatedAt = _reloj.GetUtcNow().UtcDateTime
+                CreatedAt = ahora
             })
             .ToList();
+
+        // Lo que no pasa por cocina (bebidas y artículos sin preparación) queda listo al registrarse: se sirve sin
+        // esperar la señal de cocina y no aparece en su lista. No publica PlatoListoEvent: el mesero no necesita aviso.
+        for (var i = 0; i < nuevos.Count; i++)
+        {
+            if (!menu[request.Platos[i].PlatoId].RequierePreparacion)
+            {
+                nuevos[i].MarcarListo(ahora);
+            }
+        }
 
         _pedidos.Agregar(nuevos);
         await _pedidos.GuardarCambiosAsync(cancellationToken);

@@ -23,6 +23,12 @@ public class Plato : BaseEntity
     /// <summary>Solo los platos activos con receta entran en la proyección (RN-INV-04).</summary>
     public bool Activo { get; set; } = true;
 
+    /// <summary>
+    /// true si el plato pasa por cocina antes de servirse. Las bebidas y otros artículos sin preparación van en false:
+    /// al registrarse quedan listos de inmediato, así que no esperan la señal de cocina para servirse.
+    /// </summary>
+    public bool RequierePreparacion { get; set; } = true;
+
     /// <summary>Receta del plato; null si todavía no tiene.</summary>
     public Receta? Receta { get; set; }
 }

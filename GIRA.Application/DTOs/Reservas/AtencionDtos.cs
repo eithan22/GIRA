@@ -1,7 +1,8 @@
 namespace GIRA.Application.DTOs.Reservas;
 
 /// <summary>Plato del menú que el mesero puede registrar.</summary>
-public sealed record PlatoCatalogoDto(Guid Id, string Nombre);
+/// <summary>Plato del menú para registrarlo. <see cref="RequierePreparacion"/> false = bebida o artículo sin cocina (queda listo al registrarse).</summary>
+public sealed record PlatoCatalogoDto(Guid Id, string Nombre, bool RequierePreparacion = true);
 
 /// <summary>Mesa activa a la que el mesero puede llevar platos, con la zona donde está (terraza, salón principal...).</summary>
 public sealed record MesaAtencionDto(Guid Id, int Numero, string Zona);

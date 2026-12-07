@@ -169,6 +169,7 @@ public class PlatoService : IPlatoService
         plato.Precio = request.Precio;
         plato.PorcentajeDemanda = request.PorcentajeDemanda;
         plato.Activo = request.Activo;
+        plato.RequierePreparacion = request.RequierePreparacion;
         return null;
     }
 
@@ -203,7 +204,7 @@ public class PlatoService : IPlatoService
 
     private static PlatoDto ToDto(Plato p) => new(
         p.Id, p.Nombre, p.CategoriaPlatoId, p.CategoriaPlato?.Nombre ?? string.Empty, p.Precio, p.PorcentajeDemanda, p.Activo,
-        p.Receta?.Detalles.Count(d => !d.IsDeleted) ?? 0);
+        p.Receta?.Detalles.Count(d => !d.IsDeleted) ?? 0, p.RequierePreparacion);
 
     private static RecetaDto ToRecetaDto(Plato plato)
     {

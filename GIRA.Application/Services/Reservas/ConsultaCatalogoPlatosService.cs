@@ -22,7 +22,7 @@ public class ConsultaCatalogoPlatosService : IConsultaCatalogoPlatos
         return platos
             .Where(p => p.Activo)
             .OrderBy(p => p.Nombre)
-            .Select(p => new PlatoCatalogoDto(p.Id, p.Nombre))
+            .Select(p => new PlatoCatalogoDto(p.Id, p.Nombre, p.RequierePreparacion))
             .ToList();
     }
 }
