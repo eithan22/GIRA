@@ -227,76 +227,55 @@ public class MovimientoInventarioService : IMovimientoInventarioService
     }
 
     /// <inheritdoc />
-    public async Task<bool> RegistrarSalidasTeoricasAsync(DateOnly fecha, int personas, bool conReserva, Guid visitaId, CancellationToken cancellationToken)
+    public async Task RegistrarSalidasPorPlatosAsync(GIRA.Application.Events.Reservas.PlatosServidosEvent evento, CancellationToken cancellationToken)
     {
-        if (await _movimientos.ExisteDeVisitaAsync(visitaId, cancellationToken))
-        {
-            return false;
-        }
+        var porPlato = (await _platos.ListarActivosConRecetaAsync(cancellationToken)).ToDictionary(p => p.Id);
+        var necesidad = new Dictionary<Guid, decimal>();
 
-        if (personas <= 0)
+        foreach (var servido in evento.Platos)
         {
-            return true;
-        }
-
-        var factores = CalculadoraConsumo.Factores(await _platos.ListarActivosConRecetaAsync(cancellationToken));
-        if (factores.Count == 0)
-        {
-            return true;
-        }
-
-        var referencia = $"Visita {(conReserva ? "con" : "sin")} reserva del {ReglasInventario.Texto(fecha)}, {personas} personas";
-        var insumos = await _insumos.BuscarPorIdsAsync(factores.Keys.ToList(), cancellationToken);
-        var afectados = new List<Insumo>();
-        var nuevas = new List<AlertaInventario>();
-
-        foreach (var insumo in insumos.Where(i => i.Activo))
-        {
-            var pedido = Math.Round(factores[insumo.Id] * personas, 3);
-            if (pedido <= 0)
+            if (!porPlato.TryGetValue(servido.PlatoId, out var plato) || plato.Receta is null || plato.Receta.Porciones <= 0)
             {
                 continue;
             }
 
+            foreach (var detalle in plato.Receta.Detalles)
+            {
+                var porcion = detalle.Cantidad / plato.Receta.Porciones;
+                necesidad[detalle.InsumoId] = necesidad.GetValueOrDefault(detalle.InsumoId) + porcion * servido.Cantidad;
+            }
+        }
+
+        if (necesidad.Count == 0)
+        {
+            return;
+        }
+
+        // Mesa y personas que pidieron, para saber de dónde salió el consumo. El mesero va en el campo Usuario.
+        var pidieron = string.Join(", ", evento.Platos
+            .Select(p => p.SolicitadoPor).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase));
+        var referencia = $"Mesa {evento.MesaNumero} · Platos servidos el {ReglasInventario.Texto(evento.Fecha)} · Pidieron: {pidieron}";
+        if (referencia.Length > 200)
+        {
+            referencia = referencia[..197] + "...";
+        }
+        var insumos = await _insumos.BuscarPorIdsAsync(necesidad.Keys.ToList(), cancellationToken);
+        var afectados = new List<Insumo>();
+        foreach (var insumo in insumos.Where(i => i.Activo))
+        {
+            var pedido = Math.Round(necesidad[insumo.Id], 3);
             var aplicado = Math.Min(pedido, insumo.CantidadStock);
             if (aplicado > 0)
             {
-                var salida = await AplicarAsync(insumo, TipoMovimientoInventario.Salida, -aplicado, null, referencia, null, teorico: true, usuarioId: null, cancellationToken);
-                salida.VisitaId = visitaId;
+                await AplicarAsync(insumo, TipoMovimientoInventario.Salida, -aplicado, null, referencia, null, teorico: true, usuarioId: evento.UsuarioId, cancellationToken);
                 afectados.Add(insumo);
             }
-
-            if (aplicado < pedido)
-            {
-                // RN-INV-02: una salida teórica no deja el stock negativo; queda en cero y se avisa.
-                var unidad = insumo.UnidadMedida?.Abreviatura;
-                var alerta = await _evaluador.AbrirSiNoHayAsync(
-                    insumo.Id,
-                    insumo.CantidadStock,
-                    TipoAlertaInventario.Inconsistencia,
-                    $"Una salida teórica pedía {ReglasInventario.Texto(pedido)} {unidad} y solo había {ReglasInventario.Texto(aplicado)} {unidad}. El stock quedó en 0; revisa con un conteo físico.",
-                    cancellationToken);
-                if (alerta is not null)
-                {
-                    nuevas.Add(alerta);
-                }
-            }
         }
 
-        nuevas.AddRange(await _evaluador.EvaluarAsync(afectados, cancellationToken));
-        try
-        {
-            // Otro fallo sube al publicador de Reservas, que lo registra en el log (no se pierde en silencio).
-            await _insumos.GuardarCambiosAsync(cancellationToken);
-        }
-        catch (InventarioDuplicadoException)
-        {
-            // La misma visita se procesó al mismo tiempo en otro lado y guardó primero (índice único de VisitaId).
-            return false;
-        }
-
-        await _evaluador.PublicarAsync(nuevas, cancellationToken);
-        return true;
+        var alertas = await _evaluador.EvaluarAsync(afectados, cancellationToken);
+        await _insumos.GuardarCambiosAsync(cancellationToken);
+        await _evaluador.PublicarAsync(alertas, cancellationToken);
     }
 
     private async Task<MovimientoInventario> AplicarAsync(

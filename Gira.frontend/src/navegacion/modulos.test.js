@@ -50,7 +50,7 @@ const CONTRATO = {
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: ['Usuarios'],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Mi atención', 'Cocina'],
     },
     entrada: {
       inicio: '/inicio',
@@ -72,7 +72,7 @@ const CONTRATO = {
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos', 'Kardex', 'Alertas', 'Proyección', 'Catálogos'],
       analitica: ['Dashboard'],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Mi atención', 'Cocina'],
     },
     entrada: {
       inicio: '/inicio',
@@ -112,7 +112,7 @@ const CONTRATO = {
       inventario: [],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Mi atención'],
     },
     entrada: {
       inicio: '/inicio',
@@ -130,7 +130,7 @@ const CONTRATO = {
       inventario: ['Insumos', 'Platos y recetas', 'Movimientos'],
       analitica: [],
       seguridad: [],
-      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias'],
+      'mi-trabajo': ['Mi turno', 'Mi horario', 'Mis ausencias', 'Cocina'],
     },
     entrada: {
       inicio: '/inicio',

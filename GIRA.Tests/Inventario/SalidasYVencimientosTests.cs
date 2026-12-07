@@ -45,77 +45,40 @@ public class SalidasYVencimientosTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // --- Salidas teóricas (RF-INV-08, RN-INV-02) ---
+    // --- Platos servidos en Mi atención (descuento por receta) ---
 
     [Fact]
-    public async Task Una_Visita_Completada_Genera_Salidas_Teoricas_Por_Insumo_Caso_De_Prueba_4()
+    public async Task Platos_Servidos_Descuentan_Cada_Insumo_Segun_La_Receta()
     {
-        var (arroz, pollo) = await MenuAsync();
-        var visita = Guid.NewGuid();
+        var arroz = await CrearInsumoAsync(_cliente, "Arroz", 0);
+        var pollo = await CrearInsumoAsync(_cliente, "Pollo", 0);
+        var a = (await CrearPlatoAsync(_cliente, "Plato A", 60)).Plato;
+        var b = (await CrearPlatoAsync(_cliente, "Plato B", 40)).Plato;
+        await GuardarRecetaAsync(_cliente, a.Id, 4, (arroz.Id, 2), (pollo.Id, 1));
+        await GuardarRecetaAsync(_cliente, b.Id, 1, (pollo.Id, 0.5m));
+        await Movimiento(_cliente, arroz.Id, "Entrada", 10);
+        await Movimiento(_cliente, pollo.Id, "Entrada", 10);
 
-        await PublicarAsync(_factory, new VisitaCompletadaEvent(Hoy, Guid.NewGuid(), 5, ConReserva: true, VisitaId: visita));
+        // Plato A: 2 kg de arroz ÷ 4 porciones = 0.5 kg por porción. Pollo: 1 kg ÷ 4 = 0.25 kg por porción de A.
+        // Se sirven 2 porciones de A y 1 de B: arroz 1.0 kg; pollo 2 × 0.25 + 1 × 0.5 = 1.0 kg.
+        var mesero = Guid.NewGuid();
+        await PublicarAsync(_factory, new PlatosServidosEvent(Hoy, Guid.NewGuid(), 5, mesero,
+            [new PlatoServidoItem(a.Id, 2, "Juan"), new PlatoServidoItem(b.Id, 1, "María")]));
 
-        // Arroz: 60 % × 2 kg ÷ 4 porciones = 0.3 kg por persona → 1.5 kg.
-        // Pollo: 60 % × 1 kg ÷ 4 + 40 % × 0.5 kg ÷ 1 = 0.35 kg por persona → 1.75 kg.
-        var salidaArroz = Assert.Single(await SalidasTeoricasAsync(arroz));
-        var salidaPollo = Assert.Single(await SalidasTeoricasAsync(pollo));
-        Assert.Equal((-1.5m, 8.5m), (salidaArroz.Cantidad, salidaArroz.SaldoResultante));
-        Assert.Equal((-1.75m, 8.25m), (salidaPollo.Cantidad, salidaPollo.SaldoResultante));
-        Assert.All([salidaArroz, salidaPollo], s =>
-        {
-            Assert.Equal("Salida", s.Tipo);
-            Assert.Null(s.Usuario);
-            Assert.Equal("Visita con reserva del 18/11/2026, 5 personas", s.Referencia);
-        });
+        Assert.Equal(-1.0m, Assert.Single(await SalidasTeoricasAsync(arroz.Id)).Cantidad);
+        var salidaPollo = Assert.Single(await SalidasTeoricasAsync(pollo.Id));
+        Assert.Equal(-1.0m, salidaPollo.Cantidad);
+        // La referencia dice de qué mesa salió el consumo y quién lo pidió; el mesero queda como usuario del movimiento.
+        Assert.Equal("Mesa 5 · Platos servidos el 18/11/2026 · Pidieron: Juan, María", salidaPollo.Referencia);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var movimiento = await scope.ServiceProvider.GetRequiredService<GiraDbContext>().MovimientosInventario
+            .SingleAsync(m => m.InsumoId == pollo.Id && m.Teorico);
+        Assert.Equal(mesero, movimiento.UsuarioId);
     }
 
-    [Fact]
-    public async Task El_Mismo_Evento_Repetido_No_Descuenta_Dos_Veces_Y_Otra_Visita_Igual_Si()
-    {
-        var (arroz, _) = await MenuAsync();
-        var evento = new VisitaCompletadaEvent(Hoy, Guid.NewGuid(), 2, ConReserva: true, VisitaId: Guid.NewGuid());
-
-        await PublicarAsync(_factory, evento);
-        await PublicarAsync(_factory, evento);
-        Assert.Equal(9.4m, await StockAsync(_cliente, arroz));
-
-        // Mismos datos, otra visita: sí se descuenta.
-        await PublicarAsync(_factory, evento with { VisitaId = Guid.NewGuid() });
-        Assert.Equal(8.8m, await StockAsync(_cliente, arroz));
-        Assert.Equal(2, (await SalidasTeoricasAsync(arroz)).Count);
-    }
-
-    [Fact]
-    public async Task Una_Visita_Sin_Reserva_Descuenta_Lo_Mismo_Que_Una_Con_Reserva()
-    {
-        var (arroz, pollo) = await MenuAsync();
-
-        await PublicarAsync(_factory, new VisitaCompletadaEvent(Hoy, Guid.NewGuid(), 4, ConReserva: true, VisitaId: Guid.NewGuid()));
-        await PublicarAsync(_factory, new VisitaCompletadaEvent(Hoy, Guid.NewGuid(), 4, ConReserva: false, VisitaId: Guid.NewGuid()));
-
-        foreach (var insumo in new[] { arroz, pollo })
-        {
-            var salidas = await SalidasTeoricasAsync(insumo);
-            Assert.Equal(2, salidas.Count);
-            Assert.Equal(salidas[0].Cantidad, salidas[1].Cantidad);
-            Assert.EndsWith("4 personas", salidas[1].Referencia);
-            Assert.StartsWith("Visita sin reserva", salidas[1].Referencia);
-        }
-    }
-
-    [Fact]
-    public async Task Si_No_Alcanza_El_Stock_Queda_En_Cero_Y_Se_Abre_Una_Inconsistencia()
-    {
-        var (arroz, _) = await MenuAsync();
-
-        // 40 personas × 0.3 kg = 12 kg y solo hay 10.
-        await PublicarAsync(_factory, new VisitaCompletadaEvent(Hoy, Guid.NewGuid(), 40, ConReserva: true, VisitaId: Guid.NewGuid()));
-
-        Assert.Equal(0, await StockAsync(_cliente, arroz));
-        Assert.Equal(-10m, Assert.Single(await SalidasTeoricasAsync(arroz)).Cantidad);
-        Assert.Contains(await AlertasAsync(_cliente), a => a.InsumoId == arroz && a.Tipo == "Inconsistencia");
-        Assert.Contains(_publicadas.Eventos, e => e.InsumoId == arroz && e.Tipo == TipoAlertaInventario.Inconsistencia);
-    }
+    private async Task<List<MovimientoDto>> SalidasTeoricasAsync(Guid insumoId) =>
+        (await _cliente.GetFromJsonAsync<KardexDto>($"/api/movimientos?insumoId={insumoId}&hasta={Hoy:yyyy-MM-dd}"))!
+            .Movimientos.Items.Where(m => m.Teorico).ToList();
 
     // --- Lotes y vencimientos (RF-INV-14, RN-INV-11) ---
 
@@ -232,24 +195,6 @@ public class SalidasYVencimientosTests : IAsyncLifetime
 
         Assert.Empty(await VencimientosAsync());
     }
-
-    // Menú de prueba: Plato A (60 %, 4 porciones: 2 kg de arroz y 1 kg de pollo) y Plato B (40 %, 1 porción: 0.5 kg de pollo).
-    private async Task<(Guid Arroz, Guid Pollo)> MenuAsync()
-    {
-        var arroz = await CrearInsumoAsync(_cliente, "Arroz", 0);
-        var pollo = await CrearInsumoAsync(_cliente, "Pollo", 0);
-        var a = (await CrearPlatoAsync(_cliente, "Plato A", 60)).Plato;
-        var b = (await CrearPlatoAsync(_cliente, "Plato B", 40)).Plato;
-        await GuardarRecetaAsync(_cliente, a.Id, 4, (arroz.Id, 2), (pollo.Id, 1));
-        await GuardarRecetaAsync(_cliente, b.Id, 1, (pollo.Id, 0.5m));
-        await Movimiento(_cliente, arroz.Id, "Entrada", 10);
-        await Movimiento(_cliente, pollo.Id, "Entrada", 10);
-        return (arroz.Id, pollo.Id);
-    }
-
-    private async Task<List<MovimientoDto>> SalidasTeoricasAsync(Guid insumoId) =>
-        (await _cliente.GetFromJsonAsync<KardexDto>($"/api/movimientos?insumoId={insumoId}&hasta={Hoy:yyyy-MM-dd}"))!
-            .Movimientos.Items.Where(m => m.Teorico).ToList();
 
     private async Task<Guid> PerecederoConLoteAsync(string nombre, DateOnly vence)
     {

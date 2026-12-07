@@ -23,6 +23,8 @@ public async Task<IActionResult> Crear(...) { ... }
 | `GestionarUsuarios` | Administrador | Seguridad |
 | `OperarReservas` | Administrador, Gerente, Supervisor, Mesero | Reservas |
 | `GestionarSalon` | Administrador, Gerente | Reservas |
+| `AtenderMesas` | Administrador, Gerente, Mesero | Reservas (Mi atención) |
+| `AtenderCocina` | Administrador, Gerente, Cocina | Reservas (Cocina) |
 | `ConsultarInventario` | Administrador, Gerente, Supervisor, Cocina | Inventario |
 | `GestionarInventario` | Administrador, Gerente | Inventario |
 | `RegistrarMovimientos` | Administrador, Gerente, Supervisor, Cocina | Inventario |

@@ -62,6 +62,9 @@ public class GiraDbContext : IdentityDbContext<Usuario, Rol, Guid>
     /// <summary>Visitas de clientes que llegaron sin reserva previa.</summary>
     public DbSet<VisitaSinReserva> VisitasSinReserva => Set<VisitaSinReserva>();
 
+    /// <summary>Platos llevados a las mesas por el personal (Mi atención).</summary>
+    public DbSet<PedidoPlato> PedidosPlato => Set<PedidoPlato>();
+
     /// <summary>Políticas de reserva del restaurante (una sola fila).</summary>
     public DbSet<ConfiguracionRestaurante> ConfiguracionesRestaurante => Set<ConfiguracionRestaurante>();
 

@@ -33,4 +33,7 @@ public interface IEmpleadoService
 
     /// <summary>Horario fijo del empleado, con el nombre de su zona. Falla si no existe.</summary>
     Task<OperationResult<MiHorarioDto>> MiHorarioAsync(Guid empleadoId, CancellationToken cancellationToken);
+
+    /// <summary>Zona del salón a la que está asignado el empleado (Mi atención la usa para limitar sus mesas). Null si no tiene zona o no existe.</summary>
+    Task<Guid?> ZonaAsignadaAsync(Guid empleadoId, CancellationToken cancellationToken);
 }

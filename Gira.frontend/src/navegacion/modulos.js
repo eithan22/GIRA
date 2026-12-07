@@ -15,6 +15,10 @@ const GESTION_Y_SUPERVISION = ['Administrador', 'Gerente', 'Supervisor'];
 const SALON = ['Administrador', 'Gerente', 'Supervisor', 'Mesero'];
 const CONSULTA_INVENTARIO = ['Administrador', 'Gerente', 'Supervisor', 'Cocina'];
 const SOLO_ADMINISTRADOR = ['Administrador'];
+// Mi atención: quien lleva platos a las mesas (el mesero) y la gestión que supervisa el historial.
+const ATENCION_MESAS = ['Administrador', 'Gerente', 'Mesero'];
+// Cocina: los platos que los meseros registran, para marcarlos como listos. Misma política que el backend (AtenderCocina).
+const COCINA_PLATOS = ['Administrador', 'Gerente', 'Cocina'];
 
 /**
  * Secciones del menú lateral, en orden. «Mi trabajo» va aparte, debajo de un divisor.
@@ -160,6 +164,8 @@ export const MODULOS = [
       { etiqueta: 'Mi turno', ruta: '/personal/marcaciones', roles: TODOS_LOS_ROLES },
       { etiqueta: 'Mi horario', ruta: '/personal/mis-turnos', roles: TODOS_LOS_ROLES },
       { etiqueta: 'Mis ausencias', ruta: '/personal/mis-ausencias', roles: TODOS_LOS_ROLES },
+      { etiqueta: 'Mi atención', ruta: '/personal/mi-atencion', roles: ATENCION_MESAS },
+      { etiqueta: 'Cocina', ruta: '/personal/cocina', roles: COCINA_PLATOS },
     ],
   },
 ];

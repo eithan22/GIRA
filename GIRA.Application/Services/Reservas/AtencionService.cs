@@ -1,0 +1,287 @@
+using GIRA.Application.Common;
+using GIRA.Application.DTOs.Reservas;
+using GIRA.Application.Events.Reservas;
+using GIRA.Application.Interfaces.Repository.Reservas;
+using GIRA.Application.Interfaces.Services.Reservas;
+using GIRA.Domain.Entities.Reservas;
+
+namespace GIRA.Application.Services.Reservas;
+
+/// <summary>Implementación de <see cref="IAtencionService"/> (Mi atención).</summary>
+public class AtencionService : IAtencionService
+{
+    /// <summary>Máximo de platos por registro y de porciones por plato.</summary>
+    public const int MaxCantidad = 50;
+
+    /// <summary>Máximo de líneas que trae el historial.</summary>
+    public const int TopeHistorial = 500;
+
+    /// <summary>Largo máximo del nombre de quien pidió el plato.</summary>
+    public const int MaxSolicitante = 80;
+
+    private const int MaxMesas = 200;
+    private const string SinZona = "Sin zona";
+
+    private readonly IPedidoPlatoRepository _pedidos;
+    private readonly IMesaGestionRepository _mesas;
+    private readonly IZonaRepository _zonas;
+    private readonly IZonaDelMesero _zonaDelMesero;
+    private readonly IConsultaCatalogoPlatos _catalogo;
+    private readonly IPublicadorEventosSeguro _publicador;
+    private readonly TimeProvider _reloj;
+
+    /// <summary>Crea el servicio con sus repositorios, la zona del mesero, el catálogo de platos, el publicador de eventos y el reloj.</summary>
+    public AtencionService(
+        IPedidoPlatoRepository pedidos,
+        IMesaGestionRepository mesas,
+        IZonaRepository zonas,
+        IZonaDelMesero zonaDelMesero,
+        IConsultaCatalogoPlatos catalogo,
+        IPublicadorEventosSeguro publicador,
+        TimeProvider reloj)
+    {
+        _pedidos = pedidos;
+        _mesas = mesas;
+        _zonas = zonas;
+        _zonaDelMesero = zonaDelMesero;
+        _catalogo = catalogo;
+        _publicador = publicador;
+        _reloj = reloj;
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<MesaAtencionDto>>> ListarMesasAsync(Guid usuarioId, CancellationToken cancellationToken)
+    {
+        // Un mesero con zona asignada solo ve las mesas de su área; sin zona, ve todas.
+        var zona = await _zonaDelMesero.ObtenerAsync(usuarioId, cancellationToken);
+        var mesas = await _mesas.ListarAsync(zona, true, 1, MaxMesas, cancellationToken);
+        var nombresZona = await _zonas.ObtenerNombresAsync(mesas.Items.Select(m => m.ZonaId).Distinct().ToList(), cancellationToken);
+        IReadOnlyList<MesaAtencionDto> lista = mesas.Items
+            .OrderBy(m => m.Numero)
+            .Select(m => new MesaAtencionDto(m.Id, m.Numero, NombreZona(m.ZonaId, nombresZona)))
+            .ToList();
+        return OperationResult.Success(lista);
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> RegistrarAsync(
+        RegistrarPedidosRequest request, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        if (request.Platos is null || request.Platos.Count == 0)
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(ErrorType.Validation, "Indica al menos un plato.");
+        }
+
+        if (request.Platos.Any(p => p.Cantidad < 1 || p.Cantidad > MaxCantidad))
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(
+                ErrorType.Validation, $"La cantidad de cada plato debe estar entre 1 y {MaxCantidad}.");
+        }
+
+        if (request.Platos.Any(p => string.IsNullOrWhiteSpace(p.SolicitadoPor) || p.SolicitadoPor.Trim().Length > MaxSolicitante))
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(
+                ErrorType.Validation, $"Indica quién pidió cada plato (hasta {MaxSolicitante} caracteres).");
+        }
+
+        var mesa = await _mesas.BuscarPorIdAsync(request.MesaId, cancellationToken);
+        if (mesa is null)
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(ErrorType.NotFound, "La mesa no existe.");
+        }
+
+        if (!mesa.Activa)
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(ErrorType.Validation, "La mesa está inactiva.");
+        }
+
+        var zonaMesero = await _zonaDelMesero.ObtenerAsync(usuarioId, cancellationToken);
+        if (zonaMesero is { } zona && mesa.ZonaId != zona)
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(
+                ErrorType.Validation, "Esa mesa no es de tu zona. Solo puedes atender las mesas de tu área.");
+        }
+
+        var menu = (await _catalogo.ListarActivosAsync(cancellationToken)).ToDictionary(p => p.Id);
+        if (request.Platos.Any(p => !menu.ContainsKey(p.PlatoId)))
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(
+                ErrorType.Validation, "Hay un plato que no existe o está inactivo.");
+        }
+
+        var fecha = _reloj.HoyLocal();
+        var nuevos = request.Platos
+            .Select(p => new PedidoPlato
+            {
+                Id = Guid.NewGuid(),
+                Fecha = fecha,
+                MesaId = mesa.Id,
+                UsuarioId = usuarioId,
+                PlatoId = p.PlatoId,
+                PlatoNombre = menu[p.PlatoId].Nombre,
+                Cantidad = p.Cantidad,
+                SolicitadoPor = p.SolicitadoPor.Trim(),
+                CreatedAt = _reloj.GetUtcNow().UtcDateTime
+            })
+            .ToList();
+
+        _pedidos.Agregar(nuevos);
+        await _pedidos.GuardarCambiosAsync(cancellationToken);
+        await _publicador.PublicarAsync(new PlatosRegistradosEvent(mesa.Numero, nuevos.Count), $"MesaId={mesa.Id}", cancellationToken);
+
+        return OperationResult.Success(await MapearAsync(nuevos, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> PendientesAsync(Guid usuarioId, Guid? mesaId, CancellationToken cancellationToken)
+    {
+        var lista = await _pedidos.ListarPendientesAsync(usuarioId, _reloj.HoyLocal(), mesaId, cancellationToken);
+        return OperationResult.Success(await MapearAsync(lista, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<PedidoPlatoDto>> ServirAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var pedido = await _pedidos.BuscarPorIdAsync(pedidoId, cancellationToken);
+        if (pedido is null || pedido.UsuarioId != usuarioId)
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
+        }
+
+        if (!pedido.MarcarServido(_reloj.GetUtcNow().UtcDateTime))
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya no está pendiente.");
+        }
+
+        await _pedidos.GuardarCambiosAsync(cancellationToken);
+        var mesa = await _mesas.BuscarPorIdAsync(pedido.MesaId, cancellationToken);
+        await _publicador.PublicarAsync(
+            new PlatosServidosEvent(pedido.Fecha, pedido.MesaId, mesa?.Numero ?? 0, pedido.UsuarioId,
+                [new PlatoServidoItem(pedido.PlatoId, pedido.Cantidad, pedido.SolicitadoPor)]),
+            $"PedidoPlatoId={pedido.Id}", cancellationToken);
+
+        return OperationResult.Success((await MapearAsync([pedido], cancellationToken))[0]);
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> ServirMesaAsync(Guid mesaId, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var fecha = _reloj.HoyLocal();
+        var pendientes = await _pedidos.ListarPendientesAsync(usuarioId, fecha, mesaId, cancellationToken);
+        if (pendientes.Count == 0)
+        {
+            return OperationResult.Success<IReadOnlyList<PedidoPlatoDto>>([]);
+        }
+
+        var ahora = _reloj.GetUtcNow().UtcDateTime;
+        foreach (var pedido in pendientes)
+        {
+            pedido.MarcarServido(ahora);
+        }
+
+        await _pedidos.GuardarCambiosAsync(cancellationToken);
+        var mesa = await _mesas.BuscarPorIdAsync(mesaId, cancellationToken);
+        var platos = pendientes.Select(p => new PlatoServidoItem(p.PlatoId, p.Cantidad, p.SolicitadoPor)).ToList();
+        await _publicador.PublicarAsync(
+            new PlatosServidosEvent(fecha, mesaId, mesa?.Numero ?? 0, usuarioId, platos), $"MesaId={mesaId}", cancellationToken);
+
+        return OperationResult.Success(await MapearAsync(pendientes, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<PedidoPlatoDto>> AnularAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var pedido = await _pedidos.BuscarPorIdAsync(pedidoId, cancellationToken);
+        if (pedido is null || pedido.UsuarioId != usuarioId)
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
+        }
+
+        if (!pedido.Anular())
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya no se puede quitar: está listo o servido.");
+        }
+
+        await _pedidos.GuardarCambiosAsync(cancellationToken);
+        return OperationResult.Success((await MapearAsync([pedido], cancellationToken))[0]);
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> HistorialAsync(
+        ListarAtencionRequest request, Guid usuarioId, bool verTodos, CancellationToken cancellationToken)
+    {
+        var hoy = _reloj.HoyLocal();
+        var desde = request.Desde ?? hoy;
+        var hasta = request.Hasta ?? hoy;
+        if (desde > hasta)
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(ErrorType.Validation, "La fecha inicial no puede ser posterior a la final.");
+        }
+
+        // Sin permiso para ver todo, solo lo del propio usuario; el filtro por mesero se ignora.
+        Guid? meseroId = verTodos ? request.MeseroId : usuarioId;
+        var lista = await _pedidos.ListarHistorialAsync(desde, hasta, meseroId, request.MesaId, TopeHistorial, cancellationToken);
+        return OperationResult.Success(await MapearAsync(lista, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> ListarCocinaAsync(CancellationToken cancellationToken)
+    {
+        var lista = await _pedidos.ListarParaCocinaAsync(_reloj.HoyLocal(), cancellationToken);
+        return OperationResult.Success(await MapearAsync(lista, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<PedidoPlatoDto>> MarcarListoAsync(Guid pedidoId, CancellationToken cancellationToken)
+    {
+        var pedido = await _pedidos.BuscarPorIdAsync(pedidoId, cancellationToken);
+        if (pedido is null)
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
+        }
+
+        if (!pedido.MarcarListo(_reloj.GetUtcNow().UtcDateTime))
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya estaba listo o ya no está pendiente.");
+        }
+
+        await _pedidos.GuardarCambiosAsync(cancellationToken);
+        var mesa = await _mesas.BuscarPorIdAsync(pedido.MesaId, cancellationToken);
+        await _publicador.PublicarAsync(
+            new PlatoListoEvent(pedido.UsuarioId, pedido.Id, pedido.PlatoNombre, mesa?.Numero ?? 0, pedido.SolicitadoPor),
+            $"PedidoPlatoId={pedido.Id}", cancellationToken);
+
+        return OperationResult.Success((await MapearAsync([pedido], cancellationToken))[0]);
+    }
+
+    /// <summary>
+    /// Convierte las líneas en DTOs con el número y la zona de cada mesa. Una mesa ya no activa sigue mostrando
+    /// su número y su zona en el historial.
+    /// </summary>
+    private async Task<IReadOnlyList<PedidoPlatoDto>> MapearAsync(IEnumerable<PedidoPlato> pedidos, CancellationToken cancellationToken)
+    {
+        var lista = pedidos.ToList();
+        var mesas = new Dictionary<Guid, Mesa>();
+        foreach (var mesaId in lista.Select(p => p.MesaId).Distinct())
+        {
+            var mesa = await _mesas.BuscarPorIdAsync(mesaId, cancellationToken);
+            if (mesa is not null)
+            {
+                mesas[mesaId] = mesa;
+            }
+        }
+
+        var nombresZona = await _zonas.ObtenerNombresAsync(mesas.Values.Select(m => m.ZonaId).Distinct().ToList(), cancellationToken);
+        return lista
+            .Select(p => Mapear(p, mesas.GetValueOrDefault(p.MesaId), nombresZona))
+            .ToList();
+    }
+
+    private static PedidoPlatoDto Mapear(PedidoPlato p, Mesa? mesa, IReadOnlyDictionary<Guid, string> nombresZona) =>
+        new(p.Id, p.Fecha, p.MesaId, mesa?.Numero ?? 0, mesa is null ? SinZona : NombreZona(mesa.ZonaId, nombresZona),
+            p.UsuarioId, p.PlatoId, p.PlatoNombre, p.Cantidad, p.SolicitadoPor,
+            p.Estado.ToString(), p.FechaServicio, p.FechaListo, p.CreatedAt);
+
+    private static string NombreZona(Guid zonaId, IReadOnlyDictionary<Guid, string> nombresZona) =>
+        nombresZona.TryGetValue(zonaId, out var nombre) ? nombre : SinZona;
+}

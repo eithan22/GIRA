@@ -25,6 +25,8 @@ public static class AutorizacionExtensions
             // Reservas
             Agregar(Politicas.OperarReservas, Roles.Administrador, Roles.Gerente, Roles.Supervisor, Roles.Mesero);
             Agregar(Politicas.GestionarSalon, Roles.Administrador, Roles.Gerente);
+            Agregar(Politicas.AtenderMesas, Roles.Administrador, Roles.Gerente, Roles.Mesero);
+            Agregar(Politicas.AtenderCocina, Roles.Administrador, Roles.Gerente, Roles.Cocina);
 
             // Inventario
             Agregar(Politicas.ConsultarInventario, Roles.Administrador, Roles.Gerente, Roles.Supervisor, Roles.Cocina);

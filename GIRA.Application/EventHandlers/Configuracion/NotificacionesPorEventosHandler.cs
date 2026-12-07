@@ -3,6 +3,7 @@ using GIRA.Application.DTOs.Configuracion;
 using GIRA.Application.Events.Analitica;
 using GIRA.Application.Events.Inventario;
 using GIRA.Application.Events.Personal;
+using GIRA.Application.Events.Reservas;
 using GIRA.Application.Interfaces.Services.Configuracion;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Enums.Inventario;
@@ -20,7 +21,9 @@ public class NotificacionesPorEventosHandler :
     INotificationHandler<AlertaInventarioGeneradaEvent>,
     INotificationHandler<RecomendacionGeneradaEvent>,
     INotificationHandler<EntrenamientoModeloFallidoEvent>,
-    INotificationHandler<AusenciaSolicitadaEvent>
+    INotificationHandler<AusenciaSolicitadaEvent>,
+    INotificationHandler<PlatoListoEvent>,
+    INotificationHandler<PlatosRegistradosEvent>
 {
     private static readonly string[] Gerencia = [Roles.Administrador, Roles.Gerente];
     private static readonly string[] GerenciaYSupervision = [Roles.Administrador, Roles.Gerente, Roles.Supervisor];
@@ -69,6 +72,26 @@ public class NotificacionesPorEventosHandler :
     public Task Handle(AusenciaSolicitadaEvent e, CancellationToken ct) => AvisarRolesAsync(SoloAdministrador,
         _ => Task.FromResult(new AvisoNuevo("SolicitudAusencia", "Nueva solicitud de ausencia",
             $"{e.NombreEmpleado} pidió {e.Tipo.ToString().ToLowerInvariant()} del {Fecha(e.FechaDesde)} al {Fecha(e.FechaHasta)}. Revísala en Personal y Turnos.")), ct);
+
+    /// <summary>Plato listo en cocina: avisa solo al mesero que lo registró, para que lo lleve a la mesa.</summary>
+    public Task Handle(PlatoListoEvent e, CancellationToken ct)
+    {
+        var pidio = string.IsNullOrWhiteSpace(e.SolicitadoPor) ? string.Empty : $" · Pidió: {e.SolicitadoPor}";
+        var aviso = new AvisoNuevo("PlatoListo", $"Plato listo: {e.PlatoNombre}", $"Mesa {e.MesaNumero}{pidio}. Ya puedes llevarlo.");
+        return AvisarUsuarioAsync(e.UsuarioId, aviso, ct);
+    }
+
+    /// <summary>Pedido nuevo de una mesa: avisa a los usuarios de cocina.</summary>
+    public Task Handle(PlatosRegistradosEvent e, CancellationToken ct) => AvisarRolesAsync([Roles.Cocina],
+        _ => Task.FromResult(new AvisoNuevo("PedidoCocina", "Nuevo pedido en cocina",
+            $"Mesa {e.MesaNumero} · {e.Lineas} {(e.Lineas == 1 ? "plato" : "platos")}.")), ct);
+
+    private async Task AvisarUsuarioAsync(Guid usuarioId, AvisoNuevo aviso, CancellationToken ct)
+    {
+        using var scope = _scopes.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<INotificacionService>()
+            .NotificarAsync([new DestinatarioNotificacion(usuarioId, aviso.Tipo)], aviso, ct);
+    }
 
     private async Task AvisarRolesAsync(string[] roles, Func<IConsultaNotificaciones, Task<AvisoNuevo>> armar, CancellationToken ct)
     {

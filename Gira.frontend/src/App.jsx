@@ -20,6 +20,8 @@ import AusenciasPage from './personal/pages/AusenciasPage.jsx';
 import MisTurnosPage from './personal/pages/MisTurnosPage.jsx';
 import EquipoEnVivoPage from './personal/pages/EquipoEnVivoPage.jsx';
 import MisAusenciasPage from './personal/pages/MisAusenciasPage.jsx';
+import MiAtencionPage from './personal/pages/MiAtencionPage.jsx';
+import CocinaPage from './personal/pages/CocinaPage.jsx';
 import CargosPage from './personal/pages/CargosPage.jsx';
 import Insumos from './inventario/pages/Insumos.jsx';
 import Platos from './inventario/pages/Platos.jsx';
@@ -105,6 +107,12 @@ function AuthenticatedApp() {
           <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina']} />}>
             <Route path="personal/mis-turnos" element={<MisTurnosPage />} />
             <Route path="personal/mis-ausencias" element={<MisAusenciasPage />} />
+          </Route>
+          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Mesero']} />}>
+            <Route path="personal/mi-atencion" element={<MiAtencionPage />} />
+          </Route>
+          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Cocina']} />}>
+            <Route path="personal/cocina" element={<CocinaPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

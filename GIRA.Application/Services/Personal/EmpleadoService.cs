@@ -389,6 +389,10 @@ public class EmpleadoService : IEmpleadoService
         return OperationResult.Success(new MiHorarioDto(zona, empleado.Turno, empleado.DiaLibre, empleado.Grupo));
     }
 
+    /// <inheritdoc />
+    public async Task<Guid?> ZonaAsignadaAsync(Guid empleadoId, CancellationToken cancellationToken) =>
+        (await _empleados.BuscarAsync(empleadoId, cancellationToken))?.ZonaId;
+
     /// <summary>Activa o bloquea la cuenta del empleado; devuelve el error si no se pudo, o null si salió bien o no tiene cuenta.</summary>
     private async Task<OperationResult<EmpleadoDto>?> SincronizarCuentaAsync(Guid empleadoId, bool activo, CancellationToken cancellationToken)
     {

@@ -11,6 +11,10 @@ public static class Politicas
     public const string OperarReservas = nameof(OperarReservas);
     /// <summary>Zonas, mesas y franjas horarias.</summary>
     public const string GestionarSalon = nameof(GestionarSalon);
+    /// <summary>Registrar los platos que se llevan a cada mesa y confirmar su entrega (Mi atención): Mesero, Gerente y Administrador.</summary>
+    public const string AtenderMesas = nameof(AtenderMesas);
+    /// <summary>Ver los platos pendientes de cocina y marcarlos listos: Cocina, Gerente y Administrador.</summary>
+    public const string AtenderCocina = nameof(AtenderCocina);
 
     // Inventario
     /// <summary>Consultar insumos y recetas.</summary>

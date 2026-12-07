@@ -80,12 +80,12 @@ public interface IMovimientoInventarioService
     Task<OperationResult<KardexDto>> KardexAsync(KardexRequest request, CancellationToken cancellationToken);
     /// <summary>Genera un ajuste por cada diferencia contra el stock, todo en una transacción. 400 si un insumo no existe o está inactivo.</summary>
     Task<OperationResult<ConteoFisicoResultadoDto>> ConteoFisicoAsync(ConteoFisicoRequest request, Guid? usuarioId, CancellationToken cancellationToken);
+
     /// <summary>
-    /// Registra las salidas teóricas de una visita completada (RF-INV-08). Si una salida pide más de lo que hay,
-    /// el stock queda en cero y se abre una alerta de inconsistencia (RN-INV-02). Devuelve false, sin cambiar
-    /// nada, si esa visita ya se había descontado (GI-462).
+    /// Descuenta del stock los insumos de cada plato servido según su receta (Mi atención): porciones de la
+    /// receta × cantidad servida. Un insumo sin stock suficiente descuenta lo que hay; no abre alertas aquí.
     /// </summary>
-    Task<bool> RegistrarSalidasTeoricasAsync(DateOnly fecha, int personas, bool conReserva, Guid visitaId, CancellationToken cancellationToken);
+    Task RegistrarSalidasPorPlatosAsync(GIRA.Application.Events.Reservas.PlatosServidosEvent evento, CancellationToken cancellationToken);
 }
 
 /// <summary>Alertas de reabastecimiento (RF-INV-09, RF-INV-10, RF-INV-14).</summary>
