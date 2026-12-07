@@ -92,6 +92,7 @@ public class AlertaInventarioService : IAlertaInventarioService
             return OperationResult.Failure<AlertaInventarioDto>(ErrorType.Conflict, "Otra persona cambió la alerta al mismo tiempo; recarga la lista.");
         }
 
+        await _evaluador.PublicarResueltasAsync([id], cancellationToken);
         var lectura = await _alertas.ObtenerLecturaAsync(id, cancellationToken);
         return OperationResult.Success(ToDto(lectura!));
     }

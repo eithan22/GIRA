@@ -37,6 +37,7 @@ public class MiPersonalController : ControllerBase
 
     /// <summary>Lista mis ausencias (solicitadas, aprobadas y rechazadas) (GI-367).</summary>
     [HttpGet("ausencias")]
+    [Authorize(Policy = Politicas.GestionarMisAusencias)]
     [ProducesResponseType<IReadOnlyList<AusenciaDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ListarAusencias(CancellationToken cancellationToken)
@@ -48,6 +49,7 @@ public class MiPersonalController : ControllerBase
 
     /// <summary>Solicita una ausencia para mí. Queda en estado Solicitada hasta que la aprueba el gerente (GI-367, RF-PER-11).</summary>
     [HttpPost("ausencias")]
+    [Authorize(Policy = Politicas.GestionarMisAusencias)]
     [ProducesResponseType<AusenciaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

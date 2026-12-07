@@ -7,7 +7,10 @@
 // muestran. La protección real sigue siendo RequireRole en el enrutador y la autorización del
 // backend. Si cambias una ruta en App.jsx, cambia también la pantalla de aquí.
 
-export const TODOS_LOS_ROLES = ['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina'];
+export const TODOS_LOS_ROLES = ['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina', 'Empleado'];
+
+// Empleado solo ve el Inicio, Mi turno (ponche) y Mi horario. Mis ausencias queda para el resto del personal.
+const SIN_EMPLEADO = TODOS_LOS_ROLES.filter((rol) => rol !== 'Empleado');
 
 // Grupos de roles con el mismo recorte que los bloques de RequireRole en App.jsx.
 const GESTION = ['Administrador', 'Gerente'];
@@ -163,7 +166,7 @@ export const MODULOS = [
     pantallas: [
       { etiqueta: 'Mi turno', ruta: '/personal/marcaciones', roles: TODOS_LOS_ROLES },
       { etiqueta: 'Mi horario', ruta: '/personal/mis-turnos', roles: TODOS_LOS_ROLES },
-      { etiqueta: 'Mis ausencias', ruta: '/personal/mis-ausencias', roles: TODOS_LOS_ROLES },
+      { etiqueta: 'Mis ausencias', ruta: '/personal/mis-ausencias', roles: SIN_EMPLEADO },
       { etiqueta: 'Mi atención', ruta: '/personal/mi-atencion', roles: ATENCION_MESAS },
       { etiqueta: 'Cocina', ruta: '/personal/cocina', roles: COCINA_PLATOS },
     ],

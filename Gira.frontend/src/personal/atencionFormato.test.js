@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  agruparHistorial,
   agruparPendientes,
   armarRegistroAtencion,
   estadoCocinaPedido,
@@ -118,4 +119,18 @@ test('la hora se muestra en Santo Domingo, también si el servidor manda UTC sin
 
 test('la fecha corta sale de aaaa-mm-dd', () => {
   assert.equal(fechaDiaCorta('2026-12-06'), '06/12');
+});
+
+test('el historial junta los platos iguales del mismo día y suma las porciones', () => {
+  const filas = agruparHistorial([
+    { id: 'a', fecha: '2026-12-07', mesaId: 'm1', mesaNumero: 1, solicitadoPor: 'Manuel', platoId: 'p1', platoNombre: 'La bandera', cantidad: 1, estado: 'Servido' },
+    { id: 'b', fecha: '2026-12-07', mesaId: 'm1', mesaNumero: 1, solicitadoPor: 'Manuel', platoId: 'p1', platoNombre: 'La bandera', cantidad: 1, estado: 'Servido' },
+    { id: 'c', fecha: '2026-12-07', mesaId: 'm1', mesaNumero: 1, solicitadoPor: 'Manuel', platoId: 'p2', platoNombre: 'Pollo', cantidad: 1, estado: 'Servido' },
+    { id: 'd', fecha: '2026-12-06', mesaId: 'm1', mesaNumero: 1, solicitadoPor: 'Manuel', platoId: 'p1', platoNombre: 'La bandera', cantidad: 1, estado: 'Servido' },
+  ]);
+  assert.deepEqual(filas.map((f) => [f.platoNombre, f.fecha, f.cantidad]), [
+    ['La bandera', '2026-12-07', 2],
+    ['Pollo', '2026-12-07', 1],
+    ['La bandera', '2026-12-06', 1],
+  ]);
 });

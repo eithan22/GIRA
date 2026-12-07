@@ -35,8 +35,10 @@ public static class Politicas
     public const string ModificarEmpleados = nameof(ModificarEmpleados);
     /// <summary>Activar o desactivar un empleado ya contratado: solo el Administrador (SRS 5.4, v1.7).</summary>
     public const string EditarEmpleados = nameof(EditarEmpleados);
-    /// <summary>Ver el horario propio, marcar entrada y salida y pedir ausencias (todo el staff).</summary>
+    /// <summary>Ver el horario propio y marcar entrada y salida (todo el personal, incluido Empleado).</summary>
     public const string ConsultarMisTurnos = nameof(ConsultarMisTurnos);
+    /// <summary>Ver y pedir las ausencias propias: todo el personal excepto Empleado.</summary>
+    public const string GestionarMisAusencias = nameof(GestionarMisAusencias);
     /// <summary>Ver en vivo qué empleados están trabajando y desde cuándo: solo el Administrador.</summary>
     public const string VerEquipoEnVivo = nameof(VerEquipoEnVivo);
 

@@ -87,12 +87,12 @@ public class EvaluadorAlertasInventario
     /// RN-INV-09: si después de una entrada el stock proyectado queda sobre el punto de reorden, cierra como Atendidas
     /// (por el sistema) las alertas abiertas de stock bajo y quiebre proyectado del insumo. Devuelve cuántas cerró.
     /// </summary>
-    public async Task<int> CerrarPorEntradaAsync(Insumo insumo, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> CerrarPorEntradaAsync(Insumo insumo, CancellationToken cancellationToken)
     {
         var proyeccion = await ProyeccionAlertasAsync(cancellationToken);
         if (proyeccion.Restantes(insumo.Id, insumo.CantidadStock)[^1] <= insumo.PuntoReorden)
         {
-            return 0;
+            return [];
         }
 
         var cerrar = (await AbiertasAsync([insumo.Id], cancellationToken))
@@ -104,7 +104,22 @@ public class EvaluadorAlertasInventario
             alerta.Cerrar(EstadoAlertaInventario.Atendida, usuarioId: null, ahora);
         }
 
-        return cerrar.Count;
+        return cerrar.Select(a => a.Id).ToList();
+    }
+
+    /// <summary>
+    /// Publica <see cref="AlertaInventarioResueltaEvent"/> por cada alerta que acaba de cerrarse (atendida o descartada),
+    /// para que Notificaciones quite sus avisos. Llamar después de guardar.
+    /// </summary>
+    public async Task PublicarResueltasAsync(IEnumerable<Guid> alertaIds, CancellationToken cancellationToken)
+    {
+        foreach (var alertaId in alertaIds)
+        {
+            await _publicador.PublicarAsync(
+                new AlertaInventarioResueltaEvent(alertaId),
+                $"AlertaInventarioId={alertaId}",
+                cancellationToken);
+        }
     }
 
     /// <summary>Abre una alerta de <paramref name="tipo"/> si el insumo no tiene otra abierta de ese tipo; si la tiene, devuelve null.</summary>

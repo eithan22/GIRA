@@ -16,6 +16,8 @@ public class NotificacionConfiguration : IEntityTypeConfiguration<Notificacion>
         builder.Property(n => n.Tipo).HasMaxLength(50).IsRequired();
         builder.Property(n => n.Titulo).HasMaxLength(150).IsRequired();
         builder.Property(n => n.Mensaje).HasMaxLength(500).IsRequired();
+        builder.Property(n => n.Cantidad).HasDefaultValue(1);
         builder.HasIndex(n => new { n.UsuarioId, n.Leida, n.CreatedAt });
+        builder.HasIndex(n => n.ReferenciaId);
     }
 }

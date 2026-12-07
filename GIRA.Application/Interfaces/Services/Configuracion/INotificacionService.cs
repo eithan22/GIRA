@@ -17,4 +17,16 @@ public interface INotificacionService
 
     /// <summary>Marca como leída una notificación propia. NotFound si no existe o es de otro usuario.</summary>
     Task<OperationResult> MarcarLeidaAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Quita una notificación propia de la bandeja (borrado lógico: deja de aparecer y no cuenta como no leída).
+    /// NotFound si no existe o es de otro usuario.
+    /// </summary>
+    Task<OperationResult> EliminarAsync(Guid id, Guid usuarioId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Quita de la bandeja de todos los usuarios los avisos que nacieron de <paramref name="referenciaId"/> (por ejemplo,
+    /// una alerta de inventario que ya se atendió o descartó) y avisa en tiempo real para que desaparezcan de la campana.
+    /// </summary>
+    Task QuitarPorReferenciaAsync(Guid referenciaId, CancellationToken cancellationToken);
 }

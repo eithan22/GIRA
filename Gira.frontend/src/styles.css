@@ -93,6 +93,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .campana-item-titulo { color: #26303f; font-size: 11px; font-weight: 700; }
 .campana-item-mensaje { color: #566173; font-size: 11px; line-height: 1.4; }
 .campana-item-fecha { color: #a2aab8; font-size: 9px; }
+.campana-fila { position: relative; }
+.campana-fila .campana-item { padding-right: 34px; }
+.campana-eliminar { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: #a2aab8; cursor: pointer; }
+.campana-eliminar:hover, .campana-eliminar:focus-visible { color: #26303f; background: #eceef4; outline: none; }
 .page-content { max-width: 1500px; min-height: calc(100vh - 60px); margin: auto; padding: 28px 30px 45px; }
 .page-section { width: 100%; }
 .page-heading-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }

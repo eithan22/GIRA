@@ -102,9 +102,10 @@ public class MovimientoInventarioService : IMovimientoInventarioService
             });
         }
 
+        var resueltas = new List<Guid>();
         if (tipo == TipoMovimientoInventario.Entrada)
         {
-            await _evaluador.CerrarPorEntradaAsync(insumo, cancellationToken);
+            resueltas.AddRange(await _evaluador.CerrarPorEntradaAsync(insumo, cancellationToken));
         }
 
         var nuevas = await _evaluador.EvaluarAsync([insumo], cancellationToken);
@@ -115,6 +116,7 @@ public class MovimientoInventarioService : IMovimientoInventarioService
         }
 
         await _evaluador.PublicarAsync(nuevas, cancellationToken);
+        await _evaluador.PublicarResueltasAsync(resueltas, cancellationToken);
         return OperationResult.Success(ToDto(movimiento, usuario: null));
     }
 

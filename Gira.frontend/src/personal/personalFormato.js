@@ -51,7 +51,7 @@ export function equipoDeVista(equipo, vista) {
 }
 
 // Cargos (Administrador): tipos de cuenta que se pueden elegir. El Administrador no se asigna por cargo.
-export const ROLES_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina'];
+export const ROLES_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina', 'Empleado'];
 
 /**
  * Un cargo entra a GIRA (conCuenta = true, con rol y modo elegidos) o no (false: se contrata fuera de plataforma,

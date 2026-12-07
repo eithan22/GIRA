@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../security/authService.js';
 import './personal.css';
 import { formatearHoras } from './personalFormato.js';
@@ -113,7 +114,7 @@ export default function Marcaciones() {
 
       {esAdministrador ? (
         <section className="panel marcacion-panel" aria-label="Administrador">
-          <p className="marcacion-estado">Tu cuenta de Administrador no tiene ponche. Para ver quién trabaja ahora, usa Equipo en vivo.</p>
+          <p className="marcacion-estado">Tu cuenta de Administrador no tiene ponche. Para ver quién trabaja ahora, usa <Link to="/personal/equipo-en-vivo">Equipo en vivo</Link>.</p>
         </section>
       ) : cargando ? <p role="status">Consultando tu turno…</p> : (
         <section className="panel marcacion-panel" aria-label="Estado de tu turno">

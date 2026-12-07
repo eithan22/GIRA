@@ -21,6 +21,11 @@ public static class Roles
     /// <summary>Prepara los pedidos en cocina.</summary>
     public const string Cocina = "Cocina";
 
+    /// <summary>
+    /// Personal sin funciones de piso: solo puede ponchar su turno, ver su horario y entrar al Inicio.
+    /// </summary>
+    public const string Empleado = "Empleado";
+
     /// <summary>Todos los roles fijos del sistema.</summary>
     public static readonly string[] Todos =
     {
@@ -28,6 +33,7 @@ public static class Roles
         Gerente,
         Supervisor,
         Mesero,
-        Cocina
+        Cocina,
+        Empleado
     };
 }

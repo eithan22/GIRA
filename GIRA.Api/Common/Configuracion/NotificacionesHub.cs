@@ -19,6 +19,9 @@ public class NotificacionesHub : Hub
     /// <summary>Nombre del mensaje que recibe el cliente.</summary>
     public const string MetodoCliente = "notificacion";
 
+    /// <summary>Nombre del mensaje que recibe el cliente cuando una notificación se quita (su id como texto).</summary>
+    public const string MetodoQuitarCliente = "notificacionQuitada";
+
     /// <summary>Grupo de las conexiones de un usuario (puede tener varias pestañas abiertas).</summary>
     public static string Grupo(Guid usuarioId) => $"usuario:{usuarioId}";
 
@@ -50,6 +53,10 @@ public class EmisorNotificacionesSignalR : IEmisorNotificaciones
     /// <inheritdoc />
     public Task EnviarAsync(Guid usuarioId, NotificacionDto notificacion, CancellationToken cancellationToken) =>
         _hub.Clients.Group(NotificacionesHub.Grupo(usuarioId)).SendAsync(NotificacionesHub.MetodoCliente, notificacion, cancellationToken);
+
+    /// <inheritdoc />
+    public Task QuitarAsync(Guid usuarioId, Guid notificacionId, CancellationToken cancellationToken) =>
+        _hub.Clients.Group(NotificacionesHub.Grupo(usuarioId)).SendAsync(NotificacionesHub.MetodoQuitarCliente, notificacionId, cancellationToken);
 }
 
 /// <summary>Registro de SignalR para las notificaciones.</summary>

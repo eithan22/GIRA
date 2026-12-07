@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../security/components/Icon.jsx';
-import { agregarNotificacion, fechaCorta, marcarLeidaLocal, rutaDeNotificacion } from './bandejaNotificaciones.js';
+import { agregarNotificacion, eliminarLocal, fechaCorta, marcarLeidaLocal, rutaDeNotificacion } from './bandejaNotificaciones.js';
 import { notificacionesService } from './notificacionesService.js';
 
 const VACIA = { notificaciones: [], noLeidas: 0 };
@@ -20,7 +20,10 @@ export default function CampanaNotificaciones() {
       .then((datos) => { if (activa) { setBandeja(datos); setError(false); } })
       .catch(() => { if (activa) setError(true); });
     cargar();
-    const conexion = notificacionesService.conectar((nueva) => setBandeja((actual) => agregarNotificacion(actual, nueva)));
+    const conexion = notificacionesService.conectar(
+      (nueva) => setBandeja((actual) => agregarNotificacion(actual, nueva)),
+      (id) => setBandeja((actual) => eliminarLocal(actual, id)),
+    );
     window.addEventListener('focus', cargar);
     return () => {
       activa = false;
@@ -45,6 +48,12 @@ export default function CampanaNotificaciones() {
     if (notificacion.leida) return;
     setBandeja((actual) => marcarLeidaLocal(actual, notificacion.id));
     notificacionesService.marcarLeida(notificacion.id).catch(() => notificacionesService.bandeja().then(setBandeja).catch(() => {}));
+  }
+
+  // Quita el aviso de la bandeja. Si el servidor no lo consigue, se vuelve a cargar la bandeja real.
+  function eliminar(notificacion) {
+    setBandeja((actual) => eliminarLocal(actual, notificacion.id));
+    notificacionesService.eliminar(notificacion.id).catch(() => notificacionesService.bandeja().then(setBandeja).catch(() => {}));
   }
 
   // Marca el aviso como leído y, si tiene pantalla propia, cierra la bandeja y lleva a ella.
@@ -74,11 +83,14 @@ export default function CampanaNotificaciones() {
           {notificaciones.length > 0 && (
             <ul className="campana-lista">
               {notificaciones.map((n) => (
-                <li key={n.id}>
+                <li key={n.id} className="campana-fila">
                   <button type="button" className={`campana-item${n.leida ? '' : ' campana-item-nueva'}`} onClick={() => abrirAviso(n)}>
-                    <span className="campana-item-titulo">{n.titulo}{!n.leida && <span className="sr-only"> (sin leer)</span>}</span>
+                    <span className="campana-item-titulo">{n.titulo}{n.cantidad > 1 && <span> ×{n.cantidad}</span>}{!n.leida && <span className="sr-only"> (sin leer)</span>}</span>
                     <span className="campana-item-mensaje">{n.mensaje}</span>
                     <time className="campana-item-fecha" dateTime={n.fechaCreacion}>{fechaCorta(n.fechaCreacion)}</time>
+                  </button>
+                  <button type="button" className="campana-eliminar" aria-label={`Eliminar notificación: ${n.titulo}`} title="Eliminar" onClick={() => eliminar(n)}>
+                    <Icon name="close" size={12} />
                   </button>
                 </li>
               ))}

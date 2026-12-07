@@ -34,6 +34,14 @@ public class NotificacionServiceTests
             Enviadas.Add(usuarioId);
             return Task.CompletedTask;
         }
+
+        public List<Guid> Quitadas { get; } = [];
+
+        public Task QuitarAsync(Guid usuarioId, Guid notificacionId, CancellationToken cancellationToken)
+        {
+            Quitadas.Add(notificacionId);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class Entorno : IDisposable
@@ -113,5 +121,76 @@ public class NotificacionServiceTests
         var bandeja = await e.Servicio.ListarMiasAsync(ana, leidas: false, default);
         Assert.Equal(0, bandeja.NoLeidas);
         Assert.Empty(bandeja.Notificaciones);
+    }
+
+    [Fact]
+    public async Task Eliminar_DeOtroUsuario_EsNotFound_Y_LaPropiaDesapareceDeLaBandeja()
+    {
+        using var e = new Entorno();
+        var ana = Guid.NewGuid();
+        await e.Servicio.NotificarAsync([new(ana, "Gerente")], Aviso, default);
+        var id = (await e.Contexto.Notificaciones.SingleAsync()).Id;
+
+        var deOtro = await e.Servicio.EliminarAsync(id, Guid.NewGuid(), default);
+        var propia = await e.Servicio.EliminarAsync(id, ana, default);
+
+        Assert.Equal(ErrorType.NotFound, deOtro.Type);
+        Assert.True(propia.IsSuccess);
+        var bandeja = await e.Servicio.ListarMiasAsync(ana, leidas: null, default);
+        Assert.Equal(0, bandeja.NoLeidas);
+        Assert.Empty(bandeja.Notificaciones);
+        // Y no se puede eliminar dos veces: ya no existe para su dueño.
+        Assert.Equal(ErrorType.NotFound, (await e.Servicio.EliminarAsync(id, ana, default)).Type);
+    }
+
+    [Fact]
+    public async Task QuitarPorReferencia_QuitaLosAvisosDeTodosLosUsuarios_Y_NoTocaLosDemas()
+    {
+        using var e = new Entorno();
+        var ana = Guid.NewGuid();
+        var luis = Guid.NewGuid();
+        var alerta = Guid.NewGuid();
+        var otraAlerta = Guid.NewGuid();
+        await e.Servicio.NotificarAsync([new(ana, "Gerente"), new(luis, "Supervisor")], Aviso with { ReferenciaId = alerta }, default);
+        await e.Servicio.NotificarAsync([new(ana, "Gerente")], Aviso with { ReferenciaId = otraAlerta }, default);
+        await e.Servicio.NotificarAsync([new(ana, "Gerente")], Aviso, default);
+
+        await e.Servicio.QuitarPorReferenciaAsync(alerta, default);
+
+        // Ana tenía tres avisos: quedan los dos que no nacieron de la alerta resuelta. Luis tenía uno y se queda sin ninguno.
+        Assert.Equal(2, (await e.Servicio.ListarMiasAsync(ana, leidas: null, default)).Notificaciones.Count);
+        Assert.Empty((await e.Servicio.ListarMiasAsync(luis, leidas: null, default)).Notificaciones);
+        Assert.Equal(2, e.Emisor.Quitadas.Count);
+    }
+
+    [Fact]
+    public async Task Notificar_AvisoAgrupable_SumaUnoAlSinLeerIgual_Y_CreaOtroSiYaSeLeyo()
+    {
+        using var e = new Entorno();
+        var mesero = Guid.NewGuid();
+        var platoListo = new AvisoNuevo("PlatoListo", "Plato listo: Bandera", "Mesa 1. Ya puedes llevarlo.", AgruparSinLeer: true);
+
+        await e.Servicio.NotificarAsync([new(mesero, "Mesero")], platoListo, default);
+        await e.Servicio.NotificarAsync([new(mesero, "Mesero")], platoListo, default);
+
+        var agrupada = await e.Contexto.Notificaciones.SingleAsync();
+        Assert.Equal(2, agrupada.Cantidad);
+
+        await e.Servicio.MarcarLeidaAsync(agrupada.Id, mesero, default);
+        await e.Servicio.NotificarAsync([new(mesero, "Mesero")], platoListo, default);
+
+        // Ya leída: el siguiente plato igual es un aviso nuevo, no se suma al que ya vio.
+        Assert.Equal(2, await e.Contexto.Notificaciones.CountAsync());
+        Assert.Equal(1, (await e.Servicio.ListarMiasAsync(mesero, leidas: false, default)).NoLeidas);
+    }
+
+    [Fact]
+    public async Task QuitarPorReferencia_SinAvisos_NoHaceNada()
+    {
+        using var e = new Entorno();
+
+        await e.Servicio.QuitarPorReferenciaAsync(Guid.NewGuid(), default);
+
+        Assert.Empty(e.Emisor.Quitadas);
     }
 }

@@ -63,7 +63,7 @@ function AuthenticatedApp() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to={home} replace />} />
           <Route path="inicio" element={<Home />} />
-          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina']} />}>
+          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina', 'Empleado']} />}>
             <Route path="personal/marcaciones" element={<Marcaciones />} />
           </Route>
           <Route path="acceso-denegado" element={<AccessDenied />} />
@@ -104,8 +104,10 @@ function AuthenticatedApp() {
           <Route element={<RequireRole roles={['Administrador']} />}>
             <Route path="personal/cargos" element={<CargosPage />} />
           </Route>
-          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina']} />}>
+          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina', 'Empleado']} />}>
             <Route path="personal/mis-turnos" element={<MisTurnosPage />} />
+          </Route>
+          <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Supervisor', 'Mesero', 'Cocina']} />}>
             <Route path="personal/mis-ausencias" element={<MisAusenciasPage />} />
           </Route>
           <Route element={<RequireRole roles={['Administrador', 'Gerente', 'Mesero']} />}>
