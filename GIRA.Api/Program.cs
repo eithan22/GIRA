@@ -16,7 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+// Regla de ponche: el personal que no es Administrador necesita turno abierto (ver TurnoAbiertoRequeridoFilter).
+builder.Services.AddControllers(opciones => opciones.Filters.Add<TurnoAbiertoRequeridoFilter>());
 
 // OpenAPI con esquema Bearer para probar con el token en /swagger (GI-125)
 builder.Services.AddOpenApiConBearer();

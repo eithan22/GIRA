@@ -1,0 +1,7 @@
+/* Regla de ponche: lo que está bloqueado hasta registrar la entrada en Mi turno se ve apagado y no responde al clic. */
+.nav-link-bloqueado,
+.pestana-bloqueada {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}

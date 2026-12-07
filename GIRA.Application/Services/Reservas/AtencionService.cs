@@ -148,6 +148,11 @@ public class AtencionService : IAtencionService
             return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
         }
 
+        if (!pedido.EstaListo)
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "Cocina todavía no ha marcado este plato como listo.");
+        }
+
         if (!pedido.MarcarServido(_reloj.GetUtcNow().UtcDateTime))
         {
             return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya no está pendiente.");
@@ -173,19 +178,27 @@ public class AtencionService : IAtencionService
             return OperationResult.Success<IReadOnlyList<PedidoPlatoDto>>([]);
         }
 
+        // Solo se sirven los platos que cocina ya marcó como listos; los demás siguen pendientes.
+        var listos = pendientes.Where(p => p.EstaListo).ToList();
+        if (listos.Count == 0)
+        {
+            return OperationResult.Failure<IReadOnlyList<PedidoPlatoDto>>(ErrorType.Conflict,
+                "Cocina todavía no ha marcado ningún plato de esta mesa como listo.");
+        }
+
         var ahora = _reloj.GetUtcNow().UtcDateTime;
-        foreach (var pedido in pendientes)
+        foreach (var pedido in listos)
         {
             pedido.MarcarServido(ahora);
         }
 
         await _pedidos.GuardarCambiosAsync(cancellationToken);
         var mesa = await _mesas.BuscarPorIdAsync(mesaId, cancellationToken);
-        var platos = pendientes.Select(p => new PlatoServidoItem(p.PlatoId, p.Cantidad, p.SolicitadoPor)).ToList();
+        var platos = listos.Select(p => new PlatoServidoItem(p.PlatoId, p.Cantidad, p.SolicitadoPor)).ToList();
         await _publicador.PublicarAsync(
             new PlatosServidosEvent(fecha, mesaId, mesa?.Numero ?? 0, usuarioId, platos), $"MesaId={mesaId}", cancellationToken);
 
-        return OperationResult.Success(await MapearAsync(pendientes, cancellationToken));
+        return OperationResult.Success(await MapearAsync(listos, cancellationToken));
     }
 
     /// <inheritdoc />

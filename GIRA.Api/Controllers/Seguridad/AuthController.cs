@@ -1,3 +1,4 @@
+using GIRA.Api.Authorization;
 using GIRA.Api.Common;
 using GIRA.Api.Common.Seguridad;
 using GIRA.Application.DTOs.Seguridad.Auth;
@@ -11,6 +12,7 @@ namespace GIRA.Api.Controllers.Seguridad;
 /// <summary>Autenticación del personal (RF-SEG-01).</summary>
 [ApiController]
 [Route("api/auth")]
+[PermitidoSinTurno] // Iniciar y cerrar sesión no depende del ponche.
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;

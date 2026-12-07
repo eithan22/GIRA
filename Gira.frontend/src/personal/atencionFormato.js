@@ -45,15 +45,65 @@ export function etiquetaEstadoPedido(estado) {
   return { Pendiente: 'Pendiente', Servido: 'Servido', Anulado: 'Anulado' }[estado] ?? estado;
 }
 
+/**
+ * Agrupa los pendientes del mesero por mesa, persona y plato, para verlos como una sola fila con la cantidad
+ * total. Cada línea original se conserva en `idsListos` / `idsEnCocina`, porque cocina y el servicio siguen
+ * trabajando línea por línea. Las filas salen en el orden en que se registraron (la más antigua primero).
+ */
+export function agruparPendientes(pedidos) {
+  const grupos = new Map();
+  for (const pedido of pedidos ?? []) {
+    const solicitadoPor = pedido.solicitadoPor ?? '';
+    const clave = `${pedido.mesaId}|${solicitadoPor}|${pedido.platoId}`;
+    if (!grupos.has(clave)) {
+      grupos.set(clave, {
+        clave,
+        mesaId: pedido.mesaId,
+        mesaNumero: pedido.mesaNumero,
+        zona: pedido.zona,
+        solicitadoPor,
+        platoNombre: pedido.platoNombre,
+        cantidad: 0,
+        lineas: 0,
+        listos: 0,
+        idsListos: [],
+        idsEnCocina: [],
+        creadoEn: pedido.creadoEn,
+      });
+    }
+    const grupo = grupos.get(clave);
+    grupo.cantidad += Number(pedido.cantidad) || 0;
+    grupo.lineas += 1;
+    if (pedido.fechaListo) {
+      grupo.listos += 1;
+      grupo.idsListos.push(pedido.id);
+    } else {
+      grupo.idsEnCocina.push(pedido.id);
+    }
+    if (pedido.creadoEn && pedido.creadoEn < grupo.creadoEn) grupo.creadoEn = pedido.creadoEn;
+  }
+  return [...grupos.values()];
+}
+
+/** Estado de un grupo de pendientes: «Listo», «En cocina» o «2 de 3 listos». */
+export function textoEstadoGrupo(grupo) {
+  if (grupo.listos === grupo.lineas) return 'Listo';
+  if (grupo.listos === 0) return 'En cocina';
+  return `${grupo.listos} de ${grupo.lineas} listos`;
+}
+
 /** Estado de un plato pendiente en cocina: «Listo» cuando cocina lo marcó, «En cocina» mientras no. */
 export function estadoCocinaPedido(pedido) {
   return pedido?.fechaListo ? 'Listo' : 'En cocina';
 }
 
-/** Pendientes de una mesa: texto para el botón «Confirmar todos». */
-export function textoConfirmarTodos(cantidadPendientes) {
-  if (cantidadPendientes === 0) return 'No hay platos pendientes';
-  return cantidadPendientes === 1 ? 'Confirmar 1 plato como servido' : `Confirmar los ${cantidadPendientes} platos como servidos`;
+/**
+ * Texto del botón «Confirmar todos»: cuenta solo los platos que cocina ya marcó como listos.
+ * Sin ninguno listo, el botón explica por qué no se puede pulsar.
+ */
+export function textoConfirmarTodos(cantidadListos) {
+  if (cantidadListos === 0) return 'Ningún plato listo todavía';
+  return cantidadListos === 1 ? 'Servir 1 plato listo' : `Servir los ${cantidadListos} platos listos`;
 }
 
 /** Hora corta en Santo Domingo, de un instante ISO del servidor (UTC sin «Z»): «14:05». */

@@ -43,10 +43,16 @@ public class PedidoPlato : BaseEntity
     /// </summary>
     public DateTime? FechaListo { get; private set; }
 
-    /// <summary>Marca la línea como servida. Devuelve false si no estaba pendiente.</summary>
+    /// <summary>true cuando cocina ya marcó el plato como listo.</summary>
+    public bool EstaListo => FechaListo is not null;
+
+    /// <summary>
+    /// Marca la línea como servida. Solo se puede si cocina ya la marcó como lista: el mesero no entrega
+    /// un plato que cocina no terminó. Devuelve false si no estaba pendiente o si aún no está listo.
+    /// </summary>
     public bool MarcarServido(DateTime ahora)
     {
-        if (Estado != EstadoPedidoPlato.Pendiente)
+        if (Estado != EstadoPedidoPlato.Pendiente || !EstaListo)
         {
             return false;
         }

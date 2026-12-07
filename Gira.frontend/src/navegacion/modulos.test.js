@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import {
   ESPACIO_NEUTRO,
   MODULOS,
+  RUTAS_SIN_PONCHE,
+  rutaLibreSinPonche,
   SECCIONES,
   TODOS_LOS_ROLES,
   espacioDeTrabajo,
@@ -267,6 +269,26 @@ test('las rutas transversales y las públicas no pertenecen a ningún módulo', 
   }
   assert.equal(moduloDeRuta(''), null);
   assert.equal(moduloDeRuta(undefined), null);
+});
+
+test('sin ponche solo se abren Inicio, Mi turno, cambiar contraseña y acceso denegado', () => {
+  assert.equal(rutaLibreSinPonche('/inicio'), true);
+  assert.equal(rutaLibreSinPonche('/personal/marcaciones'), true);
+  assert.equal(rutaLibreSinPonche('/personal/marcaciones/'), true);
+  assert.equal(rutaLibreSinPonche('/perfil/cambiar-password'), true);
+  assert.equal(rutaLibreSinPonche('/acceso-denegado'), true);
+  assert.equal(rutaLibreSinPonche('/personal/mi-atencion'), false);
+  assert.equal(rutaLibreSinPonche('/personal/mis-turnos'), false);
+  assert.equal(rutaLibreSinPonche('/inventario/insumos'), false);
+  assert.equal(rutaLibreSinPonche(''), false);
+  assert.equal(rutaLibreSinPonche(null), false);
+});
+
+test('todas las rutas libres sin ponche existen en App.jsx', () => {
+  const rutas = rutasDeApp();
+  for (const ruta of RUTAS_SIN_PONCHE) {
+    assert.ok(rutas.includes(ruta), `${ruta} no está en App.jsx`);
+  }
 });
 
 test('la barra final no cambia el módulo', () => {

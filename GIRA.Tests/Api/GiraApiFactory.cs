@@ -1,3 +1,4 @@
+using GIRA.Api.Authorization;
 using GIRA.Domain.Constants;
 using GIRA.Domain.Entities.Personal;
 using GIRA.Infrastructure.Identity;
@@ -6,6 +7,7 @@ using GIRA.Infrastructure.Persistence.Interceptors;
 using GIRA.Domain.Enums.Personal;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,13 @@ namespace GIRA.Tests.Api;
 public class GiraApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _nombreBase = Guid.NewGuid().ToString();
+
+    /// <summary>
+    /// Si la regla de ponche (turno abierto para el personal) está activa en la prueba. Por defecto no: la mayoría de las
+    /// pruebas de endpoints no tratan del ponche y usan usuarios sin turno, así que el filtro se quita. Las pruebas de la
+    /// regla usan <see cref="GiraApiFactoryConPonche"/>.
+    /// </summary>
+    protected virtual bool ExigirPonche => false;
 
     /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -50,6 +59,22 @@ public class GiraApiFactory : WebApplicationFactory<Program>
                 .UseInMemoryDatabase(_nombreBase)
                 .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
                 .AddInterceptors(sp.GetRequiredService<AuditoriaSaveChangesInterceptor>()));
+
+            if (!ExigirPonche)
+            {
+                services.PostConfigure<MvcOptions>(opciones =>
+                {
+                    // Filters.Add<T>() guarda el filtro como TypeFilterAttribute; se quita solo ese.
+                    for (var i = opciones.Filters.Count - 1; i >= 0; i--)
+                    {
+                        if (opciones.Filters[i] is TypeFilterAttribute { ImplementationType: var tipo }
+                            && tipo == typeof(TurnoAbiertoRequeridoFilter))
+                        {
+                            opciones.Filters.RemoveAt(i);
+                        }
+                    }
+                });
+            }
         });
     }
 

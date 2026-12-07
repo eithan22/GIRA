@@ -4,6 +4,7 @@ import './personal.css';
 import { formatearHoras } from './personalFormato.js';
 import PestanasModulo from '../navegacion/PestanasModulo.jsx';
 import { useAuth } from '../security/AuthContext.jsx';
+import { avisarTurnoActualizado } from '../security/turnoAbierto.js';
 
 const ruta = '/api/personal/marcaciones';
 
@@ -60,6 +61,7 @@ export default function Marcaciones() {
       const respuesta = await api.post(`${ruta}/entrada`);
       setTurno(respuesta.data);
       setExito('Entrada ponchada. Que tengas buen turno.');
+      avisarTurnoActualizado();
     } catch (fallo) {
       setError(mensaje(fallo, 'No se pudo ponchar la entrada.'));
     } finally {
@@ -78,6 +80,7 @@ export default function Marcaciones() {
       setTurno(null);
       setPausa('');
       setExito(`Salida ponchada. Trabajaste ${formatearHoras(respuesta.data.horasTrabajadas)}.`);
+      avisarTurnoActualizado();
     } catch (fallo) {
       setError(mensaje(fallo, 'No se pudo ponchar la salida.'));
     } finally {

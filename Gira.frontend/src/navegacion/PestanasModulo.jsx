@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../security/AuthContext.jsx';
-import { moduloPorId, pantallasPermitidas } from './modulos.js';
+import { useTurno } from '../security/turnoAbierto.js';
+import { moduloPorId, pantallasPermitidas, rutaLibreSinPonche } from './modulos.js';
 
 /**
  * Cómo se pinta cada juego de pestañas. Cada módulo conserva las clases que ya tenía, así que el
@@ -29,6 +30,7 @@ const VARIANTES = {
  */
 export default function PestanasModulo({ moduloId }) {
   const { user } = useAuth();
+  const { bloqueado } = useTurno();
   const modulo = moduloPorId(moduloId);
   const pantallas = pantallasPermitidas(modulo, user?.roles);
   if (pantallas.length < 2) return null;
@@ -36,15 +38,30 @@ export default function PestanasModulo({ moduloId }) {
   const variante = VARIANTES[modulo.variante] ?? VARIANTES.botones;
   return (
     <nav className={variante.nav} aria-label={modulo.etiquetaNavegacion}>
-      {pantallas.map((pantalla) => (
-        <NavLink
-          key={pantalla.ruta}
-          to={pantalla.ruta}
-          className={({ isActive }) => variante.enlace(isActive)}
-        >
-          {pantalla.etiqueta}
-        </NavLink>
-      ))}
+      {pantallas.map((pantalla) => {
+        // Sin ponche, solo las pantallas libres (Mi turno) son enlaces; el resto se muestra deshabilitado.
+        if (bloqueado && !rutaLibreSinPonche(pantalla.ruta)) {
+          return (
+            <span
+              key={pantalla.ruta}
+              className={`${variante.enlace(false)} pestana-bloqueada`}
+              aria-disabled="true"
+              title="Marca tu entrada en Mi turno para entrar a esta sección"
+            >
+              {pantalla.etiqueta}
+            </span>
+          );
+        }
+        return (
+          <NavLink
+            key={pantalla.ruta}
+            to={pantalla.ruta}
+            className={({ isActive }) => variante.enlace(isActive)}
+          >
+            {pantalla.etiqueta}
+          </NavLink>
+        );
+      })}
     </nav>
   );
 }

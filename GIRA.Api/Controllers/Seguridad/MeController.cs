@@ -1,4 +1,5 @@
-﻿using GIRA.Api.Common;
+﻿using GIRA.Api.Authorization;
+using GIRA.Api.Common;
 using GIRA.Application.Common;
 using GIRA.Application.Interfaces.Services.Seguridad.Usuarios;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,7 @@ namespace GIRA.Api.Controllers.Seguridad;
 [ApiController]
 [Route("api/auth/me")]
 [Authorize]
+[PermitidoSinTurno] // Perfil y cambio de contraseña (incluido el forzado al primer ingreso) no dependen del ponche.
 public class MeController : ControllerBase
 {
     private readonly IUsuarioService _usuarios;

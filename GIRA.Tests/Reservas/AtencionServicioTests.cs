@@ -241,6 +241,7 @@ public class AtencionServicioTests
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 2, "Ana")]), Mesero, default);
         var id = pedidos.Lista[0].Id;
+        await servicio.MarcarListoAsync(id, default);
 
         var resultado = await servicio.ServirAsync(id, Mesero, default);
 
@@ -253,11 +254,25 @@ public class AtencionServicioTests
     }
 
     [Fact]
+    public async Task Servir_Sin_Listo_De_Cocina_Falla_y_No_Descuenta()
+    {
+        var (servicio, pedidos, publicador) = Crear();
+        await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 1, "Ana")]), Mesero, default);
+
+        var resultado = await servicio.ServirAsync(pedidos.Lista[0].Id, Mesero, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Equal("Pendiente", pedidos.Lista[0].Estado.ToString());
+        Assert.Empty(publicador.Publicados);
+    }
+
+    [Fact]
     public async Task Servir_Dos_Veces_No_Vuelve_a_Descontar()
     {
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 1, "Ana")]), Mesero, default);
         var id = pedidos.Lista[0].Id;
+        await servicio.MarcarListoAsync(id, default);
         await servicio.ServirAsync(id, Mesero, default);
 
         var segunda = await servicio.ServirAsync(id, Mesero, default);
@@ -283,6 +298,10 @@ public class AtencionServicioTests
     {
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana"), new PlatoPedidoItem(Pollo, 2, "Ana")]), Mesero, default);
+        foreach (var pedido in pedidos.Lista)
+        {
+            await servicio.MarcarListoAsync(pedido.Id, default);
+        }
 
         var resultado = await servicio.ServirMesaAsync(MesaId, Mesero, default);
 
@@ -293,12 +312,43 @@ public class AtencionServicioTests
     }
 
     [Fact]
+    public async Task Servir_Todos_Solo_Sirve_los_Platos_Listos_y_Deja_el_resto_Pendiente()
+    {
+        var (servicio, pedidos, publicador) = Crear();
+        await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana"), new PlatoPedidoItem(Pollo, 2, "Ana")]), Mesero, default);
+        var listo = pedidos.Lista[0].Id;
+        await servicio.MarcarListoAsync(listo, default);
+
+        var resultado = await servicio.ServirMesaAsync(MesaId, Mesero, default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Single(resultado.Value!);
+        Assert.Equal("Servido", pedidos.Lista[0].Estado.ToString());
+        Assert.Equal("Pendiente", pedidos.Lista[1].Estado.ToString());
+        Assert.Equal(Arroz, Assert.Single(Assert.Single(publicador.Publicados).Platos).PlatoId);
+    }
+
+    [Fact]
+    public async Task Servir_Todos_Sin_Ningun_Listo_Falla_y_No_Descuenta()
+    {
+        var (servicio, pedidos, publicador) = Crear();
+        await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana")]), Mesero, default);
+
+        var resultado = await servicio.ServirMesaAsync(MesaId, Mesero, default);
+
+        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.Equal("Pendiente", pedidos.Lista[0].Estado.ToString());
+        Assert.Empty(publicador.Publicados);
+    }
+
+    [Fact]
     public async Task Anular_Pendiente_No_Descuenta_y_Anular_Servido_Falla()
     {
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana"), new PlatoPedidoItem(Pollo, 1, "Ana")]), Mesero, default);
         var pendiente = pedidos.Lista[0].Id;
         var servido = pedidos.Lista[1].Id;
+        await servicio.MarcarListoAsync(servido, default);
         await servicio.ServirAsync(servido, Mesero, default);
 
         var anulado = await servicio.AnularAsync(pendiente, Mesero, default);

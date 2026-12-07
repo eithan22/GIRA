@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { atencionService } from '../atencionService.js';
 import {
+  agruparPendientes,
   armarRegistroAtencion,
-  estadoCocinaPedido,
+  textoEstadoGrupo,
   etiquetaEstadoPedido,
   fechaDiaCorta,
   horaCorta,
@@ -124,6 +125,22 @@ export default function MiAtencionPage() {
   }
 
   const marcados = platos.filter((p) => seleccion[p.id]?.marcado).length;
+  const grupos = agruparPendientes(pendientes);
+
+  // Sirve o quita las líneas del grupo, una por una (cada línea es un registro del servidor).
+  function servirGrupo(grupo) {
+    return accion(async () => {
+      for (const id of grupo.idsListos) await atencionService.servir(id);
+    }, 'Platos servidos.', 'No se pudieron servir los platos.');
+  }
+
+  function quitarGrupo(grupo) {
+    return accion(async () => {
+      for (const id of grupo.idsEnCocina) await atencionService.anular(id);
+    }, 'Platos quitados de pendientes.', 'No se pudieron quitar los platos.');
+  }
+  // Solo se sirven los platos que cocina ya marcó como listos.
+  const listos = pendientes.filter((p) => p.fechaListo).length;
 
   return (
     <section className="page-section enter personal-page">
@@ -224,15 +241,15 @@ export default function MiAtencionPage() {
         <div className="panel-heading">
           <div>
             <h2>Pendientes {mesaId ? 'de esta mesa' : ''}</h2>
-            <p>Confirma cada plato cuando lo entregues, o todos de una vez.</p>
+            <p>Sirve un plato cuando cocina lo marque como listo. Los que aún están en cocina no se pueden servir.</p>
           </div>
           <button
             type="button"
             className="button button-primary"
-            disabled={!mesaId || pendientes.length === 0 || ocupado}
-            onClick={() => accion(() => atencionService.servirTodos(mesaId), 'Platos confirmados como servidos.', 'No se pudieron confirmar los platos.')}
+            disabled={!mesaId || listos === 0 || ocupado}
+            onClick={() => accion(() => atencionService.servirTodos(mesaId), 'Platos servidos.', 'No se pudieron servir los platos.')}
           >
-            {textoConfirmarTodos(pendientes.length)}
+            {textoConfirmarTodos(listos)}
           </button>
         </div>
         {pendientes.length === 0 ? (
@@ -244,21 +261,33 @@ export default function MiAtencionPage() {
                 <tr><th>Mesa</th><th>Pidió</th><th>Plato</th><th>Porciones</th><th>Cocina</th><th>Registrado</th><th>Acciones</th></tr>
               </thead>
               <tbody>
-                {pendientes.map((pedido) => (
-                  <tr key={pedido.id}>
-                    <td>{textoMesa(pedido.mesaNumero, pedido.zona)}</td>
-                    <td>{pedido.solicitadoPor || '—'}</td>
-                    <td>{pedido.platoNombre}</td>
-                    <td>{pedido.cantidad}</td>
+                {grupos.map((grupo) => (
+                  <tr key={grupo.clave}>
+                    <td>{textoMesa(grupo.mesaNumero, grupo.zona)}</td>
+                    <td>{grupo.solicitadoPor || '—'}</td>
+                    <td>{grupo.platoNombre}</td>
+                    <td>{grupo.cantidad}</td>
                     <td>
-                      <span className={pedido.fechaListo ? 'status-pill active' : 'status-pill'}>{estadoCocinaPedido(pedido)}</span>
+                      <span className={grupo.listos === grupo.lineas ? 'status-pill active' : 'status-pill'}>{textoEstadoGrupo(grupo)}</span>
                     </td>
-                    <td>{horaCorta(pedido.creadoEn)}</td>
+                    <td>{horaCorta(grupo.creadoEn)}</td>
                     <td className="row-actions">
-                      <button type="button" className="button button-primary" disabled={ocupado} onClick={() => accion(() => atencionService.servir(pedido.id), 'Plato confirmado como servido.', 'No se pudo confirmar el plato.')}>
-                        Servido
+                      <button
+                        type="button"
+                        className="button button-primary"
+                        disabled={ocupado || grupo.listos === 0}
+                        title={grupo.listos === 0 ? 'Espera a que cocina lo marque como listo' : undefined}
+                        onClick={() => servirGrupo(grupo)}
+                      >
+                        {grupo.listos === 0 ? 'Esperando cocina' : `Servido${grupo.listos < grupo.lineas ? ` (${grupo.listos} listos)` : ''}`}
                       </button>
-                      <button type="button" className="button button-secondary" disabled={ocupado} onClick={() => accion(() => atencionService.anular(pedido.id), 'Plato quitado de pendientes.', 'No se pudo quitar el plato.')}>
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        disabled={ocupado || grupo.idsEnCocina.length === 0}
+                        title={grupo.idsEnCocina.length === 0 ? 'Cocina ya lo preparó; no se puede quitar' : undefined}
+                        onClick={() => quitarGrupo(grupo)}
+                      >
                         Quitar
                       </button>
                     </td>

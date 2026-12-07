@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  agruparPendientes,
   armarRegistroAtencion,
   estadoCocinaPedido,
+  textoEstadoGrupo,
   etiquetaEstadoPedido,
   fechaDiaCorta,
   horaCorta,
@@ -55,6 +57,47 @@ test('el estado se muestra en español y un valor desconocido se deja tal cual',
   assert.equal(etiquetaEstadoPedido('Otro'), 'Otro');
 });
 
+const linea = (id, extra = {}) => ({
+  id, mesaId: 'mesa-5', mesaNumero: 5, zona: 'Terraza', solicitadoPor: 'Ana', platoId: 'pollo',
+  platoNombre: 'Pollo asado', cantidad: 1, fechaListo: null, creadoEn: '2026-12-06T13:00:00', ...extra,
+});
+
+test('pedidos de la misma persona, mesa y plato se suman en una fila, conservando cada línea', () => {
+  const grupos = agruparPendientes([
+    linea('a'),
+    linea('b', { creadoEn: '2026-12-06T13:20:00' }),
+  ]);
+  assert.equal(grupos.length, 1);
+  assert.equal(grupos[0].cantidad, 2);
+  assert.equal(grupos[0].lineas, 2);
+  assert.deepEqual(grupos[0].idsEnCocina, ['a', 'b']);
+  assert.equal(grupos[0].creadoEn, '2026-12-06T13:00:00');
+});
+
+test('personas, platos o mesas distintas no se mezclan', () => {
+  const grupos = agruparPendientes([
+    linea('a'),
+    linea('b', { solicitadoPor: 'Luis' }),
+    linea('c', { platoId: 'arroz', platoNombre: 'Arroz' }),
+    linea('d', { mesaId: 'mesa-7', mesaNumero: 7 }),
+  ]);
+  assert.equal(grupos.length, 4);
+  assert.ok(grupos.every((g) => g.cantidad === 1));
+});
+
+test('el grupo separa las líneas listas de las que siguen en cocina, y lo dice en texto', () => {
+  const [grupo] = agruparPendientes([
+    linea('a', { fechaListo: '2026-12-06T13:10:00' }),
+    linea('b'),
+    linea('c'),
+  ]);
+  assert.deepEqual(grupo.idsListos, ['a']);
+  assert.deepEqual(grupo.idsEnCocina, ['b', 'c']);
+  assert.equal(textoEstadoGrupo(grupo), '1 de 3 listos');
+  assert.equal(textoEstadoGrupo({ listos: 0, lineas: 2 }), 'En cocina');
+  assert.equal(textoEstadoGrupo({ listos: 2, lineas: 2 }), 'Listo');
+});
+
 test('el plato pendiente muestra «En cocina» hasta que cocina lo marca como listo', () => {
   assert.equal(estadoCocinaPedido({ fechaListo: null }), 'En cocina');
   assert.equal(estadoCocinaPedido({}), 'En cocina');
@@ -63,9 +106,9 @@ test('el plato pendiente muestra «En cocina» hasta que cocina lo marca como li
 });
 
 test('el texto de confirmar todos cambia según cuántos pendientes hay', () => {
-  assert.equal(textoConfirmarTodos(0), 'No hay platos pendientes');
-  assert.equal(textoConfirmarTodos(1), 'Confirmar 1 plato como servido');
-  assert.equal(textoConfirmarTodos(3), 'Confirmar los 3 platos como servidos');
+  assert.equal(textoConfirmarTodos(0), 'Ningún plato listo todavía');
+  assert.equal(textoConfirmarTodos(1), 'Servir 1 plato listo');
+  assert.equal(textoConfirmarTodos(3), 'Servir los 3 platos listos');
 });
 
 test('la hora se muestra en Santo Domingo, también si el servidor manda UTC sin Z', () => {

@@ -4,7 +4,8 @@ import { authService } from '../authService.js';
 import { useAuth } from '../AuthContext.jsx';
 import Icon from './Icon.jsx';
 import CampanaNotificaciones from '../../configuracion/CampanaNotificaciones.jsx';
-import { SECCIONES, espacioDeTrabajo, moduloDeRuta, modulosVisibles, rutaEntrada } from '../../navegacion/modulos.js';
+import { SECCIONES, espacioDeTrabajo, moduloDeRuta, modulosVisibles, rutaEntrada, rutaLibreSinPonche } from '../../navegacion/modulos.js';
+import { TurnoContext, useTurnoAbierto } from '../turnoAbierto.js';
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
@@ -13,6 +14,9 @@ export default function AppLayout() {
   const isAdmin = Boolean(user?.roles?.includes('Administrador'));
   const [pendingRequests, setPendingRequests] = useState(0);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  // Regla de ponche: sin turno abierto, el personal solo abre Inicio y Mi turno (el resto queda bloqueado).
+  const turno = useTurnoAbierto(user);
+  const pantallaBloqueada = turno.bloqueado && !rutaLibreSinPonche(pathname);
 
   // El módulo activo se decide por la ruta actual (prefijo), no por el enlace exacto del menú.
   const moduloActivo = moduloDeRuta(pathname);
@@ -60,6 +64,7 @@ export default function AppLayout() {
   }
 
   return (
+    <TurnoContext.Provider value={turno}>
     <div className="app-shell">
       {menuAbierto && <div className="menu-fondo" aria-hidden="true" onClick={() => setMenuAbierto(false)} />}
       <aside className={`sidebar${menuAbierto ? ' sidebar-abierto' : ''}`}>
@@ -79,6 +84,19 @@ export default function AppLayout() {
             <div className="nav-heading">{seccion.titulo}</div>
             {seccion.modulos.map((modulo) => {
               const activo = moduloActivo?.id === modulo.id;
+              const destino = rutaEntrada(modulo, user?.roles);
+              if (turno.bloqueado && !rutaLibreSinPonche(destino)) {
+                return (
+                  <span
+                    key={modulo.id}
+                    className="nav-link nav-link-bloqueado"
+                    aria-disabled="true"
+                    title="Marca tu entrada en Mi turno para entrar a este módulo"
+                  >
+                    <Icon name={modulo.icono} size={17} /><span>{modulo.etiqueta}</span>
+                  </span>
+                );
+              }
               return (
                 <Link
                   to={rutaEntrada(modulo, user?.roles)}
@@ -107,9 +125,21 @@ export default function AppLayout() {
           <div className="breadcrumbs"><span>GIRA</span><Icon name="chevron" size={14} /><strong>{locationLabel()}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span className="status-dot" /> Sesión segura</span><CampanaNotificaciones /><span className="topbar-avatar">{user?.nombre?.charAt(0)}</span></div>
         </header>
-        <div className="page-content"><Outlet /></div>
+        <div className="page-content">{pantallaBloqueada ? <AvisoSinPonche /> : <Outlet />}</div>
       </main>
     </div>
+    </TurnoContext.Provider>
+  );
+}
+
+/** Lo que ve el personal que intenta abrir una pantalla sin haber ponchado la entrada. */
+function AvisoSinPonche() {
+  return (
+    <section className="panel marcacion-panel enter" role="status">
+      <h1>Marca tu entrada para usar esta sección</h1>
+      <p>Tu turno no está abierto. Registra tu entrada en Mi turno y luego podrás entrar.</p>
+      <Link className="button button-primary" to="/personal/marcaciones">Ir a Mi turno</Link>
+    </section>
   );
 }
 

@@ -214,6 +214,20 @@ export function rutaEntrada(modulo, rolesUsuario) {
   return permitidas.some((pantalla) => pantalla.ruta === modulo.ruta) ? modulo.ruta : permitidas[0].ruta;
 }
 
+/**
+ * Rutas que el personal puede abrir sin turno abierto (regla de ponche): Inicio, Mi turno (para ponchar),
+ * cambiar contraseña y la pantalla de acceso denegado. Todo lo demás se bloquea hasta la entrada.
+ * El Administrador no tiene esta restricción.
+ */
+export const RUTAS_SIN_PONCHE = ['/inicio', '/personal/marcaciones', '/perfil/cambiar-password', '/acceso-denegado'];
+
+/** true si la ruta se puede abrir sin haber ponchado la entrada. */
+export function rutaLibreSinPonche(ruta) {
+  if (typeof ruta !== 'string' || ruta === '') return false;
+  const limpia = ruta.length > 1 && ruta.endsWith('/') ? ruta.slice(0, -1) : ruta;
+  return RUTAS_SIN_PONCHE.includes(limpia);
+}
+
 function coincidePrefijo(ruta, prefijo) {
   return ruta === prefijo || ruta.startsWith(`${prefijo}/`);
 }
