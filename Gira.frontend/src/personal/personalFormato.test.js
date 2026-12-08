@@ -99,33 +99,31 @@ test('el descanso se muestra con el día libre y el grupo del sábado', () => {
   assert.equal(textoDescanso({ diaLibre: null }), 'Sin horario');
 });
 
-test('fuera de plataforma el correo es opcional, pero si se escribe debe ser válido', () => {
-  const sinCorreo = { ...empleadoValido, email: '', conCuenta: false };
-  assert.equal(validarPasoEmpleado(1, sinCorreo).email, undefined);
-  assert.equal(validarPasoEmpleado(1, { ...sinCorreo, email: 'no-es-correo' }).email, 'El correo no tiene un formato válido.');
-  assert.ok(validarPasoEmpleado(1, { ...empleadoValido, email: '', conCuenta: true }).email);
-  assert.equal(aEnvioEmpleado({ ...empleadoValido, conCuenta: false }).conCuenta, false);
-  assert.equal(aEnvioEmpleado(empleadoValido).conCuenta, true);
+test('el correo es obligatorio y debe ser válido: todo empleado tiene cuenta de GIRA', () => {
+  assert.equal(validarPasoEmpleado(1, { ...empleadoValido, email: '' }).email, 'El correo es obligatorio: con él entra a GIRA.');
+  assert.equal(validarPasoEmpleado(1, { ...empleadoValido, email: 'no-es-correo' }).email, 'Escribe un correo válido: con él entra a GIRA.');
+  assert.equal(validarPasoEmpleado(1, empleadoValido).email, undefined);
+  assert.equal(Object.hasOwn(aEnvioEmpleado(empleadoValido), 'conCuenta'), false);
 });
 
-test('validarCargo pide nombre, si entra a GIRA, tipo de cuenta y una cantidad de 1 a 50', () => {
-  assert.deepEqual(Object.keys(validarCargo({ nombre: '  ', conCuenta: true, rolCuenta: 'Administrador', modo: 0, cantidad: 0 })).sort(), ['cantidad', 'nombre', 'rolCuenta']);
-  assert.deepEqual(Object.keys(validarCargo({ nombre: 'Bartender', conCuenta: '', rolCuenta: '', modo: 0, cantidad: 1 })), ['conCuenta']);
-  assert.deepEqual(validarCargo({ nombre: 'Bartender', conCuenta: true, rolCuenta: 'Mesero', modo: 0, cantidad: 2 }), {});
-  assert.equal(validarCargo({ nombre: 'Bartender', conCuenta: true, rolCuenta: 'Mesero', modo: 1, cantidad: 60 }).cantidad, 'Indica entre 1 y 50 mesas por persona.');
+test('validarCargo pide nombre, un rol válido si se elige, y una cantidad de 1 a 50', () => {
+  assert.deepEqual(Object.keys(validarCargo({ nombre: '  ', rolCuenta: 'Administrador', modo: 0, cantidad: 0 })).sort(), ['cantidad', 'nombre', 'rolCuenta']);
+  assert.deepEqual(validarCargo({ nombre: 'Bartender', rolCuenta: '', modo: 0, cantidad: 1 }), {});
+  assert.deepEqual(validarCargo({ nombre: 'Bartender', rolCuenta: 'Mesero', modo: 0, cantidad: 2 }), {});
+  assert.equal(validarCargo({ nombre: 'Bartender', rolCuenta: 'Mesero', modo: 1, cantidad: 60 }).cantidad, 'Indica entre 1 y 50 mesas por persona.');
 });
 
 test('aEnvioCargo manda la cantidad en el campo de su modo', () => {
-  const porTurno = aEnvioCargo({ nombre: ' Anfitrión ', descripcion: '', conCuenta: true, rolCuenta: 'Mesero', modo: 0, cantidad: '3' });
+  const porTurno = aEnvioCargo({ nombre: ' Anfitrión ', descripcion: '', rolCuenta: 'Mesero', modo: 0, cantidad: '3' });
   assert.deepEqual(porTurno, { nombre: 'Anfitrión', descripcion: null, rolCuenta: 'Mesero', modo: 0, cantidadPorTurno: 3, mesasPorEmpleado: 1 });
-  const porMesas = aEnvioCargo({ nombre: 'Bartender', descripcion: 'Bebidas', conCuenta: true, rolCuenta: 'Mesero', modo: 1, cantidad: '2' });
+  const porMesas = aEnvioCargo({ nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidad: '2' });
   assert.deepEqual(porMesas, { nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidadPorTurno: 0, mesasPorEmpleado: 2 });
 });
 
-test('un cargo que no entra a GIRA no pide rol y se cuenta por turno aunque el modo diga otra cosa', () => {
-  const sinCuenta = { nombre: 'Limpieza', conCuenta: false, rolCuenta: 'Mesero', modo: 1, cantidad: '2' };
-  assert.deepEqual(validarCargo(sinCuenta), {});
-  assert.deepEqual(aEnvioCargo(sinCuenta), { nombre: 'Limpieza', descripcion: null, rolCuenta: null, modo: 0, cantidadPorTurno: 2, mesasPorEmpleado: 1 });
+test('un cargo sin rol elegido se envía sin rol: la API le da el rol Empleado', () => {
+  const sinRol = { nombre: 'Bartender', rolCuenta: '', modo: 0, cantidad: '2' };
+  assert.deepEqual(validarCargo(sinRol), {});
+  assert.deepEqual(aEnvioCargo(sinRol), { nombre: 'Bartender', descripcion: null, rolCuenta: null, modo: 0, cantidadPorTurno: 2, mesasPorEmpleado: 1 });
 });
 
 test('textoModoCargo y resumenPorCargo suman los puestos de cada cargo', () => {
@@ -230,15 +228,13 @@ test('etiquetaCuenta: con usuario o sin usuario según tenga cuenta de GIRA', ()
   assert.equal(etiquetaCuenta(undefined), 'Sin usuario');
 });
 
-test('puedeDarAcceso: solo a un empleado activo, con correo, sin cuenta y con cargo que tiene tipo de cuenta', () => {
+test('puedeDarAcceso: solo a un empleado activo, con correo y sin cuenta todavía', () => {
   const sinCuenta = { activo: true, tieneCuenta: false, email: 'ana@gira.test' };
-  const conRol = { rolCuenta: 'Mesero' };
-  assert.equal(puedeDarAcceso(sinCuenta, conRol), true);
-  assert.equal(puedeDarAcceso({ ...sinCuenta, tieneCuenta: true }, conRol), false);
-  assert.equal(puedeDarAcceso({ ...sinCuenta, activo: false }, conRol), false);
-  assert.equal(puedeDarAcceso({ ...sinCuenta, email: null }, conRol), false);
-  assert.equal(puedeDarAcceso(sinCuenta, { rolCuenta: null }), false);
-  assert.equal(puedeDarAcceso(sinCuenta, undefined), false);
+  assert.equal(puedeDarAcceso(sinCuenta), true);
+  assert.equal(puedeDarAcceso({ ...sinCuenta, tieneCuenta: true }), false);
+  assert.equal(puedeDarAcceso({ ...sinCuenta, activo: false }), false);
+  assert.equal(puedeDarAcceso({ ...sinCuenta, email: null }), false);
+  assert.equal(puedeDarAcceso(undefined), false);
 });
 
 test('coincideBusqueda: sin texto muestra todo', () => {

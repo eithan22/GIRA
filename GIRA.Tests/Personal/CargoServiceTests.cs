@@ -11,11 +11,11 @@ using GIRA.Domain.Enums.Personal;
 
 namespace GIRA.Tests.Personal;
 
-/// <summary>Cargos (v1.7): se listan los que tienen tipo de cuenta y el Administrador puede agregar otros con reglas claras.</summary>
+/// <summary>Cargos (v1.7): cada cargo da un rol de cuenta; si no tiene uno propio, es Empleado.</summary>
 public class CargoServiceTests
 {
     [Fact]
-    public async Task Listar_DevuelveTodosLosCargos_IncluidosLosSinTipoDeCuenta()
+    public async Task Listar_CargoSinRol_MuestraElRolEmpleado()
     {
         var repo = new RepositorioCargos([
             new Cargo { Nombre = "Bartender" },
@@ -25,7 +25,7 @@ public class CargoServiceTests
         var resultado = await CrearServicio(repo).ListarAsync(default);
 
         Assert.Equal(2, resultado.Value!.Count);
-        Assert.Null(resultado.Value.Single(c => c.Nombre == "Bartender").RolCuenta);
+        Assert.Equal(Roles.Empleado, resultado.Value.Single(c => c.Nombre == "Bartender").RolCuenta);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class CargoServiceTests
     }
 
     [Fact]
-    public async Task CambiarCantidad_CargoFueraDePlataforma_ActualizaLasPersonasPorTurno()
+    public async Task CambiarCantidad_CargoSinRol_ActualizaLasPersonasPorTurno()
     {
         var id = Guid.NewGuid();
         var repo = new RepositorioCargos([new Cargo { Id = id, Nombre = "Bartender", CantidadPorTurno = 1 }]);
@@ -89,7 +89,7 @@ public class CargoServiceTests
 
         Assert.True(resultado.IsSuccess);
         Assert.Equal(3, resultado.Value!.CantidadPorTurno);
-        Assert.Null(resultado.Value.RolCuenta);
+        Assert.Equal(Roles.Empleado, resultado.Value.RolCuenta);
     }
 
     [Fact]

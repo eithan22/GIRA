@@ -16,7 +16,7 @@ public class Cargo : BaseEntity
     /// <summary>Descripción opcional de las funciones del cargo.</summary>
     public string? Descripcion { get; set; }
 
-    /// <summary>Rol de la cuenta de GIRA que reciben los empleados de este cargo. Sin rol no se puede contratar.</summary>
+    /// <summary>Rol de la cuenta de GIRA que reciben los empleados de este cargo. Sin rol, reciben Empleado.</summary>
     public string? RolCuenta { get; set; }
 
     /// <summary>Cómo se calcula cuánta gente de este cargo hace falta por turno.</summary>

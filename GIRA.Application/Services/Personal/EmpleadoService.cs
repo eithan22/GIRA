@@ -7,6 +7,7 @@ using GIRA.Application.Interfaces.Repository.Personal;
 using GIRA.Application.Interfaces.Repository.Reservas;
 using GIRA.Application.Interfaces.Services.Personal;
 using GIRA.Application.Interfaces.Services.Seguridad.Usuarios;
+using GIRA.Domain.Constants;
 using GIRA.Domain.Entities.Personal;
 using GIRA.Domain.Enums.Personal;
 using GIRA.Domain.Exceptions.Personal;
@@ -88,20 +89,6 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Validation, CargoInexistente);
         }
 
-        if (request.ConCuenta && cargo.RolCuenta is null)
-        {
-            return OperationResult.Failure<EmpleadoContratadoDto>(
-                ErrorType.Conflict,
-                $"El cargo {cargo.Nombre} no tiene tipo de cuenta: contrátalo fuera de plataforma.");
-        }
-
-        if (!request.ConCuenta && cargo.RolCuenta is not null)
-        {
-            return OperationResult.Failure<EmpleadoContratadoDto>(
-                ErrorType.Validation,
-                $"El cargo {cargo.Nombre} requiere cuenta de acceso: no se puede contratar fuera de plataforma.");
-        }
-
         if (await _empleados.ExisteCedulaAsync(request.Cedula.Trim(), null, cancellationToken))
         {
             return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, CedulaDuplicada);
@@ -142,13 +129,7 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoContratadoDto>(guardado.Type!.Value, guardado.Error!);
         }
 
-        if (!request.ConCuenta)
-        {
-            // Contrato fuera de plataforma: no hay usuario ni contraseña temporal; el empleado queda sin acceso a GIRA.
-            return OperationResult.Success(new EmpleadoContratadoDto(ToDto(empleado), null));
-        }
-
-        var cuenta = await CrearCuentaAsync(empleado, cargo.RolCuenta, cancellationToken);
+        var cuenta = await CrearCuentaAsync(empleado, RolDeCuenta(cargo), cancellationToken);
         if (cuenta.IsFailure)
         {
             await DeshacerAsync(empleado, cancellationToken);
@@ -183,20 +164,13 @@ public class EmpleadoService : IEmpleadoService
             return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Validation, CargoInexistente);
         }
 
-        if (cargo.RolCuenta is null)
-        {
-            return OperationResult.Failure<EmpleadoContratadoDto>(
-                ErrorType.Conflict,
-                $"El cargo {cargo.Nombre} no tiene tipo de cuenta: este empleado no entra a GIRA.");
-        }
-
         if (await _usuarios.BuscarPorEmpleadoAsync(id, cancellationToken) is not null)
         {
             return OperationResult.Failure<EmpleadoContratadoDto>(ErrorType.Conflict, "Este empleado ya tiene cuenta de GIRA.");
         }
 
         // A diferencia de contratar, el empleado ya existe: si la cuenta falla no se borra nada, solo no se crea.
-        var cuenta = await CrearCuentaAsync(empleado, cargo.RolCuenta, cancellationToken);
+        var cuenta = await CrearCuentaAsync(empleado, RolDeCuenta(cargo), cancellationToken);
         if (cuenta.IsFailure)
         {
             return OperationResult.Failure<EmpleadoContratadoDto>(cuenta.Type!.Value, cuenta.Error!);
@@ -208,9 +182,8 @@ public class EmpleadoService : IEmpleadoService
     /// <inheritdoc />
     public async Task<OperationResult<EmpleadoDto>> ActualizarAsync(Guid id, EmpleadoRequest request, CancellationToken cancellationToken)
     {
-        // Editar nunca crea cuenta: el correo solo es obligatorio si el empleado ya tiene una.
-        var tieneCuenta = await _usuarios.BuscarPorEmpleadoAsync(id, cancellationToken) is not null;
-        var validacion = await ValidarAsync(request with { ConCuenta = tieneCuenta }, cancellationToken);
+        // Editar nunca crea cuenta: para eso está «Dar acceso».
+        var validacion = await ValidarAsync(request, cancellationToken);
         if (validacion is not null)
         {
             return Fallo<EmpleadoDto>(validacion);
@@ -238,17 +211,6 @@ public class EmpleadoService : IEmpleadoService
         if (cambioCargo)
         {
             // Nuevo cargo: se le busca un puesto libre en ese cargo, igual que al contratar.
-            // Con cuenta solo puede pasar a cargos con tipo de cuenta; sin cuenta, solo a cargos sin tipo de cuenta.
-            if (tieneCuenta && cargo.RolCuenta is null)
-            {
-                return OperationResult.Failure<EmpleadoDto>(ErrorType.Conflict, $"El cargo {cargo.Nombre} no tiene tipo de cuenta: un empleado con cuenta no puede pasar a él.");
-            }
-
-            if (!tieneCuenta && cargo.RolCuenta is not null)
-            {
-                return OperationResult.Failure<EmpleadoDto>(ErrorType.Validation, $"El cargo {cargo.Nombre} requiere cuenta de acceso: este empleado no tiene cuenta.");
-            }
-
             var otros = (await _empleados.ListarAsync(true, cancellationToken)).Where(e => e.Id != id).ToList();
             horario = PlantillaPersonal.Asignar(cargo, otros, await ZonasAsync(cancellationToken));
             if (horario is null)
@@ -512,6 +474,11 @@ public class EmpleadoService : IEmpleadoService
         empleado.DiaLibre = horario.DiaLibre;
         empleado.Grupo = horario.Grupo;
     }
+
+    /// <summary>
+    /// Rol de la cuenta del empleado: el del cargo si tiene uno; si no, Empleado (ponche y horario propio).
+    /// </summary>
+    private static string RolDeCuenta(Cargo cargo) => cargo.RolCuenta ?? Roles.Empleado;
 
     private async Task<string?> ValidarAsync(EmpleadoRequest request, CancellationToken cancellationToken)
     {

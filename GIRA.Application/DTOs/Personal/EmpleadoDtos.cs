@@ -43,12 +43,11 @@ public sealed record EmpleadoRequest(
     Guid? ZonaId = null,
     TurnoFijo? Turno = null,
     DayOfWeek? DiaLibre = null,
-    GrupoSabado? Grupo = null,
-    bool ConCuenta = true);
+    GrupoSabado? Grupo = null);
 
 /// <summary>
 /// Resultado de contratar: el empleado y la contraseña temporal de su cuenta de GIRA, que se muestra una sola vez.
-/// Es null si se contrató fuera de plataforma (sin cuenta).
+/// Todo empleado contratado tiene cuenta; la contraseña es null solo al dar acceso a quien ya la tenía.
 /// </summary>
 public sealed record EmpleadoContratadoDto(EmpleadoDto Empleado, string? PasswordTemporal);
 

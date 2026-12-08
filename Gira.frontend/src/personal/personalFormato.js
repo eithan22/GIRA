@@ -54,38 +54,32 @@ export function equipoDeVista(equipo, vista) {
 export const ROLES_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina', 'Empleado'];
 
 /**
- * Un cargo entra a GIRA (conCuenta = true, con rol y modo elegidos) o no (false: se contrata fuera de plataforma,
- * sin rol y siempre por turno). Mientras no se elija, conCuenta queda en '' y el formulario no deja guardar.
+ * Errores del formulario de cargo nuevo: { campo: mensaje }. Vacío si es válido.
+ * El rol de cuenta es opcional: si no se elige, los empleados de ese cargo reciben el rol Empleado.
  */
-const entraAGira = (form) => form.conCuenta === true;
-
-/** Errores del formulario de cargo nuevo: { campo: mensaje }. Vacío si es válido. */
 export function validarCargo(form) {
   const errores = {};
   const nombre = texto(form.nombre);
   if (!nombre) errores.nombre = 'Escribe el nombre del cargo.';
   else if (nombre.length > 100) errores.nombre = 'El nombre no puede superar 100 caracteres.';
   if (texto(form.descripcion).length > 250) errores.descripcion = 'La descripción no puede superar 250 caracteres.';
-  if (typeof form.conCuenta !== 'boolean') errores.conCuenta = 'Indica si el cargo entra a GIRA.';
-  // Solo los cargos que entran a GIRA necesitan un tipo de cuenta válido.
-  if (entraAGira(form) && !ROLES_CARGO.includes(form.rolCuenta)) errores.rolCuenta = 'Elige el tipo de cuenta.';
+  if (form.rolCuenta && !ROLES_CARGO.includes(form.rolCuenta)) errores.rolCuenta = 'Elige un rol de cuenta válido.';
   const cantidad = Number(form.cantidad);
-  const porMesas = entraAGira(form) && Number(form.modo) === MODO.POR_MESAS;
+  const porMesas = Number(form.modo) === MODO.POR_MESAS;
   if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 50) {
     errores.cantidad = porMesas ? 'Indica entre 1 y 50 mesas por persona.' : 'Indica entre 1 y 50 personas por turno.';
   }
   return errores;
 }
 
-/** Cuerpo que espera la API para crear un cargo: sin cuenta no lleva rol y se cuenta por turno. */
+/** Cuerpo que espera la API para crear un cargo. Sin rol elegido se envía null (la API le da Empleado). */
 export function aEnvioCargo(form) {
-  const conCuenta = entraAGira(form);
-  const porMesas = conCuenta && Number(form.modo) === MODO.POR_MESAS;
+  const porMesas = Number(form.modo) === MODO.POR_MESAS;
   const cantidad = Number(form.cantidad);
   return {
     nombre: texto(form.nombre),
     descripcion: texto(form.descripcion) || null,
-    rolCuenta: conCuenta ? form.rolCuenta : null,
+    rolCuenta: form.rolCuenta || null,
     modo: porMesas ? MODO.POR_MESAS : MODO.POR_TURNO,
     cantidadPorTurno: porMesas ? 0 : cantidad,
     mesasPorEmpleado: porMesas ? cantidad : 1,
@@ -156,12 +150,10 @@ export function validarPasoEmpleado(paso, form) {
     if (!esTexto(form.apellido)) errores.apellido = 'Escribe el apellido solo con letras.';
     if (!/^\d{11}$/.test(texto(form.cedula))) errores.cedula = 'La cédula debe tener 11 dígitos.';
     if (!telefonoValido(form.telefono)) errores.telefono = MENSAJE_TELEFONO;
-    // Con cuenta el correo es obligatorio; fuera de plataforma es opcional, pero si se escribe debe ser válido.
+    // Todo empleado tiene cuenta de GIRA, así que el correo es obligatorio.
     const correo = texto(form.email);
-    const conCuenta = form.conCuenta !== false;
-    if ((conCuenta || correo) && !PATRON_CORREO.test(correo)) {
-      errores.email = conCuenta ? 'Escribe un correo válido: con él entra a GIRA.' : 'El correo no tiene un formato válido.';
-    }
+    if (!correo) errores.email = 'El correo es obligatorio: con él entra a GIRA.';
+    else if (!PATRON_CORREO.test(correo)) errores.email = 'Escribe un correo válido: con él entra a GIRA.';
   }
   if (paso === 2) {
     if (!form.contactos?.length) errores.contactos = 'Agrega al menos un contacto de emergencia.';
@@ -198,7 +190,6 @@ export function aEnvioEmpleado(form) {
     zonaId: form.zonaId || null,
     turno: numeroONull(form.turno),
     grupo: numeroONull(form.grupo),
-    conCuenta: form.conCuenta !== false,
   };
 }
 
@@ -208,14 +199,14 @@ export function mensajeDeError(error, porDefecto) {
   return typeof detalle === 'string' && detalle.trim() ? detalle : porDefecto;
 }
 
-/** Cuenta de GIRA del empleado: "Con usuario" si tiene cuenta para entrar, "Sin usuario" si es fuera de plataforma. */
+/** Cuenta de GIRA del empleado: "Con usuario" si ya tiene cuenta para entrar, "Sin usuario" si aún no la tiene. */
 export function etiquetaCuenta(tieneCuenta) {
   return tieneCuenta ? 'Con usuario' : 'Sin usuario';
 }
 
-/** Se puede dar acceso a GIRA si el empleado está activo, tiene correo, no tiene cuenta y su cargo tiene tipo de cuenta. */
-export function puedeDarAcceso(empleado, cargo) {
-  return Boolean(empleado?.activo && !empleado.tieneCuenta && empleado.email && cargo?.rolCuenta);
+/** Se puede dar acceso a GIRA si el empleado está activo, tiene correo y todavía no tiene cuenta. */
+export function puedeDarAcceso(empleado) {
+  return Boolean(empleado?.activo && !empleado.tieneCuenta && empleado.email);
 }
 
 export function etiquetaEstado(activo) {

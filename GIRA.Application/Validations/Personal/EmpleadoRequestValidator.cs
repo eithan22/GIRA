@@ -36,10 +36,9 @@ public class EmpleadoRequestValidator : AbstractValidator<EmpleadoRequest>
             .NotEmpty().WithMessage("El teléfono es obligatorio.")
             .Matches(TelefonoDominicano).WithMessage(MensajeTelefono);
 
-        // Con cuenta, el correo es obligatorio: con él entra a GIRA. Fuera de plataforma es opcional.
+        // El correo es obligatorio: con él entra a GIRA con su cuenta.
         RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("El correo es obligatorio: con él entra a GIRA.")
-            .When(x => x.ConCuenta);
+            .NotEmpty().WithMessage("El correo es obligatorio: con él entra a GIRA.");
 
         RuleFor(x => x.Email)
             .EmailAddress().WithMessage("El correo no tiene un formato válido.")

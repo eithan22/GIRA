@@ -16,7 +16,7 @@ const hoy = () => new Date().toISOString().slice(0, 10);
 const nuevoForm = () => ({
   nombre: '', apellido: '', cedula: '', telefono: '', email: '',
   contactos: [CONTACTO_VACIO], cargoId: '', fechaIngreso: hoy(), sueldo: '',
-  zonaId: '', turno: '', grupo: '', conCuenta: true,
+  zonaId: '', turno: '', grupo: '',
 });
 const pesos = (n) => (n === null || n === undefined ? '—' : `RD$ ${Number(n).toLocaleString('es-DO')}`);
 const nombreCompleto = (e) => `${e.nombre} ${e.apellido}`;
@@ -138,7 +138,7 @@ export default function EmpleadosPage() {
         ...e,
         telefono: e.telefono ?? '', email: e.email ?? '', sueldo: String(e.sueldo ?? ''),
         contactos: e.contactos.length ? e.contactos : [CONTACTO_VACIO],
-        zonaId: e.zonaId ?? '', turno: e.turno ?? '', grupo: e.grupo ?? '', conCuenta: Boolean(e.tieneCuenta),
+        zonaId: e.zonaId ?? '', turno: e.turno ?? '', grupo: e.grupo ?? '',
       },
     });
   }
@@ -174,9 +174,7 @@ export default function EmpleadosPage() {
         </div>
         {puedeContratar && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="button button-primary" onClick={() => abrirContratar(nuevoForm())}>+ Contratar empleado</button>
-            <button type="button" className="button button-secondary" onClick={() => abrirContratar({ ...nuevoForm(), conCuenta: false })}>+ Contrato fuera de plataforma</button>
-          </div>
+            <button type="button" className="button button-primary" onClick={() => abrirContratar(nuevoForm())}>+ Contratar empleado</button>          </div>
         )}
       </div>
 
@@ -201,8 +199,8 @@ export default function EmpleadosPage() {
           texto={(
             <>
               <strong>{nombreCompleto(contratado.empleado)}</strong> quedó en el turno {textoTurno(contratado.empleado.turno)} y descansa {textoDescanso(contratado.empleado).toLowerCase()}. {contratado.passwordTemporal
-                ? 'Su cuenta de GIRA ya existe; entrégale esta contraseña temporal en persona: no volverá a mostrarse.'
-                : 'Quedó fuera de plataforma: no tiene cuenta de GIRA ni contraseña.'}
+                ? 'Su cuenta de GIRA ya está creada; entrégale esta contraseña temporal en persona: no volverá a mostrarse.'
+                : 'Ya tenía cuenta de GIRA; su contraseña no se muestra aquí.'}
             </>
           )}
           password={contratado.passwordTemporal}
@@ -284,7 +282,7 @@ export default function EmpleadosPage() {
           <div className="modal-actions">
             <button type="button" className="button button-secondary" onClick={() => setFicha(null)}>Cerrar</button>
             {esAdmin && <button type="button" className="button button-secondary" onClick={() => cambiarEstado(ficha)}>{ficha.activo ? 'Desactivar' : 'Activar'}</button>}
-            {esAdmin && puedeDarAcceso(ficha, cargo(ficha.cargoId)) && <button type="button" className="button button-secondary" onClick={() => pedirAcceso(ficha)}>Dar acceso a GIRA</button>}
+            {esAdmin && puedeDarAcceso(ficha) &&<button type="button" className="button button-secondary" onClick={() => pedirAcceso(ficha)}>Dar acceso a GIRA</button>}
             {puedeModificar && <button type="button" className="button button-primary" onClick={() => editar(ficha)}>Editar</button>}
             {!esAdmin && <span className="field-hint">Solo el Administrador puede activar o desactivar.</span>}
           </div>
@@ -377,11 +375,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
   const [paso, setPaso] = useState(1);
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
-  // Contrato fuera de plataforma: el empleado se registra sin cuenta de GIRA (el correo y la cuenta son opcionales).
-  const fueraDePlataforma = !editando && d.conCuenta === false;
-  // Fuera de plataforma no hay paso de acceso: el contrato termina en el paso de horario.
-  const pasos = fueraDePlataforma ? PASOS_CONTRATAR.slice(0, 4) : PASOS_CONTRATAR;
-  const ultimoPaso = pasos.length;
+  const ultimoPaso = PASOS_CONTRATAR.length;
 
   // Cada campo filtra lo que se escribe: letras en los de texto, dígitos en los numéricos. El correo queda libre.
   const FILTRO = {
@@ -397,24 +391,16 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
   // Puestos (cargo, zona y turno) del cargo, con cuántos faltan en cada uno.
   const puestosDe = (cargoId) => faltantes.filter((f) => f.cargoId === cargoId);
   const faltanDe = (cargoId) => puestosDe(cargoId).reduce((s, f) => s + f.faltan, 0);
-  // Completo: tiene puestos y ninguno le falta gente. Aplica a cargos con y sin cuenta.
+  // Completo: tiene puestos y ninguno le falta gente.
   const completo = (c) => puestosDe(c.id).length > 0 && puestosDe(c.id).every((f) => f.faltan === 0);
   // ¿Queda hueco en el cargo para esa zona y ese turno? undefined significa cualquiera.
   const hayHueco = (zonaId, turno) => puestosDe(d.cargoId).some((f) =>
     (zonaId === undefined || f.zonaId === zonaId) && (turno === undefined || f.turno === turno) && f.faltan > 0);
   const zonaElegida = porMesas && d.zonaId ? d.zonaId : undefined;
   const turnoElegido = d.turno === '' ? undefined : d.turno;
-  // Con cuenta: solo cargos con tipo de cuenta. Fuera de plataforma: solo los que no lo tienen. Al editar, el cargo actual siempre se muestra.
-  const cargoValido = (c) => (d.conCuenta === false ? !c.rolCuenta : Boolean(c.rolCuenta)) || (editando && c.id === inicial.cargoId);
-
   // Reglas de un paso. Se usan al avanzar y, al guardar, para revisar todos los pasos.
   function validarPaso(n) {
     const e = validarPasoEmpleado(n, d);
-    if (n === 3 && cargoSel && !cargoValido(cargoSel)) {
-      e.cargoId = d.conCuenta === false
-        ? `«${cargoSel.nombre}» requiere cuenta de acceso: elige un cargo sin cuenta.`
-        : `«${cargoSel.nombre}» no tiene tipo de cuenta: contrátalo fuera de plataforma.`;
-    }
     if (n === 3 && cargoSel && cargoSel.id !== inicial.cargoId && completo(cargoSel)) {
       e.cargoId = `No hace falta ningún ${cargoSel.nombre.toLowerCase()} más: ya están todos los que se necesitan para cubrir los turnos.`;
     }
@@ -469,8 +455,8 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
       <div className="page-heading-row">
         <div>
           <span className="eyebrow">PERSONAL Y TURNOS</span>
-          <h1>{editando ? `Editar a ${nombreCompleto(inicial)}` : fueraDePlataforma ? 'Contrato fuera de plataforma' : 'Contratar empleado'}</h1>
-          <p>{editando ? 'Haz clic en un paso para ir directo a él. Los datos se revisan todos al guardar.' : fueraDePlataforma ? 'Para quien no tiene cuenta de GIRA: se registra igual, sin usuario ni contraseña.' : 'Todo se registra una sola vez al contratar. Después solo el Administrador puede modificarlo.'}</p>
+          <h1>{editando ? `Editar a ${nombreCompleto(inicial)}` : 'Contratar empleado'}</h1>
+          <p>{editando ? 'Haz clic en un paso para ir directo a él. Los datos se revisan todos al guardar.' : 'Todo se registra una sola vez al contratar, y cada empleado recibe su cuenta de GIRA. Después solo el Administrador puede modificarlo.'}</p>
         </div>
       </div>
 
@@ -494,7 +480,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
               <Campo etiqueta="Apellido *" error={errores.apellido}><input value={d.apellido} onChange={pon('apellido')} placeholder="Ej. Pérez" maxLength={100} /></Campo>
               <Campo etiqueta="Cédula *" error={errores.cedula} pista="Solo los 11 dígitos, sin guiones."><input value={d.cedula} onChange={pon('cedula')} placeholder="40212345678" inputMode="numeric" /></Campo>
               <Campo etiqueta="Teléfono *" error={errores.telefono}><input value={d.telefono} onChange={pon('telefono')} placeholder="8095551234" inputMode="numeric" /></Campo>
-              {!fueraDePlataforma && <Campo etiqueta={d.conCuenta === false ? 'Correo' : 'Correo *'} error={errores.email} pista={d.conCuenta === false ? 'Opcional: sin cuenta no entra a GIRA.' : 'Con este correo entra a GIRA.'}><input type="email" value={d.email} onChange={pon('email')} placeholder="nombre@correo.com" maxLength={256} /></Campo>}
+              <Campo etiqueta="Correo *" error={errores.email} pista="Con este correo entra a GIRA."><input type="email" value={d.email} onChange={pon('email')} placeholder="nombre@correo.com" maxLength={256} /></Campo>
             </div>
           )}
 
@@ -523,12 +509,11 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
                 <div className="select-wrap">
                   <select value={d.cargoId} onChange={pon('cargoId')}>
                     <option value="">Elige un cargo</option>
-                    {cargos.filter(cargoValido).map((c) => (
+                    {cargos.map((c) => (
                       <option key={c.id} value={c.id} disabled={completo(c) && c.id !== inicial.cargoId}>{c.nombre}{completo(c) && c.id !== inicial.cargoId ? ' (completo)' : ''}</option>
                     ))}
                   </select>
                 </div>
-                {d.conCuenta === false && <span className="field-hint">Solo cargos sin cuenta de acceso.</span>}
                 {errores.cargoId && <span className="inline-error">{errores.cargoId}</span>}
               </div>
               <Campo etiqueta="Fecha de ingreso *" error={errores.fechaIngreso}><input type="date" value={d.fechaIngreso} onChange={pon('fechaIngreso')} /></Campo>
@@ -567,17 +552,15 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
             </div>
           ))}
 
-          {!fueraDePlataforma && paso === 5 && (
+          {paso === 5 && (
             <div className="acceso-grid">
               <section className="acceso-card acceso-card-principal">
-                <h3>{d.conCuenta === false ? 'Sin cuenta de GIRA' : 'Cuenta de GIRA'}</h3>
+                <h3>Cuenta de GIRA</h3>
                 <dl>
                   <div className="acceso-fila"><dt className="etiqueta-dato">Correo</dt><dd>{d.email || '—'}</dd></div>
-                  <div className="acceso-fila"><dt className="etiqueta-dato">Rol</dt><dd>{d.conCuenta === false ? 'Ninguno' : cargoSel?.rolCuenta}</dd></div>
+                  <div className="acceso-fila"><dt className="etiqueta-dato">Rol</dt><dd>{cargoSel?.rolCuenta}</dd></div>
                 </dl>
-                <p className="acceso-nota">{d.conCuenta === false
-                  ? 'No se crea usuario ni contraseña: esta persona no entra a GIRA.'
-                  : editando ? 'La cuenta ya existe. Si cambiaste el cargo o el correo, se actualiza sola.' : 'Se crea al guardar, con una contraseña temporal que verás una sola vez.'}</p>
+                <p className="acceso-nota">{editando ? 'La cuenta ya existe. Si cambiaste el cargo o el correo, se actualiza sola.' : 'Se crea al guardar, con una contraseña temporal que verás una sola vez.'}</p>
               </section>
               <section className="acceso-card acceso-card-principal">
                 <h3>Resumen</h3>

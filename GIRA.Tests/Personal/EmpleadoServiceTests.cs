@@ -153,14 +153,17 @@ public class EmpleadoServiceTests
     }
 
     [Fact]
-    public async Task Crear_CargoSinTipoDeCuenta_DevuelveConflicto()
+    public async Task Crear_CargoSinRol_UsaElRolEmpleadoPorDefecto()
     {
         var cargoId = Guid.NewGuid();
-        var servicio = CrearServicio(new RepositorioEmpleadosEnMemoria(), new RepositorioCargosEnMemoria(cargoId, rolCuenta: null));
+        var usuarios = new UsuariosFalso();
+        var servicio = CrearServicio(new RepositorioEmpleadosEnMemoria(), new RepositorioCargosEnMemoria(cargoId, rolCuenta: null), usuarios: usuarios);
 
         var resultado = await servicio.CrearAsync(Datos(cargoId), default);
 
-        Assert.Equal(ErrorType.Conflict, resultado.Type);
+        Assert.True(resultado.IsSuccess);
+        Assert.NotNull(resultado.Value!.PasswordTemporal);
+        Assert.Equal([Roles.Empleado], usuarios.RolesAsignados);
     }
 
     [Fact]
@@ -184,36 +187,7 @@ public class EmpleadoServiceTests
     }
 
     [Fact]
-    public async Task Crear_FueraDePlataforma_CargoConCuenta_DevuelveValidacion()
-    {
-        var cargoId = Guid.NewGuid();
-        var empleados = new RepositorioEmpleadosEnMemoria();
-        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId));
-
-        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Email = null, ConCuenta = false }, default);
-
-        Assert.Equal(ErrorType.Validation, resultado.Type);
-        Assert.Empty(empleados.Empleados);
-    }
-
-    [Fact]
-    public async Task Crear_FueraDePlataforma_NoCreaCuentaNiContrasena()
-    {
-        var cargoId = Guid.NewGuid();
-        var empleados = new RepositorioEmpleadosEnMemoria();
-        var usuarios = new UsuariosFalso();
-        var servicio = CrearServicio(empleados, new RepositorioCargosEnMemoria(cargoId, rolCuenta: null), usuarios: usuarios);
-
-        var resultado = await servicio.CrearAsync(Datos(cargoId) with { Email = null, ConCuenta = false }, default);
-
-        Assert.True(resultado.IsSuccess);
-        Assert.Null(resultado.Value!.PasswordTemporal);
-        Assert.Single(empleados.Empleados);
-        Assert.Empty(usuarios.Creados);
-    }
-
-    [Fact]
-    public async Task Crear_ConCuentaSinCorreo_DevuelveValidacion()
+    public async Task Crear_SinCorreo_DevuelveValidacion()
     {
         var cargoId = Guid.NewGuid();
         var empleados = new RepositorioEmpleadosEnMemoria();
@@ -495,7 +469,7 @@ public class EmpleadoServiceTests
     }
 
     [Fact]
-    public async Task DarAcceso_CargoSinTipoDeCuenta_DevuelveConflicto()
+    public async Task DarAcceso_CargoSinRol_UsaElRolEmpleadoPorDefecto()
     {
         var cargoId = Guid.NewGuid();
         var id = Guid.NewGuid();
@@ -506,8 +480,8 @@ public class EmpleadoServiceTests
 
         var resultado = await servicio.DarAccesoAsync(id, default);
 
-        Assert.Equal(ErrorType.Conflict, resultado.Type);
-        Assert.Empty(usuarios.Creados);
+        Assert.True(resultado.IsSuccess);
+        Assert.Equal([Roles.Empleado], usuarios.RolesAsignados);
     }
 
     [Fact]
