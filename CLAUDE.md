@@ -94,7 +94,8 @@ Una base en la nube se usará **solo** para la demo final, desplegando desde `ma
 - ASP.NET Core Identity + JWT: access token de 30 min; refresh token de 7 días con rotación, guardado hasheado.
 - Los claims del token usan nombres cortos (`sub`, `email`, `name`, `role`), definidos en `TiposClaim`. El usuario autenticado se obtiene con `User.FindFirst(TiposClaim.UsuarioId)`.
 - `ITokenService` emite los tokens y calcula el hash SHA-256 del refresh token; reutilizarlo en vez de generar tokens por otro lado.
-- Roles: Administrador, Gerente, Supervisor, Mesero, Cocina. Autorizar con políticas (constantes en `Politicas`), nunca con nombres de rol sueltos.
+- Roles: Administrador, Gerente, Supervisor, Mesero, Cocina, Empleado. Autorizar con políticas (constantes en `Politicas`), nunca con nombres de rol sueltos.
+- **Empleado** es el rol por defecto de Personal: todo empleado de Personal tiene cuenta de GIRA; un cargo sin rol asignado (`Cargo.RolCuenta` nulo) da el rol Empleado. Sirve para ponchar y ver sus turnos y ausencias. Ya no existe la opción "sin cuenta" ni "contratar fuera de plataforma".
 - Bloqueo: 5 intentos fallidos, 15 minutos. Contraseña: mínimo 8, mayúscula, minúscula, dígito y símbolo.
 - Los clientes NO tienen cuenta: usan código de reserva + teléfono.
 
