@@ -22,6 +22,7 @@ import {
   textoGrupo,
   validarCargo,
   aEnvioCargo,
+  ordenarPorRolPrincipal,
   textoModoCargo,
   resumenPorCargo,
   etiquetaCuenta,
@@ -118,6 +119,20 @@ test('aEnvioCargo manda la cantidad en el campo de su modo', () => {
   assert.deepEqual(porTurno, { nombre: 'Anfitrión', descripcion: null, rolCuenta: 'Mesero', modo: 0, cantidadPorTurno: 3, mesasPorEmpleado: 1 });
   const porMesas = aEnvioCargo({ nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidad: '2' });
   assert.deepEqual(porMesas, { nombre: 'Bartender', descripcion: 'Bebidas', rolCuenta: 'Mesero', modo: 1, cantidadPorTurno: 0, mesasPorEmpleado: 2 });
+});
+
+test('ordenarPorRolPrincipal pone Gerente, Supervisor, Mesero y Cocina primero, y Empleado al final', () => {
+  const lista = [
+    { nombre: 'Bartender', rolCuenta: 'Empleado' },
+    { nombre: 'Cocinero', rolCuenta: 'Cocina' },
+    { nombre: 'Gerente', rolCuenta: 'Gerente' },
+    { nombre: 'Mesero', rolCuenta: 'Mesero' },
+    { nombre: 'Supervisor', rolCuenta: 'Supervisor' },
+    { nombre: 'Empleado', rolCuenta: 'Empleado' },
+    { nombre: 'Sin rol', rolCuenta: null },
+  ];
+  assert.deepEqual(ordenarPorRolPrincipal(lista).map((c) => c.nombre), ['Gerente', 'Supervisor', 'Mesero', 'Cocinero', 'Bartender', 'Empleado', 'Sin rol']);
+  assert.equal(lista[0].nombre, 'Bartender', 'no modifica la lista original');
 });
 
 test('un cargo sin rol elegido se envía sin rol: la API le da el rol Empleado', () => {

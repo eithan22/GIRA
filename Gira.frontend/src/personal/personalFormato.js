@@ -92,6 +92,21 @@ export function textoModoCargo(c) {
   return `Por turno: ${c.cantidadPorTurno} ${c.cantidadPorTurno === 1 ? 'persona' : 'personas'} a la vez`;
 }
 
+// Orden de los roles en la lista de cargos: primero los principales del sistema, y Empleado (el rol por defecto) al final.
+const ORDEN_ROLES_CARGO = ['Gerente', 'Supervisor', 'Mesero', 'Cocina', 'Empleado'];
+
+/**
+ * Pone los cargos de roles principales primero. Dentro de cada rol se mantiene el orden que llega (por nombre).
+ * Los cargos sin un rol de la lista van al final.
+ */
+export function ordenarPorRolPrincipal(resumen) {
+  const posicion = (cargo) => {
+    const i = ORDEN_ROLES_CARGO.indexOf(cargo.rolCuenta);
+    return i === -1 ? ORDEN_ROLES_CARGO.length : i;
+  };
+  return [...resumen].sort((a, b) => posicion(a) - posicion(b));
+}
+
 /** Por cargo: cuántos hay, cuántos se necesitan y cuántos faltan, sumando sus zonas y turnos. Sin puestos, sinPuestos = true. */
 export function resumenPorCargo(cargos, faltantes) {
   return cargos.map((c) => {

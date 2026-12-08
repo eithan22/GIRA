@@ -3,7 +3,7 @@ import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import Modal from '../../security/components/Modal.jsx';
 import { personalService } from '../personalService.js';
 import '../personal.css';
-import { MODO, ROLES_CARGO, TURNOS, aEnvioCargo, mensajeDeError, resumenPorCargo, validarCargo } from '../personalFormato.js';
+import { MODO, ROLES_CARGO, TURNOS, aEnvioCargo, mensajeDeError, ordenarPorRolPrincipal, resumenPorCargo, validarCargo } from '../personalFormato.js';
 
 // Cargos (solo Administrador): los sembrados y los que agrega, con cuántas personas faltan en cada uno.
 export default function CargosPage() {
@@ -32,7 +32,7 @@ export default function CargosPage() {
 
   useEffect(() => { cargar(); }, []);
 
-  const resumen = resumenPorCargo(cargos, faltantes);
+  const resumen = ordenarPorRolPrincipal(resumenPorCargo(cargos, faltantes));
   // Faltantes por puesto (cargo y zona), con cada turno en su columna: cuántos faltan, cuántos hay y cuántos se necesitan.
   const faltanEnPuestos = faltantes.reduce((s, f) => s + f.faltan, 0);
   const faltantesPorPuesto = Object.values([...faltantes].sort((a, b) => b.faltan - a.faltan).reduce((grupos, f) => {
@@ -126,7 +126,7 @@ export default function CargosPage() {
               ) : resumen.length ? resumen.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.nombre}</strong>{r.descripcion && <span className="field-hint">{r.descripcion}</span>}</td>
-                  <td><span>{r.rolCuenta}</span></td>
+                  <td><span className={`etiqueta-cuenta rol-${(r.rolCuenta ?? '').toLowerCase()}`}>{r.rolCuenta}</span></td>
                   <td>{r.modo}</td>
                   <td>{faltantesOk && !r.sinPuestos ? r.hay : '—'}</td>
                   <td>{faltantesOk && !r.sinPuestos ? r.necesarios : '—'}</td>
