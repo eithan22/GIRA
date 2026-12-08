@@ -3,7 +3,7 @@ import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import Modal from '../../security/components/Modal.jsx';
 import { personalService } from '../personalService.js';
 import '../personal.css';
-import { MODO, ROLES_CARGO, TURNOS, aEnvioCargo, mensajeDeError, resumenPorCargo, validarCargo } from '../personalFormato.js';
+import { MODO, ROLES_CARGO, TURNOS, aEnvioCargo, mensajeDeError, ordenarPorRolPrincipal, resumenPorCargo, validarCargo } from '../personalFormato.js';
 
 // Cargos (solo Administrador): los sembrados y los que agrega, con cuántas personas faltan en cada uno.
 export default function CargosPage() {
@@ -32,9 +32,7 @@ export default function CargosPage() {
 
   useEffect(() => { cargar(); }, []);
 
-  // Primero los cargos que entran a GIRA (con cuenta de acceso) y abajo los que se contratan fuera de plataforma.
-  // El sort es estable: dentro de cada grupo se mantiene el orden que entrega la API.
-  const resumen = resumenPorCargo(cargos, faltantes).sort((a, b) => Number(Boolean(b.rolCuenta)) - Number(Boolean(a.rolCuenta)));
+  const resumen = ordenarPorRolPrincipal(resumenPorCargo(cargos, faltantes));
   // Faltantes por puesto (cargo y zona), con cada turno en su columna: cuántos faltan, cuántos hay y cuántos se necesitan.
   const faltanEnPuestos = faltantes.reduce((s, f) => s + f.faltan, 0);
   const faltantesPorPuesto = Object.values([...faltantes].sort((a, b) => b.faltan - a.faltan).reduce((grupos, f) => {
@@ -128,10 +126,7 @@ export default function CargosPage() {
               ) : resumen.length ? resumen.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.nombre}</strong>{r.descripcion && <span className="field-hint">{r.descripcion}</span>}</td>
-                  <td>
-                    <span className={`etiqueta-cuenta ${r.rolCuenta ? 'con-cuenta' : 'sin-cuenta'}`}>{r.rolCuenta ? 'Con cuenta' : 'Sin cuenta'}</span>
-                    {r.rolCuenta && <span>{r.rolCuenta}</span>}
-                  </td>
+                  <td><span className={`etiqueta-cuenta rol-${(r.rolCuenta ?? '').toLowerCase()}`}>{r.rolCuenta}</span></td>
                   <td>{r.modo}</td>
                   <td>{faltantesOk && !r.sinPuestos ? r.hay : '—'}</td>
                   <td>{faltantesOk && !r.sinPuestos ? r.necesarios : '—'}</td>
@@ -157,17 +152,9 @@ export default function CargosPage() {
 
 // Formulario para agregar un cargo. El Administrador no se puede asignar como tipo de cuenta.
 function FormularioCargo({ alGuardar, alCancelar }) {
-  const [d, setD] = useState({ nombre: '', descripcion: '', conCuenta: '', rolCuenta: '', modo: MODO.POR_TURNO, cantidad: '1' });
+  const [d, setD] = useState({ nombre: '', descripcion: '', rolCuenta: '', modo: MODO.POR_TURNO, cantidad: '1' });
   const [errores, setErrores] = useState({});
   const [guardando, setGuardando] = useState(false);
-  const conCuenta = d.conCuenta === true;
-
-  // Los cargos se cuentan siempre por turno. Elegir «No» limpia el rol; elegir «Sí» también deja el modo por turno.
-  function cambiarConCuenta(valor) {
-    if (valor === '') setD({ ...d, conCuenta: '' });
-    else if (valor === true) setD({ ...d, conCuenta: true, modo: MODO.POR_TURNO });
-    else setD({ ...d, conCuenta: false, rolCuenta: '', modo: MODO.POR_TURNO });
-  }
 
   async function guardar() {
     const e = validarCargo(d);
@@ -193,27 +180,15 @@ function FormularioCargo({ alGuardar, alCancelar }) {
           <input value={d.nombre} onChange={(ev) => setD({ ...d, nombre: ev.target.value })} maxLength={100} placeholder="Bartender" />
           {errores.nombre && <p className="inline-error">{errores.nombre}</p>}
         </div>
-        <div className="form-field"><span>¿Entra a GIRA? *</span><div className="select-wrap">
-          <select value={d.conCuenta === '' ? '' : String(d.conCuenta)} onChange={(ev) => cambiarConCuenta(ev.target.value === '' ? '' : ev.target.value === 'true')}>
-            <option value="">Elige una opción</option>
-            <option value="true">Sí, con cuenta de GIRA</option>
-            <option value="false">No, se contrata fuera de plataforma</option>
+        <div className="form-field"><span>Rol de cuenta</span><div className="select-wrap">
+          <select value={d.rolCuenta} onChange={(ev) => setD({ ...d, rolCuenta: ev.target.value })}>
+            <option value="">Empleado (por defecto)</option>
+            {ROLES_CARGO.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
-          <span className="field-hint">Sí: sus empleados entran a GIRA con el rol que elijas. No: no tienen usuario ni entran a GIRA.</span>
-          {errores.conCuenta && <p className="inline-error">{errores.conCuenta}</p>}
+          <span className="field-hint">Todo empleado de este cargo entra a GIRA. Si no eliges otro rol, recibe Empleado: ve su horario y poncha.</span>
+          {errores.rolCuenta && <p className="inline-error">{errores.rolCuenta}</p>}
         </div>
-        {conCuenta && (
-          <div className="form-field"><span>Tipo de cuenta *</span><div className="select-wrap">
-            <select value={d.rolCuenta} onChange={(ev) => setD({ ...d, rolCuenta: ev.target.value })}>
-              <option value="">Elige un rol</option>
-              {ROLES_CARGO.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </div>
-            <span className="field-hint">Es el rol de GIRA que reciben sus empleados.</span>
-            {errores.rolCuenta && <p className="inline-error">{errores.rolCuenta}</p>}
-          </div>
-        )}
         <div className="form-field"><span>Personas a la vez por turno *</span>
           <input value={d.cantidad} onChange={(ev) => setD({ ...d, cantidad: ev.target.value.replace(/\D/g, '').slice(0, 2) })} inputMode="numeric" />
           {errores.cantidad && <p className="inline-error">{errores.cantidad}</p>}

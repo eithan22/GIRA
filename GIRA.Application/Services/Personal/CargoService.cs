@@ -5,6 +5,7 @@ using GIRA.Application.DTOs.Personal;
 using GIRA.Application.Interfaces.Repository.Personal;
 using GIRA.Application.Interfaces.Repository.Reservas;
 using GIRA.Application.Interfaces.Services.Personal;
+using GIRA.Domain.Constants;
 using GIRA.Domain.Entities.Personal;
 using GIRA.Domain.Enums.Personal;
 using GIRA.Domain.Exceptions.Personal;
@@ -187,11 +188,11 @@ public class CargoService : ICargoService
     /// <inheritdoc />
     public async Task<OperationResult<IReadOnlyList<CargoDto>>> ListarAsync(CancellationToken cancellationToken)
     {
-        // Todos los cargos: los que tienen tipo de cuenta se contratan con usuario; los que no, fuera de plataforma.
         var cargos = await _repositorio.ListarAsync(cancellationToken);
         return OperationResult.Success<IReadOnlyList<CargoDto>>(cargos.Select(ToDto).ToList());
     }
 
+    // Un cargo sin rol propio da al empleado el rol Empleado (ver EmpleadoService.RolDeCuenta).
     private static CargoDto ToDto(Cargo c) =>
-        new(c.Id, c.Nombre, c.Descripcion, c.RolCuenta, c.Modo, c.CantidadPorTurno, c.MesasPorEmpleado);
+        new(c.Id, c.Nombre, c.Descripcion, c.RolCuenta ?? Roles.Empleado, c.Modo, c.CantidadPorTurno, c.MesasPorEmpleado);
 }

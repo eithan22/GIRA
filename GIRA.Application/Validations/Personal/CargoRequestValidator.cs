@@ -6,7 +6,7 @@ using GIRA.Domain.Enums.Personal;
 namespace GIRA.Application.Validations.Personal;
 
 /// <summary>
-/// Reglas de un cargo nuevo: nombre, tipo de cuenta (opcional: sin cuenta) y cantidad según el modo de conteo.
+/// Reglas de un cargo nuevo: nombre, rol de cuenta (opcional: si no se elige, Empleado) y cantidad según el modo de conteo.
 /// El Administrador no se asigna por cargo, así que no es un tipo de cuenta válido.
 /// </summary>
 public class CargoRequestValidator : AbstractValidator<CargoRequest>
@@ -23,7 +23,7 @@ public class CargoRequestValidator : AbstractValidator<CargoRequest>
         RuleFor(x => x.Descripcion)
             .MaximumLength(250).WithMessage("La descripción no puede superar 250 caracteres.");
 
-        // Sin tipo de cuenta (null): el cargo se contrata fuera de plataforma, sin usuario de GIRA.
+        // Sin rol (null): los empleados de este cargo reciben el rol Empleado.
         RuleFor(x => x.RolCuenta)
             .Must(r => r is null || RolesPermitidos.Contains(r)).WithMessage("El tipo de cuenta no es válido.");
 

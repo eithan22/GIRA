@@ -266,10 +266,13 @@
 .acceso-fila dd { margin: 0; font: 700 15px Manrope, sans-serif; color: #1f2937; overflow-wrap: anywhere; }
 .etiqueta-dato { display: inline-block; justify-self: start; padding: 4px 10px; border-radius: 999px; background: #f0eefc; color: #3b2fa8; font: 700 11px Manrope, sans-serif; letter-spacing: .6px; text-transform: uppercase; }
 .acceso-nota { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; background: #f6f4ff; color: #3b2fa8; font-size: 13px; }
-/* Lista de cargos: separa los que entran a GIRA (con cuenta) de los que se contratan fuera de plataforma (sin cuenta). */
-.etiqueta-cuenta { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; font-family: inherit; font-size: inherit; font-weight: 600; white-space: nowrap; }
-.etiqueta-cuenta.con-cuenta { background: #f4f2fd; color: #6a5fc8; border-color: #e3dffa; }
-.etiqueta-cuenta.sin-cuenta { background: #f4f5f8; color: #6b7385; border-color: #e4e6ec; }
+/* Lista de cargos: el rol de cuenta de cada cargo, con un color por rol. */
+.etiqueta-cuenta { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; border: 1px solid #e4e6ec; background: #f4f5f8; color: #4b5563; font-family: inherit; font-size: inherit; font-weight: 600; white-space: nowrap; }
+.etiqueta-cuenta.rol-empleado { background: #e8f7ef; color: #1d7a4a; border-color: #bfe8d2; }
+.etiqueta-cuenta.rol-cocina { background: #fff4e5; color: #8f5300; border-color: #f5d7a8; }
+.etiqueta-cuenta.rol-gerente { background: #f1edfd; color: #5b3fd0; border-color: #ddd6fb; }
+.etiqueta-cuenta.rol-mesero { background: #e8f1fd; color: #1f5fb4; border-color: #c5dcf7; }
+.etiqueta-cuenta.rol-supervisor { background: #e6f7f9; color: #0f6b7a; border-color: #bfe6ec; }
 @media (max-width: 720px) {
   .acceso-fila { grid-template-columns: 1fr; gap: 6px; }
 }
