@@ -7,6 +7,7 @@ using GIRA.Application.Interfaces.Services.Reservas;
 using GIRA.Application.Services.Analitica;
 using GIRA.Application.Services.Reservas;
 using GIRA.Domain.Entities.Analitica;
+using GIRA.Infrastructure.Services.Analitica;
 using MediatR;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -26,7 +27,7 @@ public sealed class EntrenamientoModeloServiceTests
             EntrenamientoId = repositorio.Trabajo.Id,
             FranjaHorariaId = franja,
             Estado = EstadoResultadoEntrenamiento.Activado,
-            ObservacionesEntrenamiento = 56,
+            ObservacionesEntrenamiento = 16,
             ObservacionesValidacion = 14
         });
         var servicio = Crear(repositorio, new Historial([]), new Ssa(), reloj);
@@ -41,7 +42,7 @@ public sealed class EntrenamientoModeloServiceTests
     {
         var (hoy, reloj) = CrearReloj();
         var franja = Guid.NewGuid();
-        var historial = CrearHistorial(hoy.AddDays(-70), franja).Skip(1).ToList();
+        var historial = CrearHistorial(hoy.AddDays(-30), franja).Skip(1).ToList();
         var repositorio = new Modelos(franja);
         var ssa = new Ssa();
         var servicio = Crear(repositorio, new Historial(historial), ssa, reloj);
@@ -50,32 +51,52 @@ public sealed class EntrenamientoModeloServiceTests
 
         var resultado = Assert.Single(repositorio.Resultados!);
         Assert.Equal(EstadoResultadoEntrenamiento.DatosInsuficientes, resultado.Estado);
-        Assert.Equal(69, resultado.ObservacionesEntrenamiento + resultado.ObservacionesValidacion);
+        Assert.Equal(29, resultado.ObservacionesEntrenamiento + resultado.ObservacionesValidacion);
         Assert.Empty(repositorio.ModelosGuardados!);
         Assert.Equal(0, ssa.VecesEntrenado);
         Assert.Equal(EstadoEntrenamientoModelo.Completado, repositorio.Trabajo.Estado);
     }
 
     [Fact]
-    public async Task ProcesarSiguiente_Con56Mas14Dias_YMaeMejor_ActivaVersionSsa()
+    public async Task ProcesarSiguiente_Con16Mas14Dias_YMaeMejor_ActivaVersionSsa()
     {
         var (hoy, reloj) = CrearReloj();
         var franja = Guid.NewGuid();
         var repositorio = new Modelos(franja);
         var servicio = Crear(repositorio,
-            new Historial(CrearHistorial(hoy.AddDays(-70), franja)),
+            new Historial(CrearHistorial(hoy.AddDays(-30), franja)),
             new Ssa(devolverBasePerfecta: true), reloj);
 
         await servicio.ProcesarSiguienteAsync(CancellationToken.None);
 
         var resultado = Assert.Single(repositorio.Resultados!);
         var modelo = Assert.Single(repositorio.ModelosGuardados!);
-        Assert.Equal(56, resultado.ObservacionesEntrenamiento);
+        Assert.Equal(16, resultado.ObservacionesEntrenamiento);
         Assert.Equal(14, resultado.ObservacionesValidacion);
         Assert.Equal(0m, resultado.Mae);
         Assert.Equal(0m, resultado.MaeReferencia);
         Assert.Equal(EstadoResultadoEntrenamiento.Activado, resultado.Estado);
         Assert.True(modelo.Activo);
+        Assert.Equal(EstadoEntrenamientoModelo.Completado, repositorio.Trabajo.Estado);
+    }
+
+    [Fact]
+    public async Task ProcesarSiguiente_Con30Dias_EntrenaModeloSsaReal()
+    {
+        var (hoy, reloj) = CrearReloj();
+        var franja = Guid.NewGuid();
+        var repositorio = new Modelos(franja);
+        var servicio = Crear(repositorio,
+            new Historial(CrearHistorial(hoy.AddDays(-30), franja)),
+            new ModeloSsaService(), reloj);
+
+        await servicio.ProcesarSiguienteAsync(CancellationToken.None);
+
+        var resultado = Assert.Single(repositorio.Resultados!);
+        var modelo = Assert.Single(repositorio.ModelosGuardados!);
+        Assert.Equal(16, resultado.ObservacionesEntrenamiento);
+        Assert.Equal(14, resultado.ObservacionesValidacion);
+        Assert.NotEmpty(modelo.ArchivoModelo);
         Assert.Equal(EstadoEntrenamientoModelo.Completado, repositorio.Trabajo.Estado);
     }
 
@@ -91,7 +112,7 @@ public sealed class EntrenamientoModeloServiceTests
         };
         var repositorio = new Modelos(franja, [vigente]);
         var servicio = Crear(repositorio,
-            new Historial(CrearHistorial(hoy.AddDays(-70), franja)),
+            new Historial(CrearHistorial(hoy.AddDays(-30), franja)),
             new Ssa(), reloj);
 
         await servicio.ProcesarSiguienteAsync(CancellationToken.None);
@@ -121,13 +142,13 @@ public sealed class EntrenamientoModeloServiceTests
     }
 
     private static EntrenamientoModeloService Crear(
-        Modelos repositorio, IHistorialAfluenciaService historial, Ssa ssa, Reloj reloj,
+        Modelos repositorio, IHistorialAfluenciaService historial, IModeloSsaService ssa, Reloj reloj,
         Publicador? publicador = null) =>
         new(repositorio, historial, ssa, publicador ?? new Publicador(), reloj,
             NullLogger<EntrenamientoModeloService>.Instance);
 
     private static List<HistorialAfluenciaDto> CrearHistorial(DateOnly inicio, Guid franja) =>
-        Enumerable.Range(0, 70)
+        Enumerable.Range(0, 30)
             .Select(d => new HistorialAfluenciaDto(inicio.AddDays(d), franja,
                 10 + d % 7, 0, 10 + d % 7, 1, 0))
             .ToList();

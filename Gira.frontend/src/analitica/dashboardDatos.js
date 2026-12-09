@@ -136,13 +136,15 @@ export function validarHistorialPrediccion(historial, fecha) {
   return historial;
 }
 
+export const DIAS_HISTORIAL_ENTRENAMIENTO = 30;
+
 export function avanceEntrenamiento(franjas, historial, hoy) {
   if (!Array.isArray(franjas) || !Array.isArray(historial)
     || franjas.some((franja) => !franja || typeof franja.id !== 'string' || !franja.id
       || typeof franja.nombre !== 'string' || !franja.nombre || typeof franja.activa !== 'boolean')
     || historial.some((registro) => !registro || typeof registro.franjaHorariaId !== 'string'
       || !registro.franjaHorariaId || !validarFechaPrediccion(registro.fecha, hoy)
-      || registro.fecha < sumarDias(hoy, -70) || registro.fecha >= hoy
+      || registro.fecha < sumarDias(hoy, -DIAS_HISTORIAL_ENTRENAMIENTO) || registro.fecha >= hoy
       || !Number.isInteger(registro.totalComensales) || registro.totalComensales < 0)) {
     throw new Error('Respuesta de avance de entrenamiento inválida');
   }

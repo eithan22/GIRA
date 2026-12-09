@@ -3,7 +3,7 @@ import { sumarDias } from '../inventario/inventarioFormato.js';
 import Icon from '../security/components/Icon.jsx';
 import { reservasPersonalService } from '../reservas/personal/reservasPersonalService.js';
 import { analiticaService } from './analiticaService.js';
-import { avanceEntrenamiento, mensajeErrorAnalitica } from './dashboardDatos.js';
+import { avanceEntrenamiento, DIAS_HISTORIAL_ENTRENAMIENTO, mensajeErrorAnalitica } from './dashboardDatos.js';
 
 export default function ModelosAnalitica({ hoy, recarga }) {
   const [revision, setRevision] = useState(0);
@@ -17,7 +17,7 @@ export default function ModelosAnalitica({ hoy, recarga }) {
     setErrorAvance('');
     Promise.all([
       reservasPersonalService.listarFranjasOperativas(),
-      analiticaService.historial({ desde: sumarDias(hoy, -70), hasta: sumarDias(hoy, -1) }),
+      analiticaService.historial({ desde: sumarDias(hoy, -DIAS_HISTORIAL_ENTRENAMIENTO), hasta: sumarDias(hoy, -1) }),
     ])
       .then(([franjas, historial]) => avanceEntrenamiento(franjas, historial, hoy))
       .then((resultado) => { if (activo) setAvance(resultado); })
@@ -52,15 +52,15 @@ export default function ModelosAnalitica({ hoy, recarga }) {
         <button type="button" className="button button-primary" disabled={avance === null && !errorAvance}
           onClick={() => setRevision((valor) => valor + 1)}>Actualizar ahora</button>
       </div>
-      {avance?.length > 0 && avance.some((franja) => franja.observados < 70) && (
+      {avance?.length > 0 && avance.some((franja) => franja.observados < DIAS_HISTORIAL_ENTRENAMIENTO) && (
         <div className="dashboard-modelos-aviso">
           <Icon name="alert" size={18} />
           <div><strong>Todavía no hay suficiente historial para entrenar todas las franjas</strong>
-            <p>Se necesitan 70 días consecutivos con comensales registrados por franja. Si la generación está habilitada y hay datos comparables, puede usarse una estimación de baja confianza.</p></div>
+            <p>Se necesitan {DIAS_HISTORIAL_ENTRENAMIENTO} días consecutivos con comensales registrados por franja. Si la generación está habilitada y hay datos comparables, puede usarse una estimación de baja confianza.</p></div>
         </div>
       )}
       <h3 className="dashboard-modelos-subtitulo">Avance por franja</h3>
-      <p>Últimos 70 días anteriores a hoy; los días sin comensales no cuentan para el entrenamiento.</p>
+      <p>Últimos {DIAS_HISTORIAL_ENTRENAMIENTO} días anteriores a hoy; los días sin comensales no cuentan para el entrenamiento.</p>
       {errorAvance && <div role="alert" className="notice-error">{errorAvance}{' '}
         <button type="button" className="button button-secondary button-small" onClick={() => setRevision((valor) => valor + 1)}>Reintentar avance</button>
       </div>}
@@ -73,10 +73,10 @@ export default function ModelosAnalitica({ hoy, recarga }) {
         {avance.map((franja) => <li key={franja.id}>
           <div className="dashboard-modelos-franja">
             <strong>{franja.nombre}</strong>
-            <span>{activoPorFranja.has(franja.id) ? 'Modelo activo' : franja.observados === 0 ? 'Sin datos' : franja.observados === 70 ? 'Historial completo' : 'En progreso'}</span>
+            <span>{activoPorFranja.has(franja.id) ? 'Modelo activo' : franja.observados === 0 ? 'Sin datos' : franja.observados === DIAS_HISTORIAL_ENTRENAMIENTO ? 'Historial completo' : 'En progreso'}</span>
           </div>
-          <progress aria-label={`Avance de ${franja.nombre}`} value={franja.observados} max={70} />
-          <small>{franja.observados} de 70 días con comensales · faltan {70 - franja.observados}</small>
+          <progress aria-label={`Avance de ${franja.nombre}`} value={franja.observados} max={DIAS_HISTORIAL_ENTRENAMIENTO} />
+          <small>{franja.observados} de {DIAS_HISTORIAL_ENTRENAMIENTO} días con comensales · faltan {DIAS_HISTORIAL_ENTRENAMIENTO - franja.observados}</small>
         </li>)}
       </ul>}
       <p className="dashboard-modelos-nota">Si la generación automática está habilitada, las predicciones se revisan después del cierre. Actualizar ahora solo vuelve a consultar los datos.</p>

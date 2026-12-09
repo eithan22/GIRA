@@ -119,18 +119,19 @@ test('valida asistencia por fecha y franja antes de mostrarla', () => {
   throws(() => validarHistorialPrediccion([fila], '2026-12-04'));
 });
 
-test('el avance cuenta fechas con comensales en los 70 días previos por franja activa', () => {
+test('el avance cuenta fechas con comensales en los 30 días previos por franja activa', () => {
   const hoy = '2026-11-30';
   const franjas = [{ id: 'a', nombre: 'Cena', activa: true }, { id: 'b', nombre: 'Cerrada', activa: false }];
-  const completo = Array.from({ length: 70 }, (_, indice) => ({
-    fecha: sumarDias(hoy, indice - 70), franjaHorariaId: 'a', totalComensales: 2,
+  const completo = Array.from({ length: 30 }, (_, indice) => ({
+    fecha: sumarDias(hoy, indice - 30), franjaHorariaId: 'a', totalComensales: 2,
   }));
-  deepStrictEqual(avanceEntrenamiento(franjas, completo, hoy), [{ id: 'a', nombre: 'Cena', observados: 70 }]);
+  deepStrictEqual(avanceEntrenamiento(franjas, completo, hoy), [{ id: 'a', nombre: 'Cena', observados: 30 }]);
   deepStrictEqual(avanceEntrenamiento(franjas, [...completo.slice(1), { ...completo[1] }], hoy),
-    [{ id: 'a', nombre: 'Cena', observados: 69 }]);
+    [{ id: 'a', nombre: 'Cena', observados: 29 }]);
   deepStrictEqual(avanceEntrenamiento(franjas, [{ ...completo[0], totalComensales: 0 }], hoy),
     [{ id: 'a', nombre: 'Cena', observados: 0 }]);
   throws(() => avanceEntrenamiento(franjas, [{ ...completo[0], fecha: hoy }], hoy));
+  throws(() => avanceEntrenamiento(franjas, [{ ...completo[0], fecha: sumarDias(hoy, -31) }], hoy));
   throws(() => avanceEntrenamiento(franjas, [{ ...completo[0], totalComensales: null }], hoy));
 });
 

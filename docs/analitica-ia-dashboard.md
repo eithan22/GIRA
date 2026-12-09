@@ -64,9 +64,10 @@ y [repositorio de afluencia](../GIRA.Infrastructure/Persistence/Repositories/Ana
 
 - Se implementó SSA con ML.NET por franja, con horizonte de hasta 14 días e
   intervalos de confianza del 95 %.
-- El entrenamiento requiere 70 fechas observadas consecutivas por franja:
-  56 para entrenar y 14 para validar. Se calculan MAE y RMSE; el candidato se
-  activa cuando su MAE es igual o mejor que la referencia vigente.
+- El entrenamiento requiere 30 fechas observadas consecutivas por franja:
+  16 para entrenar y 14 para validar. Se calculan MAE y RMSE; el candidato se
+  activa cuando su MAE es igual o mejor que la referencia vigente. El historial
+  más corto puede reducir la precisión y requiere validación con datos reales.
 - Los trabajos se solicitan desde la API, se procesan en segundo
   plano y conservan estado, resultados y errores. El procesador está habilitado
   en la configuración base, pero **el entrenamiento se solicita bajo demanda**;
@@ -136,7 +137,7 @@ inventar un valor.
 | Sin reserva | Suma de personas atendidas en las visitas sin reserva registradas por fecha de visita. |
 | Precisión del modelo | MAE: promedio de la diferencia absoluta entre predicción y asistencia real por fecha y franja; se usa el pronóstico más reciente generado antes del inicio local del día. Un MAE menor indica menor error. |
 | Alertas abiertas | Conteo actual de alertas abiertas de Inventario. |
-| Horas por comensal | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
+| Horas por comensal (solo API) | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
 
 Los demás indicadores que usan comensales atendidos siguen contando personas de
 visitas completadas, con o sin reserva. El total de reservas se consulta por
@@ -263,7 +264,7 @@ y [servicio](../GIRA.Application/Services/Analitica/RecomendacionesService.cs).
 - Se diferencian carga, error, ausencia de datos y baja confianza; se ofrece
   reintento.
 - El avance del modelo cuenta, por franja activa, los días con comensales de
-  los 70 días anteriores a hoy, igual que la ventana del entrenamiento. El
+  los 30 días anteriores a hoy, igual que la ventana del entrenamiento. El
   botón «Actualizar ahora» vuelve a consultar el avance y las versiones; no
   inicia un entrenamiento ni genera predicciones. La solicitud manual de
   entrenamiento, las métricas de modelos y el rollback no están disponibles en
@@ -444,9 +445,9 @@ con los registros disponibles hasta esa fecha, sin esperar al cierre:
 
 Esta demostración usa el **promedio básico, no SSA**. No ejecutó el flujo
 completo de generación posterior al cierre ni valida la precisión del modelo.
-No se eliminaron las restricciones de SSA: siguen siendo 56 días para
-entrenamiento y 14 para validación por franja. Los 14 días de horizonte de
-predicción son una condición distinta.
+En esa fecha SSA requería 56 días para entrenamiento y 14 para validación por
+franja; posteriormente se redujo a 16 y 14 días, respectivamente. Los 14 días
+de horizonte de predicción son una condición distinta.
 
 Los comandos y requisitos de pruebas se encuentran en el
 [README](../README.md). La prueba de navegador con respuestas controladas no
