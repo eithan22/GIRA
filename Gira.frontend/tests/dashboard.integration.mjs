@@ -158,7 +158,7 @@ async function pagina(role = 'Gerente') {
             || prediccion.franjaHorariaId === url.searchParams.get('franjaId'));
     } else if (url.pathname === '/api/analitica/historial') {
       const inicioAvance = new Date(`${hasta}T00:00:00Z`);
-      inicioAvance.setUTCDate(inicioAvance.getUTCDate() - 69);
+      inicioAvance.setUTCDate(inicioAvance.getUTCDate() - 29);
       if (desde === inicioAvance.toISOString().slice(0, 10)) {
         status = fallarAvance ? 503 : 200;
         data = historialAvance.map((registro) => ({ ...registro, fecha: hasta }));
@@ -570,7 +570,8 @@ test('gerencia consulta KPI y predicciones, cambia fecha y maneja vacío, error 
     await page.getByText('Se necesitan más datos.').waitFor();
     await page.locator('.dashboard-comparacion-totales > div').nth(1).getByText('7', { exact: true }).waitFor();
     await page.locator('.dashboard-stat').filter({ has: page.getByText('Reservas', { exact: true }) }).getByText('18', { exact: true }).waitFor();
-    assert.equal(await page.locator('.dashboard-stat').count(), 8);
+    assert.equal(await page.locator('.dashboard-stat').count(), 7);
+    assert.equal(await page.getByText('Horas de personal por comensal', { exact: true }).count(), 0);
     assert.equal(await page.locator('.dashboard-stat').getByText('Merma', { exact: true }).count(), 0);
     assert.match(await page.locator('.dashboard-stat').filter({ hasText: 'Tasa de ocupación' }).innerText(), /capacidad y horarios actuales/);
     assert.equal(await page.locator('.dashboard-predicciones').getByText('Baja confianza', { exact: false }).count(), 1);
@@ -891,8 +892,8 @@ test('el avance usa historial real por franja y actualizar no solicita entrenami
   try {
     await prueba.page.goto(`${base}/gerencia/dashboard`);
     const panel = prueba.page.locator('.dashboard-modelos');
-    await panel.getByText('1 de 70 días con comensales · faltan 69').waitFor();
-    await panel.getByText('0 de 70 días con comensales · faltan 70').waitFor();
+    await panel.getByText('1 de 30 días con comensales · faltan 29').waitFor();
+    await panel.getByText('0 de 30 días con comensales · faltan 30').waitFor();
     assert.equal(await panel.locator('progress').count(), 2);
     await panel.getByText('Modelo activo').waitFor();
     assert.equal(await panel.getByText('Ver detalles técnicos').count(), 0);
@@ -901,7 +902,7 @@ test('el avance usa historial real por franja y actualizar no solicita entrenami
     assert.equal(await panel.getByText('Cerrada', { exact: true }).count(), 0);
     assert.equal(await panel.getByLabel('Avance de Almuerzo').getAttribute('value'), '1');
     await panel.getByRole('button', { name: 'Actualizar ahora' }).click();
-    await panel.getByText('1 de 70 días con comensales · faltan 69').waitFor();
+    await panel.getByText('1 de 30 días con comensales · faltan 29').waitFor();
     assert.equal(prueba.consultas.filter((ruta) => ruta === '/api/analitica/modelos/entrenamientos').length, 0);
   } finally {
     await prueba.context.close();

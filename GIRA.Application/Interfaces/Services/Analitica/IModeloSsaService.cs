@@ -2,7 +2,7 @@ namespace GIRA.Application.Interfaces.Services.Analitica;
 
 public static class ModeloSsaParametros
 {
-    public const int DiasEntrenamientoMinimos = 56;
+    public const int DiasEntrenamientoMinimos = 16;
     public const int HorizonteDias = 14;
     public const int DiasValidacion = 14;
 }

@@ -77,9 +77,8 @@ para actualizar.
 
 **Funcionalidades:**
 
-- Presenta comensales registrados, ocupación, no-show, cancelación, proporción
-  sin reserva, precisión del modelo, alertas abiertas
-  y horas de personal por comensal.
+- Presenta reservas, ocupación, reservas no asistidas, cancelación, personas
+  sin reserva, precisión del modelo y alertas abiertas.
 - Si una fuente no permite un cálculo confiable, muestra el indicador como no
   disponible en lugar de inventar una cifra.
 - Diferencia estados de carga y error.
@@ -164,13 +163,13 @@ cambios de personal ni otras acciones operativas.
 
 ### 3.7 Modelos de afluencia
 
-**Qué muestra:** avance de los 70 días de historial necesarios por franja y
+**Qué muestra:** avance de los 30 días de historial necesarios por franja y
 si existe un modelo activo.
 
 **Funcionalidades:**
 
 - Aclara cuando faltan observaciones suficientes.
-- Cuenta por franja los días con comensales dentro de los 70 días anteriores a
+- Cuenta por franja los días con comensales dentro de los 30 días anteriores a
   hoy; el día actual aún no se incluye. Muestra los días observados y faltantes
   y señala si hay un modelo activo.
 - «Actualizar ahora» vuelve a consultar el avance y las versiones, sin iniciar
@@ -267,7 +266,7 @@ un mecanismo en memoria, no una mensajería durable entre servicios.
 | Sin reserva en el dashboard | Suma de personas atendidas en visitas sin reserva por fecha de visita. La API general conserva la proporción calculada desde Analítica. |
 | Precisión del modelo | MAE: promedio del error absoluto entre predicción previa al inicio del día local y asistencia real por fecha y franja. Menor MAE significa menor error. |
 | Alertas abiertas | Conteo actual de alertas abiertas de Inventario. |
-| Horas por comensal | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
+| Horas por comensal (solo API) | Horas de turnos cerrados, descontadas las pausas / comensales atendidos. |
 
 La capacidad estimada suma los asientos de mesas activas en zonas activas y los
 multiplica por las franjas activas y los días abiertos del período según la
@@ -288,8 +287,9 @@ cerrados cuyo inicio pertenece al período, sin repartir un turno entre fechas.
 
 - SSA se entrena por franja con hasta 14 días de horizonte y un intervalo de
   confianza del 95 %.
-- Se requieren 70 fechas observadas consecutivas: 56 para entrenamiento y 14
-  para validación. Se calculan MAE y RMSE.
+- Se requieren 30 fechas observadas consecutivas: 16 para entrenamiento y 14
+  para validación. Se calculan MAE y RMSE. El historial de entrenamiento más
+  corto puede reducir la precisión y requiere validación con datos reales.
 - El candidato se activa cuando su MAE es igual o mejor que la referencia vigente.
 - Sin modelo SSA utilizable, se usa el promedio de observaciones comparables del
   mismo día de semana y franja de los últimos 28 días, con baja confianza.

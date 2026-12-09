@@ -236,7 +236,6 @@ export default function Dashboard() {
           } />
         <Tarjeta titulo="Precisión del modelo" valor={valorKpi(estado.kpis?.precisionModelo)} detalle={detallePrecision} icono="calendar" />
         <Tarjeta titulo="Alertas abiertas" valor={valorKpi(estado.kpis?.alertasAbiertas)} detalle="Inventario · estado actual" icono="alert" tono="amber" />
-        <Tarjeta titulo="Horas de personal por comensal" valor={valorKpi(estado.kpis?.horasPersonalPorComensal, (v) => v === null || v === undefined ? '—' : `${numero(v, 2)} h`)} detalle="Se calcula con turnos que tengan entrada y salida registradas" icono="users" />
       </div>
       <AfluenciaReal hoy={hoy} recarga={recarga} />
       <div className="dashboard-contenido">

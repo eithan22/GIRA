@@ -20,7 +20,7 @@ public sealed class ModeloSsaServiceTests
         Assert.Equal(ModeloSsaParametros.HorizonteDias, resultado.LimiteSuperior.Count);
 
         var pronostico = servicio.Predecir(resultado.ArchivoModelo,
-            Enumerable.Range(56, 14).Select(dia => (float)(20 + dia % 7 * 3 + dia / 7)).ToList(),
+            Enumerable.Range(16, 14).Select(dia => (float)(20 + dia % 7 * 3 + dia / 7)).ToList(),
             CancellationToken.None);
         Assert.Equal(ModeloSsaParametros.HorizonteDias, pronostico.Pronostico.Count);
         Assert.Equal(ModeloSsaParametros.HorizonteDias, pronostico.LimiteInferior.Count);
@@ -28,11 +28,11 @@ public sealed class ModeloSsaServiceTests
     }
 
     [Fact]
-    public void Entrenar_ExigeLos56DiasDeEntrenamiento()
+    public void Entrenar_ExigeLos16DiasDeEntrenamiento()
     {
         var servicio = new ModeloSsaService();
 
         Assert.Throws<ArgumentException>(() =>
-            servicio.Entrenar(Enumerable.Repeat(1f, 55).ToList(), CancellationToken.None));
+            servicio.Entrenar(Enumerable.Repeat(1f, 15).ToList(), CancellationToken.None));
     }
 }
