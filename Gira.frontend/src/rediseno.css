@@ -577,3 +577,8 @@
 .app-shell .inv-celda-agotado { color: #b42333 !important; background: #ffe3e8; font-weight: 800; }
 .app-shell .reservas-personal-grupo { padding-top: 20px; }
 .app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-lista-config > .reservas-personal-fila-config { padding-left: 0; padding-right: 0; }
+/* Mi atención: aire lateral en acciones, separación del formulario y campo de porciones */
+.app-shell .panel > .form-actions { padding: 16px 22px 20px; }
+.app-shell .panel > .form-grid { margin-bottom: 18px; }
+.app-shell .data-table input[type="number"] { width: 76px; height: 36px; padding: 0 10px; border: 1px solid var(--rd-borde); border-radius: 8px; font: inherit; background: #fff; }
+.app-shell .data-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: #0f1a2e; }

@@ -230,3 +230,8 @@ body:has(.dashboard) { min-width: 0; }
   .dashboard-prediccion-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
   .dashboard-comparacion-contenido { grid-column: 1 / -1; grid-row: 2; }
 }
+/* Rediseño: mismos títulos y aire que Afluencia real y Predicciones */
+.app-shell .dashboard-proximamente { padding: 24px; }
+.app-shell .dashboard-proximamente h2, .app-shell .dashboard-modelos .panel-heading h2 { margin: 0 0 6px; color: #182743; font-size: 20px; }
+.app-shell .dashboard-proximamente p, .app-shell .dashboard-modelos .panel-heading p { color: #43516a; font-size: 13px; }
+.app-shell .dashboard-modelos { padding-bottom: 8px; }
