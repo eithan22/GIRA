@@ -142,6 +142,7 @@ function FilaHorario({ horario, onSucio }) {
           <input
             id={`${idBase}-abierto`}
             type="checkbox"
+            role="switch"
             checked={formulario.abierto}
             onChange={(evento) => cambiar({ abierto: evento.target.checked })}
           />
@@ -191,7 +192,7 @@ function FilaHorario({ horario, onSucio }) {
         </div>
         <button
           type="button"
-          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
           onClick={guardar}
           disabled={enviando || !hayCambios}
           aria-label={`Guardar horario del ${nombre.toLowerCase()}`}

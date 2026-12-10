@@ -35,8 +35,7 @@ export default function PaginaPersonal({ clave, fase, tituloRef: tituloExterno, 
 
   return (
     <div className="reservas-raiz reservas-personal">
-      <section className="reservas-personal-pagina">
-        <PestanasModulo moduloId="reservas" />
+      <section className="reservas-personal-pagina" data-pantalla={clave}>
         <header className="reservas-personal-encabezado">
           <div className="reservas-personal-encabezado-texto">
             <span className="reservas-personal-eyebrow">{pantalla.eyebrow}</span>
@@ -45,6 +44,7 @@ export default function PaginaPersonal({ clave, fase, tituloRef: tituloExterno, 
           </div>
           {acciones && <div className="reservas-personal-encabezado-acciones">{acciones}</div>}
         </header>
+        <PestanasModulo moduloId="reservas" />
         {children ?? <EstadoPagina estado="vacio" mensaje={TEXTO_PROXIMAMENTE} />}
       </section>
     </div>

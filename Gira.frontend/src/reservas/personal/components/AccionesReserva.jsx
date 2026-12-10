@@ -255,14 +255,14 @@ export default function AccionesReserva({
         <button
           type="button"
           ref={botonCheckInRef}
-          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto reservas-accion--checkin"
           onClick={() => setModo('checkin')}
         >{TEXTO_ACCION_CHECKIN}</button>
       )}
       {disponibles.includes('modificar') && onModificar && (
         <button
           type="button"
-          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto reservas-accion--modificar"
           onClick={onModificar}
           disabled={!detalle || modificarBloqueada}
           aria-describedby={modificarBloqueada ? 'accion-franja-empezada' : undefined}
@@ -272,7 +272,7 @@ export default function AccionesReserva({
         <button
           type="button"
           ref={botonCompletarRef}
-          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto reservas-accion--completar"
           onClick={() => setModo('completar')}
         >{TEXTO_ACCION_COMPLETAR}</button>
       )}
@@ -280,7 +280,7 @@ export default function AccionesReserva({
         <button
           type="button"
           ref={botonNoAsistioRef}
-          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto reservas-accion--noasistio"
           onClick={() => setModo('noasistio')}
         >{TEXTO_ACCION_NO_ASISTIO}</button>
       )}
@@ -288,7 +288,7 @@ export default function AccionesReserva({
         <button
           type="button"
           ref={botonCancelarRef}
-          className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error reservas-personal-boton-auto"
+          className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error reservas-personal-boton-auto reservas-accion--cancelar"
           onClick={() => setModo('cancelar')}
           disabled={!detalle || cancelarBloqueada}
           aria-describedby={cancelarBloqueada ? 'accion-franja-empezada' : undefined}

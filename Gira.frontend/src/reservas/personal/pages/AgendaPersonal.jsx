@@ -205,6 +205,7 @@ export default function AgendaPersonal() {
                   mostrarFecha={porTelefono}
                   ocupada={recargando}
                   resaltarCodigo={resaltado}
+                  abiertaId={seleccion?.id}
                   onVer={abrirDetalle}
                 />
                 <PaginacionPersonal

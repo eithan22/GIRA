@@ -7,7 +7,7 @@ import { TEXTO_CAMBIA } from '../reservasPersonalTextos.js';
 export default function ResumenCambios({ filas }) {
   return (
     <table className="reservas-personal-tabla-cambios">
-      <caption className="reservas-solo-lectores">Cambios de la reserva</caption>
+      <caption className="reservas-personal-cambios-titulo">Cambios</caption>
       <thead>
         <tr>
           <th scope="col"><span className="reservas-solo-lectores">Dato</span></th>

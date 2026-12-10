@@ -211,7 +211,8 @@ function FormularioPoliticas({ dto, onSucio }) {
         etiqueta={textos.etiqueta}
         unidad={campo.unidad}
         legible={textoLegiblePolitica(campo, formulario[campo.clave])}
-        ayuda={`${textos.ayuda} ${textoPorDefecto(defectos[campo.clave], campo.unidad)}`}
+        ayuda={textos.ayuda}
+        defecto={textoPorDefecto(defectos[campo.clave], campo.unidad)}
         valor={formulario[campo.clave]}
         minimo={campo.minimo}
         maximo={campo.maximo}
@@ -274,24 +275,22 @@ function FormularioPoliticas({ dto, onSucio }) {
         {hayCambios && <strong className="reservas-personal-barra-texto reservas-personal-barra-texto--fuerte">{TEXTO_HAY_CAMBIOS_SIN_GUARDAR}</strong>}
         <span className="reservas-personal-barra-botones">
           <button
-            type="submit"
-            className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
-            disabled={enviando || !hayCambios}
-          >{enviando ? TEXTO_GUARDANDO : TEXTO_GUARDAR_POLITICAS}</button>
-          <button
             type="button"
             className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
             onClick={restablecer}
             disabled={enviando}
           >{TEXTO_RESTABLECER}</button>
-          {hayCambios && (
-            <button
-              type="button"
-              className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error reservas-personal-boton-auto"
-              onClick={descartar}
-              disabled={enviando}
-            >{TEXTO_DESCARTAR_CAMBIOS}</button>
-          )}
+          <button
+            type="button"
+            className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+            onClick={descartar}
+            disabled={enviando || !hayCambios}
+          >{TEXTO_DESCARTAR_CAMBIOS}</button>
+          <button
+            type="submit"
+            className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+            disabled={enviando || !hayCambios}
+          >{enviando ? TEXTO_GUARDANDO : TEXTO_GUARDAR_POLITICAS}</button>
         </span>
       </div>
     </form>

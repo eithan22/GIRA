@@ -201,10 +201,8 @@ function GestionDiasCerrados({ inicial, onSucio }) {
             return (
               <li key={dia.id} className="reservas-personal-fila-config">
                 <div className="reservas-personal-fila-config-cabecera">
-                  <span>
-                    <strong className="reservas-personal-dia">{texto}</strong>
-                    {dia.motivo && <span className="reservas-personal-motivo"> · {dia.motivo}</span>}
-                  </span>
+                  <strong className="reservas-personal-dia reservas-personal-cerrado-fecha">{texto}</strong>
+                  {dia.motivo && <span className="reservas-personal-motivo">{dia.motivo}</span>}
                   {quitando === dia.id ? (
                     <span className="reservas-personal-confirmacion-botones" role="group" aria-label={textoPreguntaQuitar(texto)}>
                       <span className="reservas-personal-pregunta">{textoPreguntaQuitar(texto)}</span>
@@ -224,10 +222,13 @@ function GestionDiasCerrados({ inicial, onSucio }) {
                   ) : (
                     <button
                       type="button"
-                      className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error reservas-personal-boton-auto"
+                      className="reservas-icono-accion reservas-icono-accion--peligro"
+                      title={TEXTO_QUITAR_CIERRE}
                       onClick={() => setQuitando(dia.id)}
                       aria-label={`${TEXTO_QUITAR_CIERRE} el cierre del ${texto}`}
-                    >{TEXTO_QUITAR_CIERRE}</button>
+                    >
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" /></svg>
+                    </button>
                   )}
                 </div>
               </li>

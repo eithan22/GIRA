@@ -4,9 +4,9 @@
  * enlaza con aria-describedby y aria-invalid.
  */
 export default function CampoNumericoConfiguracion({
-  id, etiqueta, unidad, legible, ayuda, valor, minimo, maximo, error, onCambiar, inputRef,
+  id, etiqueta, unidad, legible, ayuda, defecto, valor, minimo, maximo, error, onCambiar, inputRef,
 }) {
-  const describedBy = [ayuda ? `${id}-ayuda` : null, legible ? `${id}-legible` : null, error ? `${id}-error` : null]
+  const describedBy = [ayuda ? `${id}-ayuda` : null, legible ? `${id}-legible` : null, defecto ? `${id}-defecto` : null, error ? `${id}-error` : null]
     .filter(Boolean).join(' ');
 
   return (
@@ -31,6 +31,7 @@ export default function CampoNumericoConfiguracion({
         />
         <span className="reservas-personal-unidad">{unidad}</span>
         {legible && <span id={`${id}-legible`} className="reservas-personal-legible">{legible}</span>}
+        {defecto && <span id={`${id}-defecto`} className="reservas-personal-defecto">{defecto}</span>}
       </div>
       {ayuda && <span id={`${id}-ayuda`} className="reservas-campo-ayuda">{ayuda}</span>}
       {error && <span id={`${id}-error`} className="reservas-campo-ayuda reservas-campo-ayuda--error" role="alert">{error}</span>}

@@ -6,7 +6,8 @@ import SeccionSalon from './SeccionSalon.jsx';
 
 const COLUMNAS = [
   { clave: 'nombre', titulo: 'Nombre', render: (franja) => franja.nombre },
-  { clave: 'horario', titulo: 'Horario', render: (franja) => `${formatearHora(franja.horaInicio)}–${formatearHora(franja.horaFin)}` },
+  { clave: 'inicio', titulo: 'Hora de inicio', render: (franja) => formatearHora(franja.horaInicio) },
+  { clave: 'fin', titulo: 'Hora de fin', render: (franja) => formatearHora(franja.horaFin) },
   { clave: 'estado', titulo: 'Estado', render: (franja) => <EstadoActiva activa={franja.activa} /> },
 ];
 

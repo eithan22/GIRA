@@ -610,3 +610,343 @@
 .app-shell .reservas-mapa-resumen-fila { background: transparent; color: #0f172a; border-color: #eeede8; }
 .app-shell .reservas-mapa-resumen-simbolo { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--m-texto); background: var(--m-fondo); border: 1px solid var(--m-borde); border-radius: 50%; font-size: 12px; }
 .app-shell .reservas-mapa-resumen-nombre { font-size: 13.5px; }
+
+/* ---------- Agenda: lista de reservas igual al diseño (Agenda.dc) ---------- */
+.app-shell .reservas-agenda-card { border-radius: 14px; border-color: #e7e5df; }
+.app-shell .reservas-agenda-card-cab .reservas-personal-subtitulo { font-size: 17px; letter-spacing: -.01em; }
+.app-shell .reservas-agenda-filtros-fila { gap: 8px; }
+.app-shell .reservas-agenda-filtros .reservas-input { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; border: 1px solid #dddbd4; border-radius: 8px; background: #fff; font-size: 13px; }
+.app-shell .reservas-agenda-busqueda input { width: 196px; }
+.app-shell .reservas-agenda-franja { min-width: 140px; max-width: none; }
+.app-shell .reservas-agenda-filtros-fila .reservas-boton { height: 34px; min-height: 34px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.app-shell .reservas-filtro-estado--libre { gap: 6px; margin-bottom: 10px; }
+.app-shell .reservas-filtro-estado--libre button { min-height: 28px; padding: 0 12px; color: #2b3447; background: #f1f0ec; border: 0; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.app-shell .reservas-filtro-estado--libre button[aria-pressed="true"] { color: #fff; background: #0f172a; }
+.app-shell .reservas-agenda-tabla { border-top: 1px solid #eeede8; }
+.app-shell .reservas-agenda-tabla th { padding: 8px 14px; color: #5a6275; background: #fff; border-bottom: 0; font-size: 9.5px; font-weight: 600; letter-spacing: .12em; }
+.app-shell .reservas-agenda-tabla th:first-child, .app-shell .reservas-agenda-tabla td:first-child { padding-left: 18px; }
+.app-shell .reservas-agenda-tabla th:last-child, .app-shell .reservas-agenda-tabla td:last-child { padding-right: 18px; }
+.app-shell .reservas-agenda-tabla td { padding: 11px 14px; vertical-align: middle; border-bottom: 0; border-top: 1px solid #eeede8; font-size: 12.5px; }
+.app-shell .reservas-agenda-tabla tbody tr:hover td { background: #fafaf7; }
+.app-shell .reservas-agenda-tabla td strong { display: block; font-size: 13px; }
+.app-shell .reservas-agenda-tabla .reservas-personal-secundario { color: #6b7385; font-size: 11px; }
+.app-shell .reservas-agenda-tabla td:nth-child(3) strong { display: inline; font-size: 12.5px; }
+.app-shell .reservas-agenda-tabla td:nth-child(3) .reservas-personal-secundario { display: inline; font-size: 12.5px; }
+.app-shell .reservas-agenda-grupo td { padding: 8px 18px; background: #f4f5fa; border-top: 1px solid #eeede8; font-size: 12px; }
+.app-shell .reservas-agenda-grupo strong { display: inline; font-size: 12.5px; }
+.app-shell .reservas-agenda-grupo .reservas-personal-secundario { display: inline; margin-left: 6px; font-size: 12px; }
+.app-shell .reservas-agenda-tabla .reservas-personal-pill { height: 30px; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid transparent; font-size: 11px; font-weight: 600; }
+.app-shell .reservas-agenda-tabla .reservas-estado-punto { width: 7px; height: 7px; }
+.app-shell .reservas-agenda-tabla .reservas-boton { min-height: 30px; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+
+/* ---------- Modal "Ver reserva": igual al diseño (Agenda.dc) ---------- */
+.app-shell .reservas-personal-panel-fondo { background: rgba(15, 23, 42, .38); }
+.app-shell .reservas-personal-panel-cerrar { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
+.app-shell .reservas-personal-panel-cabecera .reservas-personal-eyebrow { display: block; margin: 0 0 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .reservas-personal-panel-estado { align-items: center; gap: 10px; margin: 0 0 2px; }
+.app-shell .reservas-personal-panel-estado .reservas-personal-pill { height: 30px; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid transparent; font-size: 11px; font-weight: 600; }
+.app-shell .reservas-personal-panel-estado .reservas-estado-punto { width: 7px; height: 7px; }
+.app-shell .reservas-personal-panel-franja { color: #6b7385; font-size: 12px; }
+.app-shell .reservas-personal-datos { gap: 16px 24px; margin: 0 0 2px; }
+.app-shell .reservas-personal-dato dt { margin: 0 0 3px; color: #5a6275; font-size: 9.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.app-shell .reservas-personal-dato dd { margin: 0; color: #0f172a; font-size: 13px; font-weight: 700; }
+
+/* Acciones: Check-in / Completar y No asistió a todo el ancho; Modificar y Cancelar en dos columnas. */
+.app-shell .reservas-personal-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.app-shell .reservas-personal-acciones .reservas-boton { width: 100%; min-height: 36px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.app-shell .reservas-accion--checkin, .app-shell .reservas-accion--completar { grid-column: 1 / -1; order: 1; }
+.app-shell .reservas-accion--noasistio { grid-column: 1 / -1; order: 2; }
+.app-shell .reservas-accion--modificar { order: 3; }
+.app-shell .reservas-accion--cancelar { order: 4; color: #b42333; background: #fff; border: 1px solid #f3c9cf; }
+.app-shell .reservas-personal-acciones-aviso { grid-column: 1 / -1; order: 5; }
+
+/* Confirmación en línea (check-in, completar, no asistió, cancelar). */
+.app-shell .reservas-personal-confirmacion, .app-shell .reservas-personal-confirmacion--peligro { margin-top: 20px; padding: 18px; gap: 0; color: #0f172a; background: #f4f3ee; border: 0; border-radius: 12px; }
+.app-shell .reservas-personal-confirmacion-titulo { margin: 0 0 6px; font-size: 17px; letter-spacing: -.01em; }
+.app-shell .reservas-personal-confirmacion-texto { margin: 0 0 20px; color: #2b3447; font-size: 14px; line-height: 1.55; }
+.app-shell .reservas-personal-confirmacion .reservas-campo { margin-bottom: 18px; }
+.app-shell .reservas-personal-confirmacion-botones { gap: 10px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+.app-shell .reservas-personal-confirmacion-botones .reservas-boton { min-height: 36px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+
+/* ---------- Modal "Modificar reserva": igual al diseño (Agenda.dc) ---------- */
+.app-shell .reservas-personal-panel-sub { margin: 0 0 4px; color: #5e5e67; font-size: 14px; }
+.app-shell .reservas-personal-panel .reservas-personal-formulario { gap: 18px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+.app-shell .reservas-personal-panel .reservas-personal-fila-campos { grid-template-columns: 1.4fr 1fr; gap: 14px; }
+.app-shell .reservas-personal-panel .reservas-campo-etiqueta, .app-shell .reservas-personal-panel legend.reservas-campo-etiqueta { margin: 0 0 8px; color: #0f172a; font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.app-shell .reservas-personal-panel .reservas-input { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; background: #fff; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
+.app-shell .reservas-personal-panel .reservas-input:focus-visible { border-color: #0f172a; outline: 2px solid #cbd2e0; }
+.app-shell .reservas-personal-panel .reservas-personal-fecha { gap: 6px; }
+.app-shell .reservas-personal-panel .reservas-personal-icono-boton { width: 38px; height: 36px; color: #0f172a; background: #fff; border: 1px solid #dddbd4; border-radius: 8px; font-size: 18px; }
+.app-shell .reservas-personal-panel .reservas-personal-icono-boton:hover:not(:disabled) { background: #f6f5f1; }
+.app-shell .reservas-personal-panel .reservas-personal-icono-boton:disabled { color: #8b93a5; cursor: not-allowed; }
+.app-shell .reservas-personal-panel .reservas-campo-ayuda { margin: 6px 0 0; color: #5e5e67; font-size: 13px; line-height: 1.5; }
+.app-shell .reservas-personal-panel .reservas-campo-ayuda--error { color: #a02a35; font-weight: 600; }
+
+/* Franja: botones anchos; la elegida lleva fondo hueso y borde oscuro. El radio queda accesible pero oculto. */
+.app-shell .reservas-personal-panel .reservas-personal-opciones { gap: 8px; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion { position: relative; min-height: 48px; padding: 10px 14px; align-items: center; background: #fff; border: 1px solid #dddbd4; border-radius: 10px; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion:hover { border-color: #0f172a; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion:has(input:checked) { background: #f4f3ee; border: 1.5px solid #0f172a; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion strong { font-size: 14px; }
+
+/* Cambios (antes / después). */
+.app-shell .reservas-personal-cambios-titulo { padding: 0 0 8px; color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-align: left; text-transform: uppercase; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios { margin: 0 0 18px; font-size: 14px; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios thead th { padding: 6px 8px; color: #5a6275; font-size: 10px; font-weight: 600; letter-spacing: .12em; border-bottom: 0; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios thead th:first-child, .app-shell .reservas-personal-panel .reservas-personal-tabla-cambios tbody th { padding-left: 0; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios tbody th, .app-shell .reservas-personal-panel .reservas-personal-tabla-cambios td { padding: 10px 8px; border-bottom: 0; border-top: 1px solid #eeeef2; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios tbody th { color: #0f172a; font-weight: 700; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios td { color: #5e5e67; }
+.app-shell .reservas-personal-panel .reservas-personal-tabla-cambios td:last-child { padding-right: 0; color: #0f172a; font-weight: 700; }
+.app-shell .reservas-personal-panel .reservas-personal-fila-cambia td:last-child { color: #0f172a; }
+
+/* Confirmación de la modificación: sin recuadro, como el diseño. */
+.app-shell .reservas-personal-confirmacion--plana { margin-top: 0; padding: 0; background: transparent; border-radius: 0; }
+.app-shell .reservas-personal-confirmacion--plana .reservas-personal-confirmacion-titulo { margin-bottom: 6px; font-size: 20px; }
+.app-shell .reservas-personal-confirmacion--plana .reservas-personal-confirmacion-texto { margin-bottom: 16px; color: #3a3a42; }
+
+/* ---------- Modal "Nueva reserva": igual al diseño (Agenda.dc) ---------- */
+/* Origen: tarjetas con punto de radio visible y texto de ayuda. */
+.app-shell .reservas-personal-panel .reservas-personal-opciones--fila .reservas-personal-opcion { min-height: 64px; align-items: flex-start; }
+.app-shell .reservas-personal-panel .reservas-personal-opciones--fila .reservas-personal-opcion input { position: static; opacity: 1; width: 16px; height: 16px; margin: 2px 0 0; flex: 0 0 16px; accent-color: #0f172a; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion small { margin-top: 2px; color: #5e5e67; font-size: 12.5px; }
+.app-shell .reservas-personal-panel .reservas-personal-opcion--deshabilitada { color: #5e5e67; background: #f6f5f1; border-style: dashed; }
+.app-shell .reservas-personal-panel .reservas-personal-grupo { gap: 0; }
+.app-shell .reservas-personal-panel .reservas-personal-grupo > .reservas-personal-opciones, .app-shell .reservas-personal-panel .reservas-personal-grupo > .reservas-personal-estado-franjas { margin-top: 0; }
+.app-shell .reservas-personal-panel .reservas-personal-estado-franjas { margin: 0 0 8px; color: #5e5e67; font-size: 13px; }
+
+/* Reserva creada: caja verde y datos en dos columnas (etiqueta 110 px + valor). */
+.app-shell .reservas-personal-creada { gap: 18px; }
+.app-shell .reservas-personal-creada .reservas-aviso--exito { padding: 16px 18px; color: #1b6b3a; background: #ddf3e4; border: 0; border-radius: 16px; font-size: 15px; }
+.app-shell .reservas-personal-creada .reservas-aviso--exito strong { font-size: 20px; letter-spacing: .04em; }
+.app-shell .reservas-personal-creada .reservas-aviso-icono { display: none; }
+.app-shell .reservas-personal-creada .reservas-personal-datos { display: block; margin: 0; }
+.app-shell .reservas-personal-creada .reservas-personal-dato { display: grid; grid-template-columns: 110px 1fr; align-items: baseline; padding: 11px 0; border-top: 1px solid #eeeef2; }
+.app-shell .reservas-personal-creada .reservas-personal-dato:last-child { border-bottom: 1px solid #eeeef2; }
+.app-shell .reservas-personal-creada .reservas-personal-dato dt { margin: 0; color: #0f172a; font-size: 12.5px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.app-shell .reservas-personal-creada .reservas-personal-dato dd { margin: 0; font-size: 15px; font-weight: 600; }
+
+/* ---------- Botones del personal: iguales al diseño (.btn / .btn.sec / .btn.danger de Agenda.dc) ---------- */
+.app-shell .reservas-personal .reservas-boton { min-height: 34px; padding: 0 16px; border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: none; }
+.app-shell .reservas-personal .reservas-boton--primario { color: #fff; background: #0f172a; border: 1px solid #0f172a; }
+.app-shell .reservas-personal .reservas-boton--primario:hover:not(:disabled) { background: #1b2435; }
+.app-shell .reservas-personal .reservas-boton--secundario { color: #0f172a; background: #fff; border: 1px solid #dddbd4; }
+.app-shell .reservas-personal .reservas-boton--secundario:hover:not(:disabled) { background: #f6f5f1; }
+.app-shell .reservas-personal .reservas-boton--fantasma-error, .app-shell .reservas-personal .reservas-boton--peligro { color: #b42333; background: #fff; border: 1px solid #f3c9cf; }
+.app-shell .reservas-personal .reservas-boton--fantasma-error:hover:not(:disabled), .app-shell .reservas-personal .reservas-boton--peligro:hover:not(:disabled) { background: #ffe3e8; }
+.app-shell .reservas-personal .reservas-boton:disabled { color: #5a6275; background: #e7e5df; border-color: #e7e5df; opacity: 1; }
+.app-shell .reservas-personal-encabezado-acciones { align-items: center; }
+
+
+/* ---------- Configuración › Zonas, Mesas y Franjas: tarjeta, pastilla y mesas como el diseño (Configuracion.dc) ---------- */
+.app-shell .reservas-personal-seccion--tarjeta { padding: 22px 22px 14px; background: #fff; border: 1px solid #e7e5df; border-radius: 14px; }
+.app-shell .reservas-personal-pill-activa { height: 30px; padding: 0 11px; gap: 7px; font-size: 11px; font-weight: 600; color: #1b6b3a; background: #ddf3e4; }
+.app-shell .reservas-personal-pill-activa--inactiva { color: #5a6275; background: #ececef; }
+.app-shell .reservas-personal-fila-inactiva td { color: #5a6275; }
+.app-shell .reservas-salon-zona-color { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 2px; }
+.app-shell .reservas-salon-puntos { margin-left: 6px; color: #2d5beb; font-size: 8px; letter-spacing: 3px; }
+
+/* ---------- Configuración › Políticas: tarjetas, filas y barra de guardado como el diseño (Configuracion.dc) ---------- */
+.app-shell .reservas-personal-campos-config { padding: 20px 24px 6px; border-color: #e7e5df; border-radius: 14px; }
+.app-shell .reservas-personal-campos-config.reservas-personal-grupo { padding-top: 20px; }
+.app-shell .reservas-personal-campos-config:not(.reservas-personal-grupo) { padding: 18px 24px; }
+.app-shell .reservas-personal-campos-config > .reservas-campo { grid-template-columns: minmax(0, 1fr) 260px; }
+.app-shell .reservas-personal-campos-config:not(.reservas-personal-grupo) > .reservas-campo { padding: 0; border-top: 0; align-items: center; }
+.app-shell .reservas-personal-grupo-titulo { font-size: 17px; }
+.app-shell .reservas-personal-grupo-subtitulo { margin: 0 0 8px; font-size: 13px; color: #5a6275; }
+.app-shell .reservas-personal-unidad { color: #5a6275; font-size: 14px; }
+.app-shell .reservas-personal-defecto { flex-basis: 100%; margin: 2px 0 0; color: #8b93a5; font-size: 12px; }
+.app-shell .reservas-personal-campos-config .reservas-input { height: 36px; border: 1px solid #dddbd4; border-radius: 8px; background: #fff; font-size: 13px; }
+.app-shell .reservas-personal-barra-guardar { padding: 12px 20px; border-color: #e7e5df; border-radius: 14px; }
+.app-shell .reservas-personal-barra-guardar .reservas-personal-barra-texto { font-size: 12.5px; }
+
+/* ---------- Configuración › Horario: igual al diseño (Configuracion.dc) ---------- */
+.app-shell .reservas-personal-tarjeta-config { border-color: #e7e5df; border-radius: 14px; }
+.app-shell .reservas-personal-encabezado-columnas { grid-template-columns: 130px 170px 190px 190px 1fr; }
+.app-shell .reservas-personal-lista-config > .reservas-personal-fila-config:has(.reservas-personal-fila-campos) { grid-template-columns: 130px 170px 190px 190px 1fr; }
+.app-shell .reservas-personal-dia { font-size: 14px; font-weight: 700; color: #0f172a; }
+/* «Abierto / Cerrado» como interruptor de 40 × 22 px (sigue siendo una casilla accesible). */
+.app-shell .reservas-personal-casilla { gap: 10px; }
+.app-shell .reservas-personal-casilla input[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; width: 40px; height: 22px; margin: 0; flex: none; background: #cbd2e0; border: 0; border-radius: 999px; cursor: pointer; transition: background .15s; }
+.app-shell .reservas-personal-casilla input[role="switch"]::before { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .15s; }
+.app-shell .reservas-personal-casilla input[role="switch"]:checked { background: #0f172a; }
+.app-shell .reservas-personal-casilla input[role="switch"]:checked::before { transform: translateX(18px); }
+.app-shell .reservas-personal-casilla input[role="switch"]:focus-visible { outline: 2px solid #0f172a; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .app-shell .reservas-personal-casilla input[role="switch"], .app-shell .reservas-personal-casilla input[role="switch"]::before { transition: none; } }
+/* Horas: 150 px, texto oscuro y en negrita; con el día cerrado, fondo hueso. */
+.app-shell .reservas-personal-fila-config .reservas-input[type="time"] { width: 150px; height: 36px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; }
+.app-shell .reservas-personal-fila-config .reservas-input[type="time"]:disabled { color: #5a6275; background: #f1f1e9; }
+
+/* ---------- Configuración › Días cerrados: igual al diseño (Configuracion.dc) ---------- */
+.app-shell .reservas-personal-config .reservas-personal-formulario { padding: 20px 24px; gap: 0; border-color: #e7e5df; border-radius: 14px; }
+.app-shell .reservas-personal-config .reservas-personal-intro { margin: 0 0 16px; max-width: 720px; font-size: 14px; line-height: 1.6; color: #5a6275; }
+.app-shell .reservas-personal-config .reservas-personal-formulario .reservas-personal-fila-campos { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 18px; }
+.app-shell .reservas-personal-config .reservas-personal-formulario .reservas-personal-fila-campos > .reservas-campo:nth-child(2) { flex: 1 1 220px; max-width: 340px; }
+.app-shell .reservas-personal-config .reservas-personal-formulario .reservas-personal-fila-campos > .reservas-boton { margin-top: 23px; }
+.app-shell .reservas-personal-config .reservas-personal-formulario .reservas-campo-etiqueta { display: block; margin: 0 0 6px; color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .reservas-personal-config .reservas-personal-formulario .reservas-input { height: 36px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; background: #fff; font-size: 13px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados { border-color: #e7e5df; border-radius: 14px; padding: 20px 24px 12px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-lista-config { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-fila-config-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 20px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-fila-config { padding-top: 14px; padding-bottom: 14px; }
+.app-shell .reservas-personal-cerrado-fecha { min-width: 200px; font-size: 15px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-motivo { color: #5a6275; font-size: 14px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-icono-accion, .app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-confirmacion-botones { margin-left: auto; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-confirmacion-botones { padding: 0; background: transparent; border: 0; align-items: center; gap: 8px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-pregunta { font-size: 14px; font-weight: 600; }
+
+/* ---------- Pestañas Agenda / Mapa / Configuración: igual al control "seg sm" del diseño ---------- */
+.app-shell .reservas-personal-pestanas { border-bottom: 0; }
+.app-shell .reservas-personal-pestana { min-height: 30px; margin: 0; padding: 0 12px; font-size: 12.5px; border: 1px solid transparent; border-radius: 7px; box-shadow: none; }
+.app-shell .reservas-personal-pestana--activa { color: #0f172a; background: #fff; border: 1px solid #e3e1db; border-radius: 7px; box-shadow: none; font-weight: 600; }
+.app-shell .reservas-personal-pestana:hover:not(.reservas-personal-pestana--activa) { color: #0f172a; background: #e3e0d9; }
+.app-shell .reservas-personal-segmento { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+
+/* ---------- Agenda › Lista de reservas: detalles finos del diseño (Agenda.dc) ---------- */
+/* Cabecera: título arriba y, debajo, "N reservas · Actualizado a las 19:24". */
+.app-shell .reservas-agenda-card-cab { align-items: baseline; gap: 2px 6px; }
+.app-shell .reservas-agenda-card-cab .reservas-personal-subtitulo { flex-basis: 100%; }
+.app-shell .reservas-agenda-card-cab .reservas-personal-actualizado { margin-left: 0; }
+.app-shell .reservas-agenda-card-cab .reservas-personal-conteo:not(:empty) + .reservas-personal-actualizado::before { content: '·'; margin-right: 6px; }
+/* Columnas: avatar, cliente, mesa (flexibles) y personas, estado, código y acción (fijas). */
+.app-shell .reservas-agenda-tabla { table-layout: auto; }
+.app-shell .reservas-agenda-tabla thead th:nth-child(1) { width: 68px; }
+.app-shell .reservas-agenda-tabla thead th:nth-child(4) { width: 96px; }
+.app-shell .reservas-agenda-tabla thead th:nth-child(5) { width: 136px; }
+.app-shell .reservas-agenda-tabla thead th:nth-child(6) { width: 108px; }
+.app-shell .reservas-agenda-tabla thead th:nth-child(7) { width: 88px; }
+.app-shell .reservas-agenda-personas { white-space: nowrap; }
+.app-shell .reservas-agenda-personas svg { margin-right: 5px; color: #6b7385; vertical-align: -2px; }
+/* Fila abierta en el panel: fondo hueso y barra oscura a la izquierda. */
+.app-shell .reservas-agenda-tabla tbody tr.reservas-agenda-fila-abierta td { background: #f4f3ee; }
+.app-shell .reservas-agenda-tabla tbody tr.reservas-agenda-fila-abierta td:first-child { box-shadow: inset 3px 0 0 #0f172a; }
+
+/* ---------- Encabezado de página de Inventario, Personal, Seguridad y Dashboard (Insumos.dc, Empleados.dc, Usuarios.dc…) ---------- */
+.app-shell .page-section:not(.form-page):not(.password-page) > .page-heading-row { align-items: flex-end; gap: 20px; margin-bottom: 26px; }
+.app-shell .page-section:not(.form-page):not(.password-page) > .page-heading-row > div:first-child { max-width: 680px; }
+.app-shell .page-section:not(.form-page):not(.password-page) > .page-heading-row .eyebrow { display: block; margin: 0 0 12px; color: #5a6275; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.app-shell .page-section:not(.form-page):not(.password-page) > .page-heading-row h1 { margin: 0; font: 800 40px/1.05 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: -.03em; }
+.app-shell .page-section:not(.form-page):not(.password-page) > .page-heading-row p { margin: 10px 0 0; max-width: 680px; font-size: 15px; line-height: 1.6; color: #5a6275; }
+@media (max-width: 640px) { .app-shell .page-section:not(.form-page):not(.password-page) > .page-heading-row h1 { font-size: 30px; } }
+
+/* ---------- Inventario › Insumos: igual al diseño (Insumos.dc) ---------- */
+.app-shell .inventario .panel, .app-shell .inventario .stat-card { border-radius: 22px; }
+.app-shell .inventario .panel { padding: 24px 24px 14px; }
+.app-shell .inventario .panel-heading { padding: 0; margin-bottom: 18px; }
+.app-shell .inventario .panel-heading h2 { font-size: 22px; letter-spacing: -.02em; }
+.app-shell .inventario .panel-heading p { margin-top: 4px; font-size: 14px; color: #5a6275; }
+.app-shell .inventario .panel > .filter-row { padding: 0; margin-bottom: 12px; }
+.app-shell .inv-stats-insumos { gap: 16px; margin-bottom: 20px; }
+.app-shell .inv-stats-insumos .stat-card { display: block; padding: 20px 22px; }
+.app-shell .inv-stats-insumos .stat-symbol { display: none; }
+.app-shell .inv-stats-insumos .stat-label { display: block; margin: 0 0 12px; color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; }
+.app-shell .inv-stats-insumos .stat-card strong { display: block; font: 800 34px 'Plus Jakarta Sans', Manrope, sans-serif; }
+.app-shell .inv-stats-insumos .inv-ver-solo { margin-top: 6px; }
+.app-shell .inventario .data-table th { padding: 12px 14px; color: #5a6275; background: transparent; border-top: 0; border-bottom: 1px solid #e7e5df; font-weight: 600; letter-spacing: .12em; }
+.app-shell .inventario .data-table td { padding: 14px; font-size: 14px; color: #0f172a; }
+.app-shell .inventario .inv-nombre { color: #0f172a; font-size: 15px; font-weight: 700; }
+.app-shell .inventario .inv-sub { margin-top: 0; color: #5a6275; font-size: 12px; }
+.app-shell .inventario .inv-num { text-align: left; }
+.app-shell .inventario .data-table tbody tr:hover td { background: #f6f5f1; }
+/* Pastillas de nivel y estado: con punto, como el diseño. */
+.app-shell .inventario .inv-nivel, .app-shell .inventario .status-pill { box-sizing: border-box; height: 30px; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.app-shell .inventario .inv-nivel i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: block; }
+.app-shell .inventario .inv-nivel-Normal { color: #0f172a; background: #fff; border-color: #0f172a; }
+.app-shell .inventario .inv-nivel-Bajo { color: #0f172a; background: #edeae5; }
+.app-shell .inventario .inv-nivel-Critico { color: #b42333; background: #ffe3e8; }
+.app-shell .inventario .status-pill.active { color: #0f172a; background: #fff; border-color: #0f172a; }
+.app-shell .inventario .status-pill.active .status-dot { background: #0f172a; }
+.app-shell .inventario .status-pill.inactive { color: #5a6275; background: #edeae5; }
+.app-shell .inventario .pagination { padding: 14px 2px 6px; font-size: 14px; color: #5a6275; }
+.app-shell .inventario .pagination strong { color: #0f172a; }
+/* Modal Nuevo / Editar insumo. */
+.app-shell .modal-card.modal-wide:has(.inv-form) { width: min(560px, calc(100vw - 32px)); padding: 28px 32px; }
+.app-shell .modal-wide:has(.inv-form) .modal-content h2 { font-size: 32px; line-height: 1.05; letter-spacing: -.03em; margin-bottom: 22px; }
+.app-shell .modal-wide .inv-form .form-field > span { color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+
+/* ---------- Inventario › Kardex: igual al diseño (Kardex.dc) ---------- */
+.app-shell .inv-kardex .inv-filtros { align-items: flex-end; gap: 14px 18px; padding: 0; margin-bottom: 20px; }
+.app-shell .inv-kardex .inv-fecha, .app-shell .inv-kardex .inv-con-etiqueta { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.app-shell .inv-kardex .inv-fecha > span, .app-shell .inv-kardex .inv-con-etiqueta > span { position: static; width: auto; height: auto; margin: 0; clip: auto; overflow: visible; color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .inv-kardex .inv-fecha input, .app-shell .inv-kardex .inv-con-etiqueta select { height: 36px; min-height: 36px; padding: 0 12px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
+.app-shell .inv-kardex .inv-ancho { min-width: 240px; }
+.app-shell .inv-kardex .inv-segmentado { padding: 4px; }
+.app-shell .inv-kardex .inv-totales { padding: 0; margin-bottom: 18px; gap: 0; background: #f6f5f1; border: 1px solid #e7e5df; border-radius: 16px; overflow: hidden; }
+.app-shell .inv-kardex .inv-totales > div { padding: 16px 18px; gap: 0; background: transparent; border: 0; border-right: 1px solid #e7e5df; border-radius: 0; }
+.app-shell .inv-kardex .inv-totales > div:last-child { border-right: 0; }
+.app-shell .inv-kardex .inv-totales span { min-height: 32px; color: #5a6275; font-size: 12px; font-weight: 400; line-height: 1.3; }
+.app-shell .inv-kardex .inv-totales strong { color: #0f172a; font: 800 20px 'Plus Jakarta Sans', Manrope, sans-serif; }
+.app-shell .inv-kardex .inv-totales strong.inv-positivo { color: #0f172a !important; }
+.app-shell .inv-kardex .inv-totales strong.inv-negativo { color: #b42333 !important; }
+.app-shell .inv-kardex .inv-num { text-align: right; }
+.app-shell .inv-kardex td.inv-positivo { color: #0f172a !important; font-weight: 600; }
+.app-shell .inv-kardex td.inv-negativo { font-weight: 600; }
+.app-shell .inv-kardex .date-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Inventario › Movimientos: igual al diseño (Movimientos.dc) ---------- */
+.app-shell .inv-dos-columnas { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
+.app-shell .inv-panel-form, .app-shell .inv-dos-columnas > .panel { padding: 26px; }
+.app-shell .inv-dos-columnas .panel-heading { margin-bottom: 0; }
+.app-shell .inv-dos-columnas .panel-heading p { margin-bottom: 20px; }
+.app-shell .inventario .inv-form-panel { padding: 0; gap: 18px; }
+.app-shell .inventario .inv-form-panel .form-field > span { color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .inventario .inv-form-panel .form-field input, .app-shell .inventario .inv-form-panel .form-field select { height: 36px; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
+.app-shell .inventario .inv-form-panel .field-hint { margin: 0; color: #5a6275; font-size: 13px; }
+.app-shell .inventario .inv-form-panel > p.field-hint:not(:last-child) { margin-bottom: -6px; }
+.app-shell .inv-form-panel .form-grid { gap: 16px; }
+.app-shell .inv-form-panel > p.field-hint:has(strong) { margin: 0; padding: 12px 14px; color: #0f172a; background: #edeae5; border-radius: 12px; font-size: 14px; }
+.app-shell .inv-hechos { padding: 0; gap: 0; }
+.app-shell .inv-hechos li { padding: 14px 0; gap: 12px; color: #0f172a; background: transparent; border: 0; border-top: 1px solid #eeede8; border-radius: 0; font-size: 14px; line-height: 1.5; }
+.app-shell .inv-hechos li > svg { box-sizing: content-box; width: 12px; height: 12px; padding: 5px; color: #fff; background: #0f172a; border-radius: 50%; margin-top: 0; }
+.app-shell .inv-hechos small { margin-top: 2px; color: #5a6275; font-size: 14px; }
+.app-shell .inv-contados { color: #0f172a; background: #edeae5; }
+.app-shell .inv-demanda { margin-bottom: 16px; padding: 12px 16px; color: #0f172a; background: #edeae5; border: 0; border-left: 4px solid #0f172a; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.app-shell .inventario form.panel > .inv-form-panel { margin-bottom: 16px; }
+.app-shell .inventario form.panel .inv-acciones-pie { padding: 16px 0 4px; border-top: 0; }
+.app-shell .inventario .inv-input-tabla { width: 120px; height: 36px; padding: 0 12px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; text-align: left; }
+
+/* ---------- Inventario › Platos y recetas: igual al diseño (Platos.dc) ---------- */
+.app-shell .inventario .inv-demanda { align-items: flex-start; gap: 12px; padding: 16px 20px; margin-bottom: 20px; color: #0f172a; background: #edeae5; border: 0; border-left: 4px solid #0f172a; border-radius: 16px; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.app-shell .inventario .inv-demanda-aviso { color: #b42333; background: #ffe3e8; border-left-color: #d2364a; }
+.app-shell .inventario .inv-demanda strong { font-weight: 700; }
+.app-shell .inventario .panel-heading .inv-contados { align-self: flex-start; height: 30px; padding: 0 11px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.app-shell .inventario .row-actions { justify-content: flex-end; gap: 4px; }
+.app-shell .inventario .row-actions .button-secondary { min-height: 40px; padding: 0 16px; background: #fff; border: 1px solid #0f172a; }
+.app-shell .inventario .row-actions .icon-button { width: 36px; height: 36px; border-radius: 8px; }
+/* Receta en el modal */
+.app-shell .inv-lineas legend { margin-bottom: 12px; color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .inv-linea { grid-template-columns: minmax(0, 1fr) 92px 48px 44px; gap: 8px; margin-bottom: 2px; }
+.app-shell .inv-linea .form-field select, .app-shell .inv-linea .form-field input { height: 36px; }
+.app-shell .inv-unidad { color: #5a6275; font-size: 14px; }
+.app-shell .inv-linea .icon-button { width: 44px; height: 36px; color: #0f172a; border: 1px solid #0f172a; border-radius: 8px; background: #fff; }
+.app-shell .inv-lineas .text-link { padding: 0; color: #0f172a; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.app-shell .inv-form .form-field textarea { padding: 12px 14px; font-size: 13px; }
+.app-shell .inv-check { align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 600; }
+
+/* ---------- Personal › Empleados: igual al diseño (Empleados.dc) ---------- */
+.app-shell .personal-page .users-panel { padding: 22px 22px 12px; border-radius: 14px; }
+.app-shell .personal-page .users-panel > .panel-heading { padding: 0; margin-bottom: 16px; align-items: flex-start; }
+.app-shell .personal-page .users-panel > .panel-heading h2 { font-size: 20px; }
+.app-shell .personal-page .users-panel > .panel-heading p { max-width: 640px; margin-top: 4px; font-size: 13.5px; }
+.app-shell .personal-page .users-panel > .panel-heading > label { display: inline-flex; align-items: center; gap: 8px; color: #0f172a; font-size: 13px; font-weight: 600; }
+.app-shell .personal-page .filtros-empleados { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-end; padding: 0; margin-bottom: 16px; }
+.app-shell .personal-page .filtros-empleados .buscador-personal { flex: 1 1 220px; flex-direction: column; align-items: stretch; gap: 6px; }
+.app-shell .personal-page .filtros-empleados .select-wrap { flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; }
+.app-shell .personal-page .etiqueta-visible { color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .personal-page .filtros-empleados input[type="search"] { width: 100%; height: 36px; padding: 0 12px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
+.app-shell .personal-page .filtros-empleados select { width: 100%; height: 36px; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
+.app-shell .personal-page .filtros-empleados .buscador-personal > .field-hint { align-self: flex-start; }
+.app-shell .personal-page .data-table th { padding: 12px 14px; color: #5a6275; background: transparent; border-top: 0; border-bottom: 1px solid #e7e5df; font-weight: 600; letter-spacing: .12em; }
+.app-shell .personal-page .data-table td { padding: 12px 14px; color: #0f172a; font-size: 13.5px; border-top: 1px solid #eeede8; border-bottom: 0; }
+.app-shell .personal-page .data-table tbody tr:hover td { background: #fafaf8; }
+.app-shell .personal-page .th-acciones { text-align: right; }
+.app-shell .personal-page .data-table td:last-child { text-align: right; white-space: nowrap; }
+.app-shell .personal-page .status-pill { box-sizing: border-box; height: 24px; padding: 0 10px; gap: 6px; font-size: 12px; font-weight: 600; }
+.app-shell .personal-page .status-pill.active { color: #17663a; background: #e4f4ea; border: 0; }
+.app-shell .personal-page .status-pill.active .status-dot { background: #17663a; }
+.app-shell .personal-page .status-pill.inactive { color: #5a6275; background: #f1f2f5; }
+.app-shell .pill-cuenta { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.app-shell .pill-cuenta.con { color: #1e3fa8; background: #e5edff; }
+.app-shell .pill-cuenta.sin { color: #8a5a00; background: #fbefd5; }
+.app-shell .personal-page .form-success { margin: 0 0 14px; padding: 11px 14px; color: #17663a; background: #e4f4ea; border: 0; border-left: 4px solid #17663a; border-radius: 10px; font-size: 13.5px; font-weight: 600; }

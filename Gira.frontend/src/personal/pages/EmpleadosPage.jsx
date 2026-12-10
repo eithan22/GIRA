@@ -217,26 +217,21 @@ export default function EmpleadosPage() {
           <label className="field-hint">
             <input type="checkbox" checked={soloActivos} onChange={(e) => setSoloActivos(e.target.checked)} /> Mostrar solo activos
           </label>
+        </div>
+        <div className="filter-row filtros-empleados">
           <div className="buscador-personal">
-            <input
-              type="search"
-              value={busqueda}
-              onChange={(e) => alFiltrar(() => setBusqueda(e.target.value))}
-              placeholder="Buscar…"
-              aria-label="Buscar empleados"
-            />
+            <label htmlFor="emp-buscar" className="etiqueta-visible">Buscar empleados</label>
+            <input id="emp-buscar" type="search" value={busqueda} onChange={(e) => alFiltrar(() => setBusqueda(e.target.value))} placeholder="Buscar…" />
             {hayFiltros && <span className="field-hint">{empleadosFiltrados.length} de {empleados.length}</span>}
           </div>
-        </div>
-        <div className="filter-row">
-          <label className="select-wrap"><span className="sr-only">Filtrar por cargo</span><select value={filtroCargo} onChange={(e) => alFiltrar(() => setFiltroCargo(e.target.value))}><option value="">Todos los cargos</option>{cargos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
-          <label className="select-wrap"><span className="sr-only">Filtrar por zona</span><select value={filtroZona} onChange={(e) => alFiltrar(() => setFiltroZona(e.target.value))}><option value="">Todas las zonas</option><option value="general">General</option>{zonas.map(([z, nombre]) => <option key={z} value={z}>{nombre}</option>)}</select></label>
-          <label className="select-wrap"><span className="sr-only">Filtrar por turno</span><select value={filtroTurno} onChange={(e) => alFiltrar(() => setFiltroTurno(e.target.value))}><option value="">Todos los turnos</option>{TURNOS.map((t) => <option key={t.valor} value={String(t.valor)}>{t.etiqueta}</option>)}</select></label>
-          <label className="select-wrap"><span className="sr-only">Filtrar por cuenta de GIRA</span><select value={filtroCuenta} onChange={(e) => alFiltrar(() => setFiltroCuenta(e.target.value))}><option value="">Con y sin cuenta</option><option value="con">Con cuenta</option><option value="sin">Sin cuenta</option></select></label>
+          <label className="select-wrap"><span className="etiqueta-visible">Cargo</span><select value={filtroCargo} onChange={(e) => alFiltrar(() => setFiltroCargo(e.target.value))}><option value="">Todos los cargos</option>{cargos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
+          <label className="select-wrap"><span className="etiqueta-visible">Zona</span><select value={filtroZona} onChange={(e) => alFiltrar(() => setFiltroZona(e.target.value))}><option value="">Todas las zonas</option><option value="general">General</option>{zonas.map(([z, nombre]) => <option key={z} value={z}>{nombre}</option>)}</select></label>
+          <label className="select-wrap"><span className="etiqueta-visible">Turno</span><select value={filtroTurno} onChange={(e) => alFiltrar(() => setFiltroTurno(e.target.value))}><option value="">Todos los turnos</option>{TURNOS.map((t) => <option key={t.valor} value={String(t.valor)}>{t.etiqueta}</option>)}</select></label>
+          <label className="select-wrap"><span className="etiqueta-visible">Cuenta de GIRA</span><select value={filtroCuenta} onChange={(e) => alFiltrar(() => setFiltroCuenta(e.target.value))}><option value="">Con y sin cuenta</option><option value="con">Con cuenta</option><option value="sin">Sin cuenta</option></select></label>
         </div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Nombre</th><th>Cargo</th><th>Zona</th><th>Turno</th><th>Descansa</th><th>Grupo del sábado</th><th>Estado</th><th>Cuenta</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Cargo</th><th>Zona</th><th>Turno</th><th>Descansa</th><th>Grupo del sábado</th><th>Estado</th><th>Cuenta</th><th className="th-acciones">Acciones</th></tr></thead>
             <tbody>
               {cargando ? (
                 <tr><td colSpan="9" className="table-message"><span className="button-spinner" /> Cargando empleados…</td></tr>
@@ -249,7 +244,7 @@ export default function EmpleadosPage() {
                   <td><TextoResaltado texto={textoDia(e)} busqueda={busqueda} /></td>
                   <td><TextoResaltado texto={textoGrupo(e)} busqueda={busqueda} /></td>
                   <td><span className={`status-pill ${e.activo ? 'active' : 'inactive'}`}><span className="status-dot" /><TextoResaltado texto={etiquetaEstado(e.activo)} busqueda={busqueda} /></span></td>
-                  <td><TextoResaltado texto={etiquetaCuenta(e.tieneCuenta)} busqueda={busqueda} /></td>
+                  <td><span className={`pill-cuenta ${e.tieneCuenta ? 'con' : 'sin'}`}><TextoResaltado texto={etiquetaCuenta(e.tieneCuenta)} busqueda={busqueda} /></span></td>
                   <td>
                     <button type="button" className="reservas-icono-accion" title="Ver ficha" aria-label={`Ver ficha de ${nombreCompleto(e)}`} onClick={() => setFicha(e)}>
                       <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>

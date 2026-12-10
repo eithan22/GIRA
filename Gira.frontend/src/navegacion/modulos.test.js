@@ -43,7 +43,7 @@ const etiquetas = (lista) => lista.map((elemento) => elemento.etiqueta);
  */
 const CONTRATO = {
   Administrador: {
-    menu: ['Inicio', 'Reservas', 'Personal', 'Inventario', 'Analítica', 'Seguridad'],
+    menu: ['Inicio', 'Reservas', 'Inventario', 'Personal', 'Analítica', 'Seguridad'],
     miTrabajo: ['Mi trabajo'],
     pestanas: {
       inicio: [],
@@ -65,7 +65,7 @@ const CONTRATO = {
     },
   },
   Gerente: {
-    menu: ['Inicio', 'Reservas', 'Personal', 'Inventario', 'Analítica'],
+    menu: ['Inicio', 'Reservas', 'Inventario', 'Personal', 'Analítica'],
     miTrabajo: ['Mi trabajo'],
     pestanas: {
       inicio: [],

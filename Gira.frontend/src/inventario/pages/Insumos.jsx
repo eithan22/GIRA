@@ -111,13 +111,13 @@ export default function Insumos() {
     >
       <AvisoError mensaje={error} onCerrar={() => setError('')} />
       <AvisoError mensaje={errorCarga} onReintentar={reintentar} />
-      <div className="stats-strip">
+      <div className="stats-strip inv-stats-insumos">
         <div className="stat-card"><span className="stat-symbol violet"><Icon name="box" size={18} /></span><div><span className="stat-label">INSUMOS ACTIVOS</span><strong>{resumen?.activos ?? '—'}</strong></div></div>
         <button type="button" className="stat-card inv-stat-boton" onClick={() => filtrar({ nivel: 'Bajo' })}><span className="stat-symbol amber"><Icon name="alert" size={18} /></span><div><span className="stat-label">EN NIVEL BAJO</span><strong>{resumen?.bajos ?? '—'}</strong><span className="inv-ver-solo">Ver solo estos</span></div></button>
         <button type="button" className="stat-card inv-stat-boton" onClick={() => filtrar({ nivel: 'Critico' })}><span className="stat-symbol inv-rojo"><Icon name="alert" size={18} /></span><div><span className="stat-label">EN NIVEL CRÍTICO</span><strong className="inv-negativo">{resumen?.criticos ?? '—'}</strong><span className="inv-ver-solo">Ver solo estos</span></div></button>
       </div>
       <div className="panel">
-        <div className="panel-heading"><div><h2>Catálogo de insumos</h2><p>Bajo: en o por debajo del punto de reorden. Crítico: en o por debajo de la mitad.</p></div><span className="count-badge">{pagina.total} {pagina.total === 1 ? 'insumo' : 'insumos'}</span></div>
+        <div className="panel-heading"><div><h2>Catálogo de insumos</h2><p>Bajo: en o por debajo del punto de reorden. Crítico: en o por debajo de la mitad.</p></div></div>
         <form className="filter-row inv-filtros" onSubmit={(e) => { e.preventDefault(); filtrar({ buscar: buscarTexto.trim() }); }}>
           <label className="inv-buscar"><span className="sr-only">Buscar por nombre</span><input type="search" value={buscarTexto} onChange={(e) => setBuscarTexto(e.target.value)} placeholder="Buscar por nombre" /></label>
           <label className="select-wrap"><span className="sr-only">Categoría</span><select value={filtros.categoria} onChange={(e) => filtrar({ categoria: e.target.value })}><option value="">Todas las categorías</option>{catalogos.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>
@@ -137,7 +137,7 @@ export default function Insumos() {
                     <td>{i.categoria}</td>
                     <td className="inv-num">{numero(i.cantidadStock)} {i.unidad}</td>
                     <td className="inv-num">{numero(i.puntoReorden)} {i.unidad}</td>
-                    <td><span className={`inv-nivel inv-nivel-${i.nivel}`}>{NIVELES[i.nivel] ?? i.nivel}</span></td>
+                    <td><span className={`inv-nivel inv-nivel-${i.nivel}`}><i aria-hidden="true" />{NIVELES[i.nivel] ?? i.nivel}</span></td>
                     <td className="inv-num">{dinero(i.costoUnitario)}</td>
                     <td>{i.proveedor ?? '—'}</td>
                     <td><span className={`status-pill ${i.activo ? 'active' : 'inactive'}`}><span className="status-dot" />{i.activo ? 'Activo' : 'Inactivo'}</span></td>

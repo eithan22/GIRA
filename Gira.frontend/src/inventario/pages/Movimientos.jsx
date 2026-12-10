@@ -159,7 +159,7 @@ function ConteoFisico({ insumos, onGuardado }) {
 
   return (
     <form className="panel" onSubmit={guardar}>
-      <div className="panel-heading"><div><h2>Conteo físico</h2><p>Escribe lo que contaste. Solo se crea un ajuste de mercancía donde haya diferencia; lo que dejes vacío no se toca.</p></div><span className="count-badge">{lineas.length} contados</span></div>
+      <div className="panel-heading"><div><h2>Conteo físico</h2><p>Escribe lo que contaste. Solo se crea un ajuste de mercancía donde haya diferencia; lo que dejes vacío no se toca.</p></div><span className="count-badge inv-contados">{lineas.length} contados</span></div>
       <div className="inv-form inv-form-panel">
         <AvisoError mensaje={error} onCerrar={() => setError('')} />
         {resultado && <div className="inv-demanda" role="status"><Icon name="check" size={16} /><span>Listo: se generaron <strong>{resultado.ajustesGenerados}</strong> {resultado.ajustesGenerados === 1 ? 'ajuste' : 'ajustes'}.</span></div>}

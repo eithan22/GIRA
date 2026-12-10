@@ -128,7 +128,7 @@ export default function Platos() {
         <span>Suma del % de demanda de los platos activos: <strong>{numero(listado.sumaDemandaActivos, 2)} %</strong>. {listado.advertencia ?? 'Está entre 95 % y 105 %: la proyección es confiable.'}</span>
       </div>}
       <div className="panel">
-        <div className="panel-heading"><div><h2>Platos</h2><p>Los activos primero. Un plato sin receta no cuenta para el consumo.</p></div><span className="count-badge">{listado.items.length} platos</span></div>
+        <div className="panel-heading"><div><h2>Platos</h2><p>Los activos primero. Un plato sin receta no cuenta para el consumo.</p></div><span className="count-badge inv-contados">{listado.items.length} platos</span></div>
         <div className="table-scroll">
           <table className="data-table">
             <thead><tr><th>PLATO</th><th>CATEGORÍA</th><th>PRECIO</th><th>% DEMANDA</th><th>RECETA</th><th>ESTADO</th><th><span className="sr-only">Acciones</span></th></tr></thead>

@@ -76,7 +76,7 @@ function BotonVer({ fila, onVer }) {
  * horizontal. En tablet las columnas Origen y Código pasan a una segunda línea de la primera
  * celda. `mostrarFecha` se activa en la búsqueda por teléfono, que mezcla varios días.
  */
-export default function ListaReservas({ items, mostrarFecha, ocupada, resaltarCodigo, onVer }) {
+export default function ListaReservas({ items, mostrarFecha, ocupada, resaltarCodigo, abiertaId, onVer }) {
   return (
     <div aria-busy={ocupada ? 'true' : 'false'} className={`reservas-personal-lista${ocupada ? ' reservas-personal-lista--ocupada' : ''}`}>
       <div className="reservas-personal-tabla-envoltura">
@@ -107,7 +107,7 @@ export default function ListaReservas({ items, mostrarFecha, ocupada, resaltarCo
                   <tr
                     key={fila.id}
                     data-codigo={fila.codigo}
-                    className={fila.codigo === resaltarCodigo ? 'reservas-personal-resaltada' : undefined}
+                    className={[fila.codigo === resaltarCodigo ? 'reservas-personal-resaltada' : '', fila.id === abiertaId ? 'reservas-agenda-fila-abierta' : ''].filter(Boolean).join(' ') || undefined}
                   >
                     <td className="reservas-agenda-iniciales"><span aria-hidden="true">{iniciales(fila.clienteNombre)}</span></td>
                     <td>
@@ -119,7 +119,10 @@ export default function ListaReservas({ items, mostrarFecha, ocupada, resaltarCo
                       <strong>Mesa {fila.mesaNumero}</strong>
                       <span className="reservas-personal-secundario"> · {fila.zonaNombre}</span>
                     </td>
-                    <td><span aria-label={descripcionPersonas(fila)}>{textoPersonas(fila)}</span></td>
+                    <td className="reservas-agenda-personas">
+                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /></svg>
+                      <span aria-label={descripcionPersonas(fila)}>{textoPersonas(fila)}</span>
+                    </td>
                     <td><EstadoReservaPill estado={fila.estado} /></td>
                     <td className="reservas-agenda-codigo">{formatearCodigoVisual(fila.codigo)}</td>
                     <td className="reservas-personal-celda-accion"><BotonVer fila={fila} onVer={onVer} /></td>

@@ -34,11 +34,12 @@ export const PANTALLAS = {
 // solo cambia el texto donde el de cliente no sirve: «No asististe» pasa a
 // «No asistió» porque el personal habla del cliente en tercera persona.
 export const ESTADOS_RESERVA_PERSONAL = {
-  Confirmada: { ...ESTADOS_RESERVA.Confirmada, etiqueta: 'Confirmada' },
-  EnCurso: { ...ESTADOS_RESERVA.EnCurso, etiqueta: 'En curso' },
-  Completada: { ...ESTADOS_RESERVA.Completada, etiqueta: 'Completada' },
-  Cancelada: { ...ESTADOS_RESERVA.Cancelada, etiqueta: 'Cancelada' },
-  NoAsistio: { ...ESTADOS_RESERVA.NoAsistio, etiqueta: 'No asistió' },
+  // Colores de la pastilla del diseño de la Agenda (solo personal; el flujo público usa ESTADOS_RESERVA).
+  Confirmada: { ...ESTADOS_RESERVA.Confirmada, etiqueta: 'Confirmada', fondo: '#ddf2e3', texto: '#1b6b3a', punto: '#2e9d55' },
+  EnCurso: { ...ESTADOS_RESERVA.EnCurso, etiqueta: 'En curso', fondo: '#dce6ff', texto: '#1e3fa8', punto: '#0f172a' },
+  Completada: { ...ESTADOS_RESERVA.Completada, etiqueta: 'Completada', fondo: '#ebece7', texto: '#4b5365', punto: '#8b93a5' },
+  Cancelada: { ...ESTADOS_RESERVA.Cancelada, etiqueta: 'Cancelada', fondo: '#ffe3e8', texto: '#b42333', punto: '#d2364a' },
+  NoAsistio: { ...ESTADOS_RESERVA.NoAsistio, etiqueta: 'No asistió', fondo: '#f9f0df', texto: '#8a5a00', punto: '#c98a00' },
 };
 
 // --- Agenda (Lote 2, GI-394) ---

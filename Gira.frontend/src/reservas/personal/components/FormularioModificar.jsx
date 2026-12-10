@@ -112,7 +112,7 @@ export default function FormularioModificar({
 
   if (fase === 'confirmar') {
     return (
-      <section className="reservas-personal-confirmacion" aria-labelledby="modificar-confirmar-titulo">
+      <section className="reservas-personal-confirmacion reservas-personal-confirmacion--plana" aria-labelledby="modificar-confirmar-titulo">
         <h3 id="modificar-confirmar-titulo" className="reservas-personal-confirmacion-titulo">{TITULO_CONFIRMAR_MODIFICAR}</h3>
         <p className="reservas-personal-confirmacion-texto">{CUERPO_CONFIRMAR_MODIFICAR}</p>
         <ResumenCambios filas={filas} />

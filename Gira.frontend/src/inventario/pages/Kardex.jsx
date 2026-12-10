@@ -42,11 +42,11 @@ export default function Kardex() {
     <PaginaInventario titulo="Kardex" descripcion="Cada entrada y salida de un insumo, en orden, con el stock que quedó.">
       <AvisoError mensaje={error} onCerrar={() => setError('')} />
       <AvisoError mensaje={errorCarga} onReintentar={reintentar} />
-      <div className="panel">
+      <div className="panel inv-kardex">
         <div className="filter-row inv-filtros inv-filtros-arriba">
-          <label className="select-wrap inv-ancho"><span className="sr-only">Insumo</span><select value={filtros.insumoId} onChange={(e) => filtrar({ insumoId: e.target.value })}>{insumos.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}</select></label>
-          <label className="inv-fecha">Desde <input type="date" value={filtros.desde} max={filtros.hasta} onChange={(e) => filtrar({ desde: e.target.value })} /></label>
-          <label className="inv-fecha">Hasta <input type="date" value={filtros.hasta} min={filtros.desde} onChange={(e) => filtrar({ hasta: e.target.value })} /></label>
+          <label className="select-wrap inv-ancho inv-con-etiqueta"><span>Insumo</span><select value={filtros.insumoId} onChange={(e) => filtrar({ insumoId: e.target.value })}>{insumos.map((i) => <option key={i.id} value={i.id}>{i.nombre}</option>)}</select></label>
+          <label className="inv-fecha"><span>Desde</span><input type="date" value={filtros.desde} max={filtros.hasta} onChange={(e) => filtrar({ desde: e.target.value })} /></label>
+          <label className="inv-fecha"><span>Hasta</span><input type="date" value={filtros.hasta} min={filtros.desde} onChange={(e) => filtrar({ hasta: e.target.value })} /></label>
           <div className="inv-segmentado inv-rangos" role="group" aria-label="Rango rápido">
             {[7, 15, 30].map((dias) => {
               const desde = sumarDias(hoyLocal(), -(dias - 1));

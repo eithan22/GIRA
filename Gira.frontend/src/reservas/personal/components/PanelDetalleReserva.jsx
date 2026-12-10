@@ -22,11 +22,11 @@ import {
   TEXTO_RESERVA_NO_EXISTE,
   TITULO_MODIFICAR,
 } from '../reservasPersonalTextos.js';
-import { useAhora } from '../hooks/useAhora.js';
 import AccionesReserva from './AccionesReserva.jsx';
 import ConfirmarDescartar from './ConfirmarDescartar.jsx';
 import EstadoReservaPill from './EstadoReservaPill.jsx';
 import FormularioModificar from './FormularioModificar.jsx';
+import { useAhora } from '../hooks/useAhora.js';
 import PanelPersonal from './PanelPersonal.jsx';
 
 const EXITOS = {
@@ -200,9 +200,14 @@ export default function PanelDetalleReserva({
     >
       {descartando && <ConfirmarDescartar onSeguir={() => setDescartando(false)} onDescartar={descartar} />}
 
-      {fila.estado && (
+      {modificando && (
+        <p className="reservas-personal-panel-sub">{fila.clienteNombre}{fila.codigo ? ` · ${formatearCodigoVisual(fila.codigo)}` : ''}</p>
+      )}
+
+      {fila.estado && !modificando && (
         <div className="reservas-personal-panel-estado">
           <EstadoReservaPill estado={fila.estado} />
+          <span className="reservas-personal-panel-franja">{fila.franjaNombre} · {horas}</span>
         </div>
       )}
 
