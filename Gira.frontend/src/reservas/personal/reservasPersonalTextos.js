@@ -545,3 +545,12 @@ export const textoPreguntaQuitar = (fecha) => `¿Quitar el cierre del ${fecha}?`
 export const EXITO_DIA_CERRADO = 'Día cerrado agregado.';
 export const EXITO_CIERRE_QUITADO = 'Cierre quitado.';
 export const TEXTO_SIN_DIAS_CERRADOS = 'No hay días cerrados próximos.';
+
+// Configuración (rediseño): títulos y subtítulos de las tarjetas de cada pestaña.
+export const TITULO_POLITICAS_CREACION = 'Reglas de creación';
+export const SUBTITULO_POLITICAS_CREACION = 'Rigen para las reservas nuevas y no invalidan las existentes.';
+export const TITULO_POLITICAS_CANCELACION = 'Cancelación y llegada';
+export const SUBTITULO_POLITICAS_CANCELACION = 'Se leen en el momento de usarlos, también en reservas ya hechas.';
+export const TEXTO_HAY_CAMBIOS_SIN_GUARDAR = '· Hay cambios sin guardar';
+export const TITULO_HORARIO_SEMANAL = 'Horario semanal';
+export const TITULO_DIAS_CERRADOS_PROXIMOS = 'Próximos días cerrados';

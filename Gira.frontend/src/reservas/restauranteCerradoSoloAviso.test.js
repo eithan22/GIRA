@@ -53,7 +53,7 @@ test('PasoFecha: la grilla, el selector de zona y los demás avisos no se dibuja
   const paso = archivo('components/PasoFecha.jsx');
   assert.match(paso, /const vista = vistaFranjasPaso1\(/);
   assert.match(paso, /\{vista === 'diaCerrado' && <Aviso tipo="neutro">\{AVISO_DIA_CERRADO\}<\/Aviso>\}/);
-  assert.match(paso, /\{vista === 'franjas' && \(\s*\n\s*<div className="reservas-franjas"/);
+  assert.match(paso, /\{vista === 'franjas' && \(\s*\n\s*<div className="mrd-franjas"/);
   assert.match(paso, /\{vista !== 'diaCerrado' && aviso && <Aviso/);
   assert.match(paso, /\{vista === 'sinResultados' && <Aviso/);
   assert.match(paso, /\{vista === 'franjas' && franja && \(\s*\n\s*<SelectorZona/);

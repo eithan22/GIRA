@@ -25,6 +25,7 @@ import {
   TEXTO_PROCESANDO,
   TEXTO_QUITAR_CIERRE,
   TEXTO_SIN_DIAS_CERRADOS,
+  TITULO_DIAS_CERRADOS_PROXIMOS,
   textoPreguntaQuitar,
 } from '../reservasPersonalTextos.js';
 import EstadoPagina from './EstadoPagina.jsx';
@@ -135,8 +136,6 @@ function GestionDiasCerrados({ inicial, onSucio }) {
 
   return (
     <div className="reservas-personal-seccion reservas-personal-config">
-      <p className="reservas-personal-intro">{INTRO_DIAS_CERRADOS}</p>
-
       {resultado && (
         <div ref={avisoRef} tabIndex={-1}>
           <Aviso tipo="exito" rol="none">{resultado.texto}</Aviso>
@@ -146,6 +145,7 @@ function GestionDiasCerrados({ inicial, onSucio }) {
       {error && <Aviso tipo="error">{error}</Aviso>}
 
       <form className="reservas-personal-formulario" onSubmit={agregar} noValidate>
+        <p className="reservas-personal-intro">{INTRO_DIAS_CERRADOS}</p>
         <div className="reservas-personal-fila-campos">
           <div className="reservas-campo">
             <label className="reservas-campo-etiqueta" htmlFor="dia-cerrado-fecha">{ETIQUETA_FECHA_CIERRE} *</label>
@@ -190,8 +190,10 @@ function GestionDiasCerrados({ inicial, onSucio }) {
         </div>
       </form>
 
+      <section className="reservas-personal-tarjeta-config reservas-personal-tarjeta-config--cerrados" aria-labelledby="dias-cerrados-proximos">
+      <h3 id="dias-cerrados-proximos" className="reservas-personal-grupo-titulo">{TITULO_DIAS_CERRADOS_PROXIMOS}</h3>
       {dias.length === 0 ? (
-        <p className="reservas-campo-ayuda">{TEXTO_SIN_DIAS_CERRADOS}</p>
+        <p className="reservas-personal-sin-cerrados">{TEXTO_SIN_DIAS_CERRADOS}</p>
       ) : (
         <ul className="reservas-personal-lista-config">
           {dias.map((dia) => {
@@ -233,6 +235,7 @@ function GestionDiasCerrados({ inicial, onSucio }) {
           })}
         </ul>
       )}
+      </section>
     </div>
   );
 }

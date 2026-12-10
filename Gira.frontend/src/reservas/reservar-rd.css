@@ -1,0 +1,72 @@
+/* /reservar (diseño nuevo). Se apoya en las clases .mrd-* de mi-reserva-rd.css y añade solo lo propio del asistente. */
+.mrd-titulo--paso { margin: 0 0 44px; font-size: 48px; line-height: 1.05; }
+.mrd-seccion { margin: 0 0 40px; padding: 0; border: 0; min-width: 0; }
+.mrd-seccion-cabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.mrd-seccion-titulo { margin: 0 0 14px; padding: 0; color: #57534e; font: 600 12px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.mrd-seccion-cabecera .mrd-seccion-titulo { margin: 0; }
+.mrd-otra-fecha { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.mrd-otra-fecha input { height: 40px; padding: 0 12px; color: inherit; background: transparent; border: 1.5px solid #8a8579; border-radius: 999px; font: inherit; font-size: 14px; }
+
+.mrd-opcion { box-sizing: border-box; min-height: 44px; color: #111113; background: transparent; border: 1.5px solid #8a8579; border-radius: 20px; font: inherit; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.mrd-opcion:hover:not([aria-disabled="true"]) { border-color: #111113; }
+.mrd-opcion[aria-pressed="true"], .mrd-opcion--activa { color: #f4f1ea; background: #111113; border: 2px solid #111113; }
+.mrd-dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 10px; }
+.mrd-dia { padding: 14px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.mrd-dia-dow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.mrd-dia-num { font: 800 30px/1 'Plus Jakarta Sans', Manrope, sans-serif; }
+.mrd-dia-mes { font-size: 12px; }
+
+.mrd-personas { display: flex; align-items: center; gap: 16px; }
+.mrd-personas-boton { width: 42px; height: 42px; padding: 0; color: #111113; background: transparent; border: 2px solid #111113; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; transition: background .15s; }
+.mrd-personas-boton:hover:not(:disabled) { background: #e6e2d7; }
+.mrd-personas-boton:disabled { color: #8a8579; border-color: #cfcabd; cursor: not-allowed; }
+.mrd-personas-numero { min-width: 64px; text-align: center; font: 800 44px 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: -.02em; }
+.mrd-personas-campo { max-width: 240px; }
+.mrd-nota { margin: 12px 0 0; color: #57534e; font-size: 13px; line-height: 1.5; }
+
+.mrd-franjas { display: flex; flex-direction: column; gap: 10px; }
+.mrd-franja { width: 100%; min-height: 72px; padding: 14px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; }
+.mrd-franja-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.mrd-franja-nombre { font: 800 22px 'Plus Jakarta Sans', Manrope, sans-serif; }
+.mrd-franja-badge { font-size: 13px; }
+.mrd-franja-horario { font: 700 20px 'Plus Jakarta Sans', Manrope, sans-serif; white-space: nowrap; }
+.mrd-franja[aria-disabled="true"] { color: #3f3b36; background: #e6e2d7; border-style: dashed; cursor: not-allowed; }
+.mrd-franja[aria-disabled="true"]:hover { border-color: #8a8579; }
+
+.mrd-zonas-opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.mrd-zona { position: relative; }
+.mrd-zona input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.mrd-zona label { box-sizing: border-box; min-height: 48px; padding: 0 22px; display: inline-flex; align-items: center; color: #111113; border: 1.5px solid #8a8579; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.mrd-zona label:hover { border-color: #111113; }
+.mrd-zona input:checked + label { color: #f4f1ea; background: #111113; border: 2px solid #111113; }
+.mrd-zona input:focus-visible + label { outline: 2px solid #111113; outline-offset: 3px; }
+
+.mrd-cargando { margin: 0 0 20px; color: #57534e; font-size: 14px; }
+.mrd-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.mrd-acciones--juntos { gap: 12px; }
+.mrd-contador { color: #57534e; font-size: 13px; }
+
+/* Avisos del asistente (Aviso.jsx): línea lateral sobre fondo hueso, sin iconos de colores. */
+.mrd .reservas-aviso { margin: 0 0 20px; padding: 12px 16px; color: #3f3b36; background: #fbfaf7; border: 1px solid #cfcabd; border-left: 3px solid #111113; border-radius: 12px; font-size: 14px; line-height: 1.55; }
+.mrd .reservas-aviso--error { color: #9b2c23; background: #fdf3f1; border-color: #e7b9b3; border-left-color: #9b2c23; }
+.mrd .reservas-aviso a { color: inherit; font-weight: 700; }
+.mrd .reservas-aviso-icono { color: inherit; }
+.mrd-privacidad { display: flex; gap: 10px; max-width: 520px; margin: 0 0 36px; color: #3f3b36; font-size: 14px; line-height: 1.6; }
+.mrd-privacidad svg { flex: 0 0 20px; margin-top: 2px; }
+
+/* Ticket de la reserva sobre la foto */
+.mrd-ticket-cabecera { min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mrd-ticket-cambiar { min-height: 44px; padding: 0 4px; color: #f4f1ea; background: none; border: 0; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.mrd-ticket-titulo { margin: 2px 0 14px; font: 800 26px/1.15 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: -.02em; }
+.mrd-ticket-resumen { margin: 0 !important; color: #e6e2d7 !important; font-size: 15px !important; line-height: 1.5; }
+.mrd-ticket-notas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; color: #d8d4c9; font-size: 13px; line-height: 1.5; }
+.mrd-ticket-pendiente { color: #bdb9ae; }
+
+.mrd-codigo-copiar { height: 44px; padding: 0 20px; font-size: 14px; }
+.mrd-codigo--grande { font-size: 76px; letter-spacing: .04em; }
+.mrd-nota-lateral { margin: 28px 0; max-width: 560px; padding-left: 16px; border-left: 3px solid #111113; font-size: 15px; line-height: 1.6; }
+.mrd-datos--ancho { margin: 0 0 36px; }
+@media (max-width: 980px) {
+  .mrd-titulo--paso { font-size: 36px; }
+  .mrd-codigo--grande { font-size: 52px; }
+}

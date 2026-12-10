@@ -17,6 +17,7 @@ import {
   ETIQUETA_APERTURA,
   ETIQUETA_CIERRE,
   INTRO_HORARIO,
+  TITULO_HORARIO_SEMANAL,
   TEXTO_CARGANDO_CONFIGURACION,
   TEXTO_CONFIGURACION_NO_CARGO,
   TEXTO_DIA_CERRADO,
@@ -50,11 +51,17 @@ export default function SeccionHorario({ onSucio }) {
   return (
     <div className="reservas-personal-seccion reservas-personal-config">
       <p className="reservas-personal-intro">{INTRO_HORARIO}</p>
-      <ul className="reservas-personal-lista-config">
-        {DIAS_HORARIO_ORDEN.filter((dia) => porDia[dia]).map((dia) => (
-          <FilaHorario key={dia} horario={porDia[dia]} onSucio={marcarDia} />
-        ))}
-      </ul>
+      <section className="reservas-personal-tarjeta-config" aria-labelledby="horario-semanal">
+        <h3 id="horario-semanal" className="reservas-personal-grupo-titulo">{TITULO_HORARIO_SEMANAL}</h3>
+        <div className="reservas-personal-encabezado-columnas" aria-hidden="true">
+          <span>Día</span><span>Estado</span><span>{ETIQUETA_APERTURA}</span><span>{ETIQUETA_CIERRE}</span><span />
+        </div>
+        <ul className="reservas-personal-lista-config">
+          {DIAS_HORARIO_ORDEN.filter((dia) => porDia[dia]).map((dia) => (
+            <FilaHorario key={dia} horario={porDia[dia]} onSucio={marcarDia} />
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

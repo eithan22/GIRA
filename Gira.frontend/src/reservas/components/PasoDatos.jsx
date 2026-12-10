@@ -92,129 +92,82 @@ export default function PasoDatos({ valor, onCambiar, onAtras, onConfirmar, envi
   }
 
   return (
-    <section>
-      <ol className="reservas-pasos">
-        <li className="reservas-paso">
-          <span className="reservas-paso-numero reservas-paso-numero--hecho" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
-          <span>Fecha y franja</span>
-        </li>
-        <li className="reservas-paso-separador reservas-paso-separador--hecho" aria-hidden="true" />
-        <li className="reservas-paso reservas-paso--activo" aria-current="step">
-          <span className="reservas-paso-numero reservas-paso-numero--activo">2</span>
-          <strong>Tus datos</strong>
-        </li>
-      </ol>
+    <form onSubmit={enviar} noValidate>
+      <div className="mrd-campo">
+        <label className="mrd-etiqueta" htmlFor="reservas-nombre">Nombre completo</label>
+        <input
+          id="reservas-nombre"
+          type="text"
+          autoComplete="name"
+          maxLength={MAXIMO_NOMBRE_CLIENTE}
+          className="mrd-subrayado"
+          placeholder="Camila Fernández"
+          value={nombre}
+          aria-invalid={Boolean(errorNombre)}
+          aria-describedby="reservas-ayuda-nombre"
+          onChange={(evento) => onCambiar({ nombre: limpiarNombreCliente(evento.target.value) })}
+          onBlur={() => setTocado((t) => ({ ...t, nombre: true }))}
+        />
+        <span id="reservas-ayuda-nombre" className="mrd-ayuda mrd-ayuda--error" aria-live="polite">{errorNombre}</span>
+      </div>
 
-      <form onSubmit={enviar}>
-        <div className="reservas-campo reservas-campo--separado">
-          <label className="reservas-campo-etiqueta" htmlFor="reservas-nombre">Nombre completo</label>
-          <div className="reservas-campo-control">
-            <span className="reservas-campo-icono" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" />
-              </svg>
-            </span>
-            <input
-              id="reservas-nombre"
-              type="text"
-              autoComplete="name"
-              maxLength={MAXIMO_NOMBRE_CLIENTE}
-              className="reservas-input reservas-input--con-icono"
-              value={nombre}
-              aria-invalid={Boolean(errorNombre)}
-              aria-describedby="reservas-ayuda-nombre"
-              onChange={(evento) => onCambiar({ nombre: limpiarNombreCliente(evento.target.value) })}
-              onBlur={() => setTocado((t) => ({ ...t, nombre: true }))}
-            />
-          </div>
-          <span
-            id="reservas-ayuda-nombre"
-            className={`reservas-campo-ayuda${errorNombre ? ' reservas-campo-ayuda--error' : ''}`}
-            aria-live="polite"
-          >
-            {errorNombre}
-          </span>
-        </div>
+      <div className="mrd-campo">
+        <label className="mrd-etiqueta" htmlFor="reservas-telefono">Teléfono</label>
+        <input
+          id="reservas-telefono"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          className="mrd-subrayado"
+          placeholder="809 555 0123"
+          value={telefono}
+          aria-invalid={Boolean(errorTelefono)}
+          aria-describedby="reservas-ayuda-telefono"
+          onChange={(evento) => onCambiar({ telefono: limpiarTelefonoCliente(evento.target.value) })}
+          onBlur={() => setTocado((t) => ({ ...t, telefono: true }))}
+        />
+        <span
+          id="reservas-ayuda-telefono"
+          className={`mrd-ayuda${errorTelefono ? ' mrd-ayuda--error' : ''}`}
+          aria-live="polite"
+        >
+          {errorTelefono || AYUDA_TELEFONO_FORMATO}
+        </span>
+      </div>
 
-        <div className="reservas-campo reservas-campo--separado">
-          <label className="reservas-campo-etiqueta" htmlFor="reservas-telefono">Teléfono</label>
-          <div className="reservas-campo-control">
-            <span className="reservas-campo-icono" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
-                <path d="M11 18.5h2" />
-              </svg>
-            </span>
-            <input
-              id="reservas-telefono"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              className="reservas-input reservas-input--con-icono"
-              value={telefono}
-              aria-invalid={Boolean(errorTelefono)}
-              aria-describedby="reservas-ayuda-telefono"
-              onChange={(evento) => onCambiar({ telefono: limpiarTelefonoCliente(evento.target.value) })}
-              onBlur={() => setTocado((t) => ({ ...t, telefono: true }))}
-            />
-          </div>
-          <span
-            id="reservas-ayuda-telefono"
-            className={`reservas-campo-ayuda${errorTelefono ? ' reservas-campo-ayuda--error' : ''}`}
-            aria-live="polite"
-          >
-            {errorTelefono || AYUDA_TELEFONO_FORMATO}
-          </span>
-        </div>
+      <p className="mrd-privacidad" role="note">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="4" y="11" width="16" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+        <span><strong>Tu teléfono es tu llave.</strong> Lo usamos solo para identificar tu reserva y no lo mostramos en ningún enlace. {textoLimiteVigentesDatos(politicas)}</span>
+      </p>
 
-        <div className="reservas-aviso reservas-aviso--info" role="note">
-          <span className="reservas-aviso-icono" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="11" width="16" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg>
-          </span>
-          <span><strong>Tu teléfono es tu llave.</strong> Lo usamos solo para identificar tu reserva y no lo mostramos en ningún enlace. {textoLimiteVigentesDatos(politicas)}</span>
-        </div>
+      {errorEnvio?.tipo === '409-limite' && (
+        <Aviso tipo="error">
+          {errorEnvio.mensaje} <Link to="/mi-reserva">Ir a Mi reserva</Link>
+        </Aviso>
+      )}
+      {errorEnvio && errorEnvio.tipo !== '409-limite' && (
+        <Aviso
+          tipo={errorEnvio.tipo === '429' ? 'advertencia' : 'error'}
+          rol={errorEnvio.tipo === '429' ? 'alert' : undefined}
+        >
+          {errorEnvio.mensaje}
+        </Aviso>
+      )}
 
-        {errorEnvio?.tipo === '409-limite' && (
-          <Aviso tipo="error">
-            {errorEnvio.mensaje} <Link to="/mi-reserva">Ir a Mi reserva</Link>
-          </Aviso>
-        )}
-        {errorEnvio && errorEnvio.tipo !== '409-limite' && (
-          <Aviso
-            tipo={errorEnvio.tipo === '429' ? 'advertencia' : 'error'}
-            rol={errorEnvio.tipo === '429' ? 'alert' : undefined}
-          >
-            {errorEnvio.mensaje}
-          </Aviso>
-        )}
-
-        <div className="reservas-acciones-paso">
-          <button type="button" className="reservas-boton reservas-boton--secundario" onClick={onAtras} disabled={enviandoAhora}>
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M11 6l-6 6 6 6" />
-            </svg>
-            Atrás
-          </button>
-          <button type="submit" className="reservas-boton reservas-boton--primario" disabled={enviandoAhora || bloqueado429}>
-            {enviandoAhora ? 'Confirmando…' : (
-              <>
-                Confirmar reserva
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-    </section>
+      <div className="mrd-acciones mrd-acciones--juntos">
+        <button type="button" className="mrd-boton mrd-boton--claro" onClick={onAtras} disabled={enviandoAhora}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M11 6l-6 6 6 6" />
+          </svg>
+          Atrás
+        </button>
+        <button type="submit" className="mrd-boton" disabled={enviandoAhora || bloqueado429}>
+          {enviandoAhora ? 'Confirmando…' : 'Confirmar reserva'}
+        </button>
+      </div>
+    </form>
   );
 }

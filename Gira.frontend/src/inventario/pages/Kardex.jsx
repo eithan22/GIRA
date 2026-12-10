@@ -67,6 +67,7 @@ export default function Kardex() {
         )}
         <div className="table-scroll">
           <table className="data-table">
+            <caption className="sr-only">Movimientos del insumo</caption>
             <thead><tr><th>FECHA</th><th>TIPO</th><th className="inv-num">CANTIDAD</th><th className="inv-num">QUEDÓ</th><th>MOTIVO / REFERENCIA</th><th>QUIÉN</th></tr></thead>
             <tbody>
               {cargando || !kardex?.movimientos.items.length

@@ -12,31 +12,27 @@ export default function SelectorZona({ franja, zonaId, onElegir }) {
   const valorActual = zonaId || '';
 
   return (
-    <fieldset className="reservas-zonas">
-      <legend className="reservas-seccion-titulo reservas-zonas-titulo">{TITULO_SELECTOR_ZONA}</legend>
-      <div className="reservas-zonas-opciones">
+    <fieldset className="mrd-seccion">
+      <legend className="mrd-seccion-titulo">04 · {TITULO_SELECTOR_ZONA}</legend>
+      <div className="mrd-zonas-opciones">
         {opciones.map((opcion) => {
           const id = `reservas-zona-${opcion.valor || 'sin-preferencia'}`;
-          const activa = opcion.valor === valorActual;
           return (
-            <span key={opcion.valor || 'sin-preferencia'} className="reservas-zona">
+            <span key={opcion.valor || 'sin-preferencia'} className="mrd-zona">
               <input
                 id={id}
                 type="radio"
                 name="reservas-zona"
-                className="reservas-zona-radio"
                 value={opcion.valor}
-                checked={activa}
+                checked={opcion.valor === valorActual}
                 onChange={() => onElegir(opcion.valor || null)}
               />
-              <label htmlFor={id} className={`reservas-zona-etiqueta${activa ? ' reservas-zona-etiqueta--activa' : ''}`}>
-                {opcion.etiqueta}
-              </label>
+              <label htmlFor={id}>{opcion.etiqueta}</label>
             </span>
           );
         })}
       </div>
-      <p className="reservas-nota reservas-zonas-ayuda">{AYUDA_SELECTOR_ZONA}</p>
+      <p className="mrd-nota">{AYUDA_SELECTOR_ZONA}</p>
     </fieldset>
   );
 }

@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { reservasService, codigoDeError, CODIGOS_ERROR, extraerMensajeError } from '../reservasService.js';
 import { nombreZonaElegida } from '../zonasReserva.js';
 import { MENSAJE_ERROR_GENERICO } from '../reservasTextos.js';
-import PortadaReservas from '../components/PortadaReservas.jsx';
 import PasoFecha from '../components/PasoFecha.jsx';
 import PasoDatos from '../components/PasoDatos.jsx';
 import ReservaConfirmada from '../components/ReservaConfirmada.jsx';
+import ReservarMarco from '../components/ReservarMarco.jsx';
 import TicketResumen from '../components/TicketResumen.jsx';
-import '../styles/index.css';
 
 function hoyIso() {
   const ahora = new Date();
@@ -87,69 +86,52 @@ export default function Reservar() {
     setFase('fecha');
   }
 
-  if (fase === 'confirmada') {
-    return (
-      <div className="reservas-raiz">
-        <div className="reservas-pagina">
-          <ReservaConfirmada reserva={valor.reserva} telefono={valor.telefono} onNueva={nuevaReserva} />
-        </div>
-      </div>
-    );
-  }
+  const ticket = (
+    <TicketResumen
+      fecha={valor.fecha}
+      franja={valor.franja}
+      personas={valor.personas}
+      zonaNombre={nombreZonaElegida(valor.franja, valor.zonaId)}
+      onCambiar={fase === 'datos' ? () => setFase('fecha') : undefined}
+    />
+  );
 
   return (
-    <div className="reservas-raiz">
-      <div className="reservas-pagina">
-        {fase === 'fecha' ? (
-          <PortadaReservas
-            activa="reservar"
-            badge
-            eyebrow="RESERVAS EN LÍNEA"
-            titulo="Tu mesa lista,"
-            acento="sin hacer una llamada"
-            subtitulo="Elige el día, cuántos son y tu franja. Recibes un código al instante, sin crear cuenta."
-            tituloRef={tituloRef}
-          />
-        ) : (
-          <PortadaReservas
-            activa="reservar"
-            corta
-            eyebrow="CASI LISTO"
-            titulo="¿A nombre de quién reservamos?"
-            tituloCompacto
-            tituloRef={tituloRef}
-          />
-        )}
+    <ReservarMarco ticket={ticket}>
+      {fase === 'confirmada' && (
+        <ReservaConfirmada reserva={valor.reserva} telefono={valor.telefono} onNueva={nuevaReserva} />
+      )}
 
-        <div className="reservas-tarjeta">
-          <div className="reservas-tarjeta-principal">
-            {fase === 'fecha' && (
-              <PasoFecha
-                valor={{ fecha: valor.fecha, personas: valor.personas, franja: valor.franja, zonaId: valor.zonaId }}
-                aviso={avisoPaso1}
-                onCambiar={actualizar}
-                onContinuar={() => setFase('datos')}
-              />
-            )}
-            {fase === 'datos' && (
-              <PasoDatos
-                valor={{ nombre: valor.nombre, telefono: valor.telefono }}
-                onCambiar={actualizar}
-                onAtras={() => setFase('fecha')}
-                onConfirmar={confirmar}
-              />
-            )}
-          </div>
-
-          <TicketResumen
-            fecha={valor.fecha}
-            franja={valor.franja}
-            personas={valor.personas}
-            zonaNombre={nombreZonaElegida(valor.franja, valor.zonaId)}
-            onCambiar={fase === 'datos' ? () => setFase('fecha') : undefined}
+      {fase === 'fecha' && (
+        <div className="mrd-subir">
+          <span className="mrd-etiqueta">Reservas en línea</span>
+          <h1 ref={tituloRef} tabIndex={-1} className="mrd-titulo">
+            Tu mesa lista,<br /><span>sin hacer una llamada.</span>
+          </h1>
+          <p className="mrd-intro">Elige el día, cuántos son y tu franja. Recibes un código al instante, sin crear cuenta.</p>
+          <PasoFecha
+            valor={{ fecha: valor.fecha, personas: valor.personas, franja: valor.franja, zonaId: valor.zonaId }}
+            aviso={avisoPaso1}
+            onCambiar={actualizar}
+            onContinuar={() => setFase('datos')}
           />
         </div>
-      </div>
-    </div>
+      )}
+
+      {fase === 'datos' && (
+        <div className="mrd-subir">
+          <span className="mrd-etiqueta">Paso 2 de 2 · Casi listo</span>
+          <h1 ref={tituloRef} tabIndex={-1} className="mrd-titulo mrd-titulo--paso">
+            ¿A nombre de<br /><span>quién reservamos?</span>
+          </h1>
+          <PasoDatos
+            valor={{ nombre: valor.nombre, telefono: valor.telefono }}
+            onCambiar={actualizar}
+            onAtras={() => setFase('fecha')}
+            onConfirmar={confirmar}
+          />
+        </div>
+      )}
+    </ReservarMarco>
   );
 }

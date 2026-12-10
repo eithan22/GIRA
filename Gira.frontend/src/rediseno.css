@@ -522,3 +522,58 @@
 .app-shell .reservas-personal-mesa > .reservas-personal-mesa-numero { grid-column: 1; grid-row: 1; font-size: 20px; letter-spacing: -.02em; }
 .app-shell .reservas-personal-mesa > .reservas-personal-mesa-numero + .reservas-personal-secundario { grid-column: 2; grid-row: 1; font-size: 13px; }
 .app-shell .reservas-personal-mesa-accion { margin-top: 4px; }
+
+/* ---------- Inicio (rediseño "Inicio.dc"): tarjeta de bienvenida y barra superior ---------- */
+.app-shell .topbar { height: 48px; background: #fff; }
+.app-shell .topbar-secure { padding: 4px 10px; color: #1b6b3a; background: #ddf2e3; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.app-shell .topbar-secure .status-dot { width: 6px; height: 6px; background: #2e9d55; }
+.app-shell .welcome-panel { max-width: 760px; min-height: 0; margin: 0; padding: 44px 40px; background: #fff; border: 1px solid #e7e5df; border-radius: 14px; box-shadow: none; }
+.app-shell .welcome-panel::after { display: none; }
+.app-shell .welcome-icon { width: 56px; height: 56px; margin-bottom: 22px; color: #fff; background: #2355e8; border-radius: 18px; }
+.app-shell .welcome-panel .eyebrow { margin: 0 0 10px; color: #5a6275; font-size: 11px; letter-spacing: .16em; font-weight: 700; }
+.app-shell .welcome-panel h1 { margin: 0 0 14px; color: #0f172a; font: 800 44px/1.05 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: -.03em; }
+.app-shell .welcome-panel > p { max-width: 540px; margin: 0 0 26px; color: #3a3a42; font-size: 16px; line-height: 1.6; }
+.app-shell .welcome-actions { margin: 0 0 30px; }
+.app-shell .welcome-footer { position: static; padding-top: 20px; border-top: 1px solid #eeeef2; color: #0f172a; font-size: 14px; font-weight: 600; }
+.app-shell .welcome-footer .status-dot { width: 8px; height: 8px; background: #1b6b3a; }
+.app-shell .welcome-role { margin-left: auto; padding-left: 0; border-left: 0; color: #5e5e67; font-weight: 500; }
+@media (max-width: 560px) { .app-shell .welcome-panel { padding: 30px 22px; } .app-shell .welcome-panel h1 { font-size: 32px; } }
+
+/* ---------- Paneles de Reservas del personal: ventana flotante centrada (en vez del panel lateral) ---------- */
+.app-shell .reservas-personal-panel-fondo { background: rgba(15, 23, 42, .42); }
+.app-shell .reservas-personal-panel { inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); height: fit-content; max-height: calc(100vh - 40px); box-sizing: border-box; padding: 0; overflow: auto; background: #fff; border: 1px solid #e7e5df; border-radius: 16px; box-shadow: 0 24px 70px rgba(15, 23, 42, .30); animation: rd-panel-subir .22s ease both; }
+.app-shell .reservas-personal-panel-cabecera { position: sticky; top: 0; z-index: 2; align-items: center; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e7e5df; }
+.app-shell .reservas-personal-panel-titulo { margin: 0; color: #0f172a; font: 800 19px/1.2 "Plus Jakarta Sans", Manrope, sans-serif; letter-spacing: -.02em; }
+.app-shell .reservas-personal-panel-cerrar { width: 44px; height: 44px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; }
+.app-shell .reservas-personal-panel-cerrar:hover:not(:disabled) { background: #f6f5f1; }
+.app-shell .reservas-personal-panel-cuerpo { flex: none; padding: 18px 24px 28px; overflow: visible; }
+@keyframes rd-panel-subir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .app-shell .reservas-personal-panel { animation: none; } }
+
+/* ---------- Configuración (rediseño): tarjetas con título en Políticas, Horario y Días cerrados ---------- */
+.app-shell .reservas-personal-grupo { margin: 0 0 16px; }
+.app-shell .reservas-personal-grupo-titulo { margin: 0; color: #0f172a; font: 800 17px/1.25 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: -.01em; }
+.app-shell .reservas-personal-grupo-subtitulo { margin: 2px 0 8px; color: #5a6275; font-size: 13px; }
+.app-shell .reservas-personal-grupo > .reservas-campo:first-of-type { border-top: 1px solid #eeede8; }
+.app-shell .reservas-personal-barra-guardar { align-items: center; gap: 4px 10px; }
+.app-shell .reservas-personal-barra-texto { color: #5a6275; font-size: 12.5px; }
+.app-shell .reservas-personal-barra-texto--fuerte { color: #0f172a; font-weight: 700; }
+.app-shell .reservas-personal-barra-botones { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.app-shell .reservas-personal-tarjeta-config { overflow: hidden; background: #fff; border: 1px solid #e3e1db; border-radius: 16px; }
+.app-shell .reservas-personal-tarjeta-config > .reservas-personal-grupo-titulo { padding: 18px 24px; }
+.app-shell .reservas-personal-tarjeta-config > .reservas-personal-lista-config { border: 0; border-radius: 0; }
+.app-shell .reservas-personal-encabezado-columnas { display: grid; grid-template-columns: 130px 170px 170px 170px 1fr; gap: 12px; padding: 10px 24px; color: #5a6275; background: #f4f5fa; border-top: 1px solid #e7e5df; border-bottom: 1px solid #e7e5df; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.app-shell .reservas-personal-tarjeta-config--cerrados { padding: 20px 24px 12px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados > .reservas-personal-grupo-titulo { padding: 0 0 6px; }
+.app-shell .reservas-personal-sin-cerrados { margin: 0; color: #2b3447; font-size: 14px; }
+@media (max-width: 900px) { .app-shell .reservas-personal-encabezado-columnas { display: none; } }
+
+/* ---------- Inventario (rediseño): resumen de Insumos y celdas de Proyección ---------- */
+.app-shell .inv-stat-boton .inv-ver-solo { display: block; margin-top: 2px; color: #5a6275; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.app-shell .inventario .stat-card strong { font-size: 34px; }
+.app-shell .inventario .stat-card strong.inv-negativo { color: #b42333; }
+/* Proyección: el estado no depende solo del color (subrayado = bajo reorden, negrita = se acaba). */
+.app-shell .inv-celda-bajo { color: #0f172a !important; background: #edeae5; text-decoration: underline; text-underline-offset: 4px; }
+.app-shell .inv-celda-agotado { color: #b42333 !important; background: #ffe3e8; font-weight: 800; }
+.app-shell .reservas-personal-grupo { padding-top: 20px; }
+.app-shell .reservas-personal-tarjeta-config--cerrados .reservas-personal-lista-config > .reservas-personal-fila-config { padding-left: 0; padding-right: 0; }

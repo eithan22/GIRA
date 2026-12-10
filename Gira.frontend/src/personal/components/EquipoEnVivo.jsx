@@ -83,7 +83,7 @@ export default function EquipoEnVivo() {
     <section className="equipo-en-vivo" aria-label="Equipo en vivo">
       <div className="equipo-cabecera">
         <div>
-          <h2 className="equipo-titulo">Equipo en vivo</h2>
+          <h2 className="equipo-titulo sr-only">Equipo en vivo</h2>
           <p className="equipo-nota">Solo lo ves tú como Administrador. Se actualiza cada 30 segundos.</p>
         </div>
         <div className="equipo-reloj" aria-label="Hora actual">

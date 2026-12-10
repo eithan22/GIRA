@@ -113,8 +113,8 @@ export default function Insumos() {
       <AvisoError mensaje={errorCarga} onReintentar={reintentar} />
       <div className="stats-strip">
         <div className="stat-card"><span className="stat-symbol violet"><Icon name="box" size={18} /></span><div><span className="stat-label">INSUMOS ACTIVOS</span><strong>{resumen?.activos ?? '—'}</strong></div></div>
-        <button type="button" className="stat-card inv-stat-boton" onClick={() => filtrar({ nivel: 'Bajo' })}><span className="stat-symbol amber"><Icon name="alert" size={18} /></span><div><span className="stat-label">EN NIVEL BAJO</span><strong>{resumen?.bajos ?? '—'}</strong></div></button>
-        <button type="button" className="stat-card inv-stat-boton" onClick={() => filtrar({ nivel: 'Critico' })}><span className="stat-symbol inv-rojo"><Icon name="alert" size={18} /></span><div><span className="stat-label">EN NIVEL CRÍTICO</span><strong>{resumen?.criticos ?? '—'}</strong></div></button>
+        <button type="button" className="stat-card inv-stat-boton" onClick={() => filtrar({ nivel: 'Bajo' })}><span className="stat-symbol amber"><Icon name="alert" size={18} /></span><div><span className="stat-label">EN NIVEL BAJO</span><strong>{resumen?.bajos ?? '—'}</strong><span className="inv-ver-solo">Ver solo estos</span></div></button>
+        <button type="button" className="stat-card inv-stat-boton" onClick={() => filtrar({ nivel: 'Critico' })}><span className="stat-symbol inv-rojo"><Icon name="alert" size={18} /></span><div><span className="stat-label">EN NIVEL CRÍTICO</span><strong className="inv-negativo">{resumen?.criticos ?? '—'}</strong><span className="inv-ver-solo">Ver solo estos</span></div></button>
       </div>
       <div className="panel">
         <div className="panel-heading"><div><h2>Catálogo de insumos</h2><p>Bajo: en o por debajo del punto de reorden. Crítico: en o por debajo de la mitad.</p></div><span className="count-badge">{pagina.total} {pagina.total === 1 ? 'insumo' : 'insumos'}</span></div>

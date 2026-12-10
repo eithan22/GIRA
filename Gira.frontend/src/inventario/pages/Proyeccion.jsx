@@ -44,6 +44,7 @@ export default function Proyeccion() {
         {cargando ? <p className="table-message"><span className="button-spinner" /> Calculando…</p> : datos && (
           <div className="table-scroll">
             <table className="data-table inv-proyeccion">
+              <caption className="sr-only">Proyección de consumo por insumo y día</caption>
               <thead>
                 <tr><th>INSUMO</th><th>STOCK</th>{datos.dias.map((d) => <th key={d.fecha} className="inv-num">{diaCorto(d.fecha)}</th>)}<th>AVISO</th></tr>
                 <tr className="inv-fila-personas"><td>Personas esperadas</td><td />{datos.dias.map((d) => <td key={d.fecha} className="inv-num" title={`Con reserva: ${d.conReserva}${d.prediccion == null ? '' : ` · Predicción: ${d.prediccion}`}`}>{d.usados}</td>)}<td /></tr>
@@ -69,7 +70,7 @@ export default function Proyeccion() {
             </table>
           </div>
         )}
-        <p className="field-hint inv-leyenda">Cada celda es lo que se espera gastar ese día. Amarillo: queda por debajo del reorden. Rojo: se acaba. Pasa el cursor para ver cuánto queda.</p>
+        <p className="field-hint inv-leyenda">Cada celda es lo que se espera gastar ese día. Gris oscuro con subrayado: queda por debajo del reorden. Rojo en negrita: se acaba. Pasa el cursor para ver cuánto queda.</p>
       </div>
     </PaginaInventario>
   );

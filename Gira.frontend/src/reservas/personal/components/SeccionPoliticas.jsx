@@ -27,6 +27,11 @@ import {
   EXITO_POLITICAS,
   INTRO_POLITICAS,
   TEXTOS_CAMPOS_POLITICAS,
+  SUBTITULO_POLITICAS_CANCELACION,
+  SUBTITULO_POLITICAS_CREACION,
+  TEXTO_HAY_CAMBIOS_SIN_GUARDAR,
+  TITULO_POLITICAS_CANCELACION,
+  TITULO_POLITICAS_CREACION,
   TEXTO_CARGANDO_CONFIGURACION,
   TEXTO_CONFIGURACION_NO_CARGO,
   TEXTO_DESCARTAR_CAMBIOS,
@@ -46,6 +51,9 @@ import EstadoPagina from './EstadoPagina.jsx';
  * los valores por defecto SIN guardar hasta que se pulse Guardar; «Descartar cambios» vuelve a lo guardado) y los
  * errores del servidor junto a cada campo.
  */
+// «Reglas de creación»; el resto de las políticas numéricas van en «Cancelación y llegada».
+const CLAVES_CREACION = ['antelacionMinimaMinutos', 'antelacionMaximaDias', 'maxReservasVigentesPorTelefono', 'maxPersonasPorReserva'];
+
 export default function SeccionPoliticas({ onSucio }) {
   const carga = useCargaConfiguracion((opciones) => reservasPersonalService.obtenerParametrosReserva(opciones));
 
@@ -194,13 +202,29 @@ function FormularioPoliticas({ dto, onSucio }) {
   }
 
   const hayErrores = Object.keys(errores).length > 0;
+  const renderCampo = (campo) => {
+    const textos = TEXTOS_CAMPOS_POLITICAS[campo.clave];
+    return (
+      <CampoNumericoConfiguracion
+        key={campo.clave}
+        id={`politica-${campo.clave}`}
+        etiqueta={textos.etiqueta}
+        unidad={campo.unidad}
+        legible={textoLegiblePolitica(campo, formulario[campo.clave])}
+        ayuda={`${textos.ayuda} ${textoPorDefecto(defectos[campo.clave], campo.unidad)}`}
+        valor={formulario[campo.clave]}
+        minimo={campo.minimo}
+        maximo={campo.maximo}
+        error={errores[campo.clave]}
+        onCambiar={(valor) => cambiar(campo.clave, valor)}
+        inputRef={(elemento) => { campoRefs.current[campo.clave] = elemento; }}
+      />
+    );
+  };
 
   return (
     <form className="reservas-personal-seccion reservas-personal-config" onSubmit={guardar} noValidate>
       <p className="reservas-personal-intro">{INTRO_POLITICAS}</p>
-      {actualizadoEn && (
-        <p className="reservas-campo-ayuda">{textoUltimaActualizacion(formatearFechaHoraSantoDomingo(actualizadoEn))}</p>
-      )}
 
       {restablecido && (
         <div ref={avisoRef} tabIndex={-1}>
@@ -216,27 +240,19 @@ function FormularioPoliticas({ dto, onSucio }) {
       {errorGeneral && <Aviso tipo="error">{errorGeneral}</Aviso>}
       {hayErrores && !errorGeneral && intentado && <Aviso tipo="error">{ERROR_CORREGIR_CAMPOS}</Aviso>}
 
-      <div className="reservas-personal-campos-config">
-        {CAMPOS_POLITICAS.map((campo) => {
-          const textos = TEXTOS_CAMPOS_POLITICAS[campo.clave];
-          return (
-            <CampoNumericoConfiguracion
-              key={campo.clave}
-              id={`politica-${campo.clave}`}
-              etiqueta={textos.etiqueta}
-              unidad={campo.unidad}
-              legible={textoLegiblePolitica(campo, formulario[campo.clave])}
-              ayuda={`${textos.ayuda} ${textoPorDefecto(defectos[campo.clave], campo.unidad)}`}
-              valor={formulario[campo.clave]}
-              minimo={campo.minimo}
-              maximo={campo.maximo}
-              error={errores[campo.clave]}
-              onCambiar={(valor) => cambiar(campo.clave, valor)}
-              inputRef={(elemento) => { campoRefs.current[campo.clave] = elemento; }}
-            />
-          );
-        })}
+      <section className="reservas-personal-campos-config reservas-personal-grupo" aria-labelledby="politicas-creacion">
+        <h3 id="politicas-creacion" className="reservas-personal-grupo-titulo">{TITULO_POLITICAS_CREACION}</h3>
+        <p className="reservas-personal-grupo-subtitulo">{SUBTITULO_POLITICAS_CREACION}</p>
+        {CAMPOS_POLITICAS.filter((campo) => CLAVES_CREACION.includes(campo.clave)).map(renderCampo)}
+      </section>
 
+      <section className="reservas-personal-campos-config reservas-personal-grupo" aria-labelledby="politicas-cancelacion">
+        <h3 id="politicas-cancelacion" className="reservas-personal-grupo-titulo">{TITULO_POLITICAS_CANCELACION}</h3>
+        <p className="reservas-personal-grupo-subtitulo">{SUBTITULO_POLITICAS_CANCELACION}</p>
+        {CAMPOS_POLITICAS.filter((campo) => !CLAVES_CREACION.includes(campo.clave)).map(renderCampo)}
+      </section>
+
+      <div className="reservas-personal-campos-config">
         <CampoTextoConfiguracion
           id={`politica-${CLAVE_TELEFONO_CONTACTO}`}
           etiqueta={ETIQUETA_TELEFONO_CONTACTO}
@@ -251,26 +267,32 @@ function FormularioPoliticas({ dto, onSucio }) {
         />
       </div>
 
-      <div className="reservas-personal-confirmacion-botones">
-        <button
-          type="submit"
-          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
-          disabled={enviando || !hayCambios}
-        >{enviando ? TEXTO_GUARDANDO : TEXTO_GUARDAR_POLITICAS}</button>
-        <button
-          type="button"
-          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-          onClick={restablecer}
-          disabled={enviando}
-        >{TEXTO_RESTABLECER}</button>
-        {hayCambios && (
+      <div className="reservas-personal-confirmacion-botones reservas-personal-barra-guardar">
+        {actualizadoEn && (
+          <span className="reservas-personal-barra-texto">{textoUltimaActualizacion(formatearFechaHoraSantoDomingo(actualizadoEn))}</span>
+        )}
+        {hayCambios && <strong className="reservas-personal-barra-texto reservas-personal-barra-texto--fuerte">{TEXTO_HAY_CAMBIOS_SIN_GUARDAR}</strong>}
+        <span className="reservas-personal-barra-botones">
+          <button
+            type="submit"
+            className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+            disabled={enviando || !hayCambios}
+          >{enviando ? TEXTO_GUARDANDO : TEXTO_GUARDAR_POLITICAS}</button>
           <button
             type="button"
-            className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error reservas-personal-boton-auto"
-            onClick={descartar}
+            className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+            onClick={restablecer}
             disabled={enviando}
-          >{TEXTO_DESCARTAR_CAMBIOS}</button>
-        )}
+          >{TEXTO_RESTABLECER}</button>
+          {hayCambios && (
+            <button
+              type="button"
+              className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error reservas-personal-boton-auto"
+              onClick={descartar}
+              disabled={enviando}
+            >{TEXTO_DESCARTAR_CAMBIOS}</button>
+          )}
+        </span>
       </div>
     </form>
   );

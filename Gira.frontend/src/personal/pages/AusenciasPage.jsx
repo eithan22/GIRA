@@ -149,7 +149,7 @@ export default function AusenciasPage() {
           <span className="count-badge">{ausencias.length} {ausencias.length === 1 ? 'solicitud' : 'solicitudes'}</span>
         </div>
         <div role="group" aria-label="Estado" className="reservas-filtro-estado ausencias-filtro">
-          {[['todas', 'Todas'], ...Object.values(ESTADO_AUSENCIA).map((valor) => [String(valor), etiquetaEstadoAusencia(valor)])].map(([clave, texto]) => (
+          {[['todas', 'Todas'], [String(ESTADO_AUSENCIA.SOLICITADA), 'Pendientes'], [String(ESTADO_AUSENCIA.APROBADA), 'Aprobadas'], [String(ESTADO_AUSENCIA.RECHAZADA), 'Rechazadas']].map(([clave, texto]) => (
             <button key={clave} type="button" aria-pressed={filtroEstado === clave} onClick={() => setFiltroEstado(clave)}>{texto}</button>
           ))}
         </div>
