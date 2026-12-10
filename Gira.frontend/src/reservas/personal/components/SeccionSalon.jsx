@@ -20,6 +20,25 @@ import PaginacionPersonal from './PaginacionPersonal.jsx';
 import PanelCambioEstado from './PanelCambioEstado.jsx';
 import TablaSalon from './TablaSalon.jsx';
 
+/** Cifras de las mesas mostradas (solo cuando caben todas en la página, para que los totales sean exactos). */
+function ResumenMesas({ filas, filtrada }) {
+  const activas = filas.filter((mesa) => mesa.activa);
+  const capacidades = activas.map((mesa) => Number(mesa.capacidad) || 0);
+  const cifras = [
+    [filas.length, filtrada ? 'Mesas en la zona' : 'Mesas en total'],
+    [activas.length, 'Mesas activas'],
+    [capacidades.reduce((suma, c) => suma + c, 0), 'Capacidad total'],
+    [capacidades.length ? Math.max(...capacidades) : 0, 'Capacidad máxima por mesa'],
+  ];
+  return (
+    <section aria-label="Resumen de mesas" className="reservas-salon-kpis">
+      {cifras.map(([valor, texto]) => (
+        <div key={texto}><strong>{valor}</strong><span>{texto}</span></div>
+      ))}
+    </section>
+  );
+}
+
 /**
  * Sección genérica de Configuración (zonas, mesas o franjas): filtros, lista paginada de 20, botón
  * de crear y los paneles de crear/editar y de cambiar estado. Tras guardar, la fila se actualiza con
@@ -103,8 +122,14 @@ export default function SeccionSalon({
 
   return (
     <section className="reservas-personal-seccion" aria-labelledby={`seccion-${recurso}`}>
-      <div className="reservas-personal-resumen">
-        <h2 id={`seccion-${recurso}`} ref={tituloRef} tabIndex={-1} className="reservas-personal-subtitulo">{titulo}</h2>
+      <div className="reservas-personal-resumen reservas-salon-cab">
+        <div>
+          <h2 id={`seccion-${recurso}`} ref={tituloRef} tabIndex={-1} className="reservas-personal-subtitulo">{titulo}</h2>
+          {/* Con la lista vacía solo se anuncia el aviso de «no hay…», no también el conteo (sería doble). */}
+          <p className="reservas-personal-conteo" role="status" aria-live="polite">
+            {lista.estado === 'listo' && filas.length > 0 ? textoConteoSalon(lista.total, textos.singular, textos.plural) : ''}
+          </p>
+        </div>
         <button
           type="button"
           className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
@@ -112,7 +137,7 @@ export default function SeccionSalon({
         >{textos.nueva}</button>
       </div>
 
-      <div className="reservas-personal-tarjeta reservas-personal-filtros">
+      <div className="reservas-personal-tarjeta reservas-personal-filtros reservas-salon-filtros">
         <div className="reservas-personal-filtros-grid">
           {filtroZona && (
             <div className="reservas-campo">
@@ -139,10 +164,9 @@ export default function SeccionSalon({
         {filtroZona && zonas.truncado && <Aviso tipo="advertencia">{AVISO_ZONAS_TRUNCADAS}</Aviso>}
       </div>
 
-      {/* Con la lista vacía solo se anuncia el aviso de «no hay…», no también el conteo (sería doble). */}
-      <p className="reservas-personal-conteo" role="status" aria-live="polite">
-        {lista.estado === 'listo' && filas.length > 0 ? textoConteoSalon(lista.total, textos.singular, textos.plural) : ''}
-      </p>
+      {recurso === 'mesas' && lista.estado === 'listo' && filas.length > 0 && lista.total === filas.length && (
+        <ResumenMesas filas={filas} filtrada={zonaId !== ''} />
+      )}
       {/* Aviso ya es una región role="status": sin envoltura, para no anidar regiones en vivo. */}
       {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
 

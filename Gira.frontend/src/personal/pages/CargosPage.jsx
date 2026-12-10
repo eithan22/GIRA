@@ -14,6 +14,7 @@ export default function CargosPage() {
   const [agregando, setAgregando] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const [editando, setEditando] = useState(null); // cargo que se está editando (nombre y cantidad)
+  const [verFaltantes, setVerFaltantes] = useState(null); // { cargoId, nombre } | { cargoId: null }: ventana de faltantes por turno
 
   // Los cargos y los faltantes se piden por separado: si los faltantes fallan, la lista de cargos sigue mostrándose.
   async function cargar() {
@@ -35,7 +36,8 @@ export default function CargosPage() {
   const resumen = ordenarPorRolPrincipal(resumenPorCargo(cargos, faltantes));
   // Faltantes por puesto (cargo y zona), con cada turno en su columna: cuántos faltan, cuántos hay y cuántos se necesitan.
   const faltanEnPuestos = faltantes.reduce((s, f) => s + f.faltan, 0);
-  const faltantesPorPuesto = Object.values([...faltantes].sort((a, b) => b.faltan - a.faltan).reduce((grupos, f) => {
+  const faltantesVisibles = verFaltantes?.cargoId ? faltantes.filter((f) => f.cargoId === verFaltantes.cargoId) : faltantes;
+  const faltantesPorPuesto = Object.values([...faltantesVisibles].sort((a, b) => b.faltan - a.faltan).reduce((grupos, f) => {
     const clave = `${f.cargoId}|${f.zonaId ?? ''}`;
     grupos[clave] ??= { cargo: f.cargo, zona: f.zona, porTurno: {} };
     grupos[clave].porTurno[f.turno] = f;
@@ -80,46 +82,56 @@ export default function CargosPage() {
           {faltanEnPuestos ? (
             <>
               <strong>Faltan {faltanEnPuestos} {faltanEnPuestos === 1 ? 'empleado' : 'empleados'} para cubrir todos los turnos.</strong>
-              <p className="field-hint aviso-faltantes-nota">En cada turno: cuántos faltan y cuántos hay de los que se necesitan.</p>
-              <table className="tabla-faltantes">
-                <thead><tr><th>Puesto</th>{TURNOS.map((t) => <th key={t.valor} className="numero">{t.etiqueta}</th>)}</tr></thead>
-                <tbody>{faltantesPorPuesto.map((p) => {
-                  // Un puesto completo en todos sus turnos se pinta en verde, en vez de quitarse de la lista.
-                  const completo = TURNOS.every((t) => p.porTurno[t.valor]?.faltan === 0);
-                  return (
-                    <tr key={`${p.cargo}|${p.zona ?? ''}`} className={completo ? 'fila-completa' : undefined}>
-                      <td>{p.cargo} · {p.zona ?? 'General'}</td>
-                      {TURNOS.map((t) => {
-                        const f = p.porTurno[t.valor];
-                        return (
-                          <td key={t.valor} className="numero">
-                            {f ? (
-                              f.faltan === 0 ? (
-                                <>Completo <span className="tabla-faltantes-hay">· hay {f.hay} de {f.necesarios}</span></>
-                              ) : (
-                                <>
-                                  <strong>{f.faltan}</strong> {f.faltan === 1 ? 'falta' : 'faltan'} <span className="tabla-faltantes-hay">· hay {f.hay} de {f.necesarios}</span>
-                                </>
-                              )
-                            ) : '—'}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}</tbody>
-              </table>
+              <button type="button" className="button button-secondary button-small" onClick={() => setVerFaltantes({ cargoId: null })}>Ver faltantes por turno</button>
             </>
           ) : <strong>Personal completo: todos los turnos están cubiertos todos los días.</strong>}
         </div>
       )}
 
+      {verFaltantes && (
+        <Modal title={verFaltantes.nombre ? `Faltantes de ${verFaltantes.nombre}` : 'Faltantes por turno'} eyebrow="PERSONAL Y TURNOS" onClose={() => setVerFaltantes(null)}>
+          <p className="field-hint aviso-faltantes-nota">En cada turno: cuántos faltan y cuántos hay de los que se necesitan.</p>
+          {faltantesPorPuesto.length ? (
+            <table className="tabla-faltantes">
+              <thead><tr><th>Puesto</th>{TURNOS.map((t) => <th key={t.valor} className="numero">{t.etiqueta}</th>)}</tr></thead>
+              <tbody>{faltantesPorPuesto.map((p) => {
+                // Un puesto completo en todos sus turnos se pinta en verde, en vez de quitarse de la lista.
+                const completo = TURNOS.every((t) => p.porTurno[t.valor]?.faltan === 0);
+                return (
+                  <tr key={`${p.cargo}|${p.zona ?? ''}`} className={completo ? 'fila-completa' : undefined}>
+                    <td>{p.cargo} · {p.zona ?? 'General'}</td>
+                    {TURNOS.map((t) => {
+                      const f = p.porTurno[t.valor];
+                      return (
+                        <td key={t.valor} className="numero">
+                          {f ? (
+                            f.faltan === 0 ? (
+                              <>Completo <span className="tabla-faltantes-hay">· hay {f.hay} de {f.necesarios}</span></>
+                            ) : (
+                              <>
+                                <strong>{f.faltan}</strong> {f.faltan === 1 ? 'falta' : 'faltan'} <span className="tabla-faltantes-hay">· hay {f.hay} de {f.necesarios}</span>
+                              </>
+                            )
+                          ) : '—'}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          ) : <p className="field-hint">Este cargo todavía no tiene puestos.</p>}
+          <div className="modal-actions">
+            <button type="button" className="button button-secondary" onClick={() => setVerFaltantes(null)}>Cerrar</button>
+          </div>
+        </Modal>
+      )}
 
       <div className="panel">
         <div className="panel-heading"><h2>Lista de cargos</h2></div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Cargo</th><th>Tipo de cuenta</th><th>Cómo se cuenta</th><th>Hay</th><th>Necesarios</th><th>Faltan</th><th /></tr></thead>
+            <thead><tr><th>Cargo</th><th>Tipo de cuenta</th><th>Cómo se cuenta</th><th>Hay</th><th>Necesarios</th><th>Faltan</th><th><span className="sr-only">Acciones</span></th></tr></thead>
             <tbody>
               {cargando ? (
                 <tr><td colSpan="7" className="table-message"><span className="button-spinner" /> Cargando cargos…</td></tr>
@@ -133,8 +145,11 @@ export default function CargosPage() {
                   <td>{!faltantesOk ? '—' : r.sinPuestos ? <span className="field-hint">Sin puestos todavía</span> : <strong>{r.faltan}</strong>}</td>
                   <td>
                     <div className="row-actions">
-                      <button type="button" className="button button-secondary button-small" onClick={() => { setMensaje(''); setEditando(cargos.find((c) => c.id === r.id)); }}>
-                        Editar
+                      <button type="button" className="reservas-icono-accion" title="Ver faltantes por turno" aria-label={`Ver faltantes por turno de ${r.nombre}`} disabled={!faltantesOk || r.sinPuestos} onClick={() => setVerFaltantes({ cargoId: r.id, nombre: r.nombre })}>
+                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                      </button>
+                      <button type="button" className="reservas-icono-accion" title="Editar" aria-label={`Editar ${r.nombre}`} onClick={() => { setMensaje(''); setEditando(cargos.find((c) => c.id === r.id)); }}>
+                        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                       </button>
                     </div>
                   </td>

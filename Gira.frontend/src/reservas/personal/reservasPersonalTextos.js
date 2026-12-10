@@ -15,12 +15,12 @@ export const TEXTO_REINTENTAR = 'Reintentar';
 export const PANTALLAS = {
   agenda: {
     titulo: 'Agenda de reservas',
-    eyebrow: 'RESERVAS',
+    eyebrow: 'GESTIÓN DE SALÓN Y RESERVAS',
     descripcion: 'Reservas del día con filtros, búsqueda por teléfono y acciones de check-in, completar y cancelar.',
   },
   mapa: {
     titulo: 'Mapa de mesas',
-    eyebrow: 'RESERVAS',
+    eyebrow: 'GESTIÓN DE SALÓN Y RESERVAS',
     descripcion: 'Estado de cada mesa por fecha y franja: libre, reservada, ocupada o inactiva.',
   },
   configuracion: {

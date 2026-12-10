@@ -18,7 +18,12 @@ export default function ZonaMapa({ zona, puedeVisita, onAbrirReserva, onRegistra
           {zona.nombre}
           {!zona.activa && <span className="reservas-personal-etiqueta-inactiva"> · {TEXTO_ZONA_INACTIVA}</span>}
         </h3>
-        <span className="reservas-personal-secundario">{textoZonaResumen(zona.resumen.libres, zona.resumen.total)}</span>
+        <span className="reservas-personal-secundario reservas-zona-libres">
+          {textoZonaResumen(zona.resumen.libres, zona.resumen.total)}
+          <span className="reservas-zona-barra" aria-hidden="true">
+            <span style={{ width: `${zona.resumen.total > 0 ? Math.round((zona.resumen.libres / zona.resumen.total) * 100) : 0}%` }} />
+          </span>
+        </span>
       </header>
 
       {zona.mesas.length === 0 ? (

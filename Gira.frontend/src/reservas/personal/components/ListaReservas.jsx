@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { formatearCodigoVisual, formatearFechaCorta, formatearHora } from '../../reservasFormato.js';
 import { etiquetaOrigen, formatearTelefono } from '../reservasPersonalFormato.js';
 import { ETIQUETA_NUEVA, TEXTO_RESERVA_RECIEN_CREADA } from '../reservasPersonalTextos.js';
@@ -5,6 +6,36 @@ import EstadoReservaPill from './EstadoReservaPill.jsx';
 
 function horas(fila) {
   return `${formatearHora(fila.franjaHoraInicio)}–${formatearHora(fila.franjaHoraFin)}`;
+}
+
+function iniciales(nombre) {
+  const partes = String(nombre ?? '').trim().split(/\s+/).filter(Boolean);
+  return ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+}
+
+// Agrupa las filas consecutivas por franja (y por fecha cuando la búsqueda mezcla varios días).
+function gruposDe(items, mostrarFecha) {
+  const grupos = [];
+  for (const fila of items) {
+    const clave = `${mostrarFecha ? fila.fecha : ''}|${fila.franjaNombre}|${fila.franjaHoraInicio}`;
+    let grupo = grupos[grupos.length - 1];
+    if (!grupo || grupo.clave !== clave) {
+      grupo = {
+        clave,
+        nombre: mostrarFecha ? `${formatearFechaCorta(fila.fecha)} · ${fila.franjaNombre}` : fila.franjaNombre,
+        horas: horas(fila),
+        filas: [],
+      };
+      grupos.push(grupo);
+    }
+    grupo.filas.push(fila);
+  }
+  return grupos;
+}
+
+function textoResumenGrupo(filas) {
+  const personas = filas.reduce((suma, fila) => suma + (fila.personasReales ?? fila.personas ?? 0), 0);
+  return `${filas.length} ${filas.length === 1 ? 'reserva' : 'reservas'} · ${personas} ${personas === 1 ? 'persona' : 'personas'}`;
 }
 
 function textoPersonas(fila) {
@@ -49,50 +80,52 @@ export default function ListaReservas({ items, mostrarFecha, ocupada, resaltarCo
   return (
     <div aria-busy={ocupada ? 'true' : 'false'} className={`reservas-personal-lista${ocupada ? ' reservas-personal-lista--ocupada' : ''}`}>
       <div className="reservas-personal-tabla-envoltura">
-        <table className="reservas-personal-tabla">
+        <table className="reservas-personal-tabla reservas-agenda-tabla">
           <caption className="reservas-solo-lectores">Reservas</caption>
           <thead>
             <tr>
-              <th scope="col">Hora</th>
-              <th scope="col">Mesa</th>
+              <th scope="col"><span className="reservas-solo-lectores">Iniciales</span></th>
               <th scope="col">Cliente</th>
+              <th scope="col">Mesa</th>
               <th scope="col">Personas</th>
               <th scope="col">Estado</th>
-              <th scope="col" className="reservas-personal-col-extra">Origen</th>
-              <th scope="col" className="reservas-personal-col-extra">Código</th>
+              <th scope="col">Código</th>
               <th scope="col"><span className="reservas-solo-lectores">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
-            {items.map((fila) => (
-              <tr
-                key={fila.id}
-                data-codigo={fila.codigo}
-                className={fila.codigo === resaltarCodigo ? 'reservas-personal-resaltada' : undefined}
-              >
-                <td>
-                  {fila.codigo === resaltarCodigo && <Insignia />}
-                  {mostrarFecha && <span className="reservas-personal-secundario">{formatearFechaCorta(fila.fecha)}</span>}
-                  <strong>{horas(fila)}</strong>
-                  <span className="reservas-personal-secundario">{fila.franjaNombre}</span>
-                  <span className="reservas-personal-linea-extra">
-                    {formatearCodigoVisual(fila.codigo)} · {etiquetaOrigen(fila.origen)}
-                  </span>
-                </td>
-                <td>
-                  <strong>Mesa {fila.mesaNumero}</strong>
-                  <span className="reservas-personal-secundario">{fila.zonaNombre}</span>
-                </td>
-                <td>
-                  <strong className="reservas-personal-ajustable">{fila.clienteNombre}</strong>
-                  <span className="reservas-personal-secundario">{formatearTelefono(fila.clienteTelefono)}</span>
-                </td>
-                <td><span aria-label={descripcionPersonas(fila)}>{textoPersonas(fila)}</span></td>
-                <td><EstadoReservaPill estado={fila.estado} /></td>
-                <td className="reservas-personal-col-extra">{etiquetaOrigen(fila.origen)}</td>
-                <td className="reservas-personal-col-extra">{formatearCodigoVisual(fila.codigo)}</td>
-                <td className="reservas-personal-celda-accion"><BotonVer fila={fila} onVer={onVer} /></td>
-              </tr>
+            {gruposDe(items, mostrarFecha).map((grupo) => (
+              <Fragment key={grupo.clave}>
+                <tr className="reservas-agenda-grupo">
+                  <td colSpan={7}>
+                    <strong>{grupo.nombre}</strong>
+                    <span className="reservas-personal-secundario">{grupo.horas}</span>
+                    <span className="reservas-agenda-grupo-resumen">{textoResumenGrupo(grupo.filas)}</span>
+                  </td>
+                </tr>
+                {grupo.filas.map((fila) => (
+                  <tr
+                    key={fila.id}
+                    data-codigo={fila.codigo}
+                    className={fila.codigo === resaltarCodigo ? 'reservas-personal-resaltada' : undefined}
+                  >
+                    <td className="reservas-agenda-iniciales"><span aria-hidden="true">{iniciales(fila.clienteNombre)}</span></td>
+                    <td>
+                      {fila.codigo === resaltarCodigo && <Insignia />}
+                      <strong className="reservas-personal-ajustable">{fila.clienteNombre}</strong>
+                      <span className="reservas-personal-secundario">{formatearTelefono(fila.clienteTelefono)} · {etiquetaOrigen(fila.origen)}</span>
+                    </td>
+                    <td>
+                      <strong>Mesa {fila.mesaNumero}</strong>
+                      <span className="reservas-personal-secundario"> · {fila.zonaNombre}</span>
+                    </td>
+                    <td><span aria-label={descripcionPersonas(fila)}>{textoPersonas(fila)}</span></td>
+                    <td><EstadoReservaPill estado={fila.estado} /></td>
+                    <td className="reservas-agenda-codigo">{formatearCodigoVisual(fila.codigo)}</td>
+                    <td className="reservas-personal-celda-accion"><BotonVer fila={fila} onVer={onVer} /></td>
+                  </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>

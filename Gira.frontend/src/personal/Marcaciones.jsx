@@ -104,52 +104,56 @@ export default function Marcaciones() {
 
       <PestanasModulo moduloId="mi-trabajo" />
 
-      <div className="ponche-reloj" aria-label="Hora actual">
-        <span className="ponche-hora">{horaActual}</span>
-        <span className="ponche-fecha">{fechaActual}</span>
-      </div>
-
       {error && <p className="notice-error" role="alert">{error}</p>}
       {exito && <p className="form-success" role="status">{exito}</p>}
 
-      {esAdministrador ? (
-        <section className="panel marcacion-panel" aria-label="Administrador">
-          <p className="marcacion-estado">Tu cuenta de Administrador no tiene ponche. Para ver quién trabaja ahora, usa <Link to="/personal/equipo-en-vivo">Equipo en vivo</Link>.</p>
-        </section>
-      ) : cargando ? <p role="status">Consultando tu turno…</p> : (
-        <section className="panel marcacion-panel" aria-label="Estado de tu turno">
-          {turno ? (
-            <>
-              <p className="marcacion-estado">
-                <span className="marcacion-punto activo" aria-hidden="true" />
-                Trabajando desde las <time dateTime={turno.inicioEn}>{horaDe(turno.inicioEn)}</time>
-              </p>
-              <p className="field-hint">Si no ponchas la salida, el turno se cierra solo a las 8 horas.</p>
-              <form className="marcacion-form" onSubmit={marcarSalida}>
-                <label className="form-field">
-                  <span>Minutos de pausa</span>
-                  <input type="number" min="0" max="720" step="1" inputMode="numeric" placeholder="0"
-                    value={pausa} onChange={(evento) => setPausa(evento.target.value)} />
-                  <span className="field-hint">Tiempo que no trabajaste, por ejemplo el almuerzo. Déjalo vacío si no tuviste pausa.</span>
-                </label>
-                <button type="submit" className="button button-primary" disabled={guardando}>
-                  {guardando ? 'Ponchando…' : 'Ponchar salida'}
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <p className="marcacion-estado">
-                <span className="marcacion-punto" aria-hidden="true" />
-                Sin turno abierto
-              </p>
-              <button type="button" className="button button-primary" disabled={guardando} onClick={marcarEntrada}>
-                {guardando ? 'Ponchando…' : 'Ponchar entrada'}
-              </button>
-            </>
+      <section className="panel marcacion-panel" aria-label={esAdministrador ? 'Administrador' : 'Estado de tu turno'}>
+        <div className="marcacion-cabecera">
+          <div className="ponche-reloj" aria-label="Hora actual">
+            <span className="eyebrow">Hora actual</span>
+            <span className="ponche-hora">{horaActual}</span>
+            <span className="ponche-fecha">{fechaActual}</span>
+          </div>
+          {!esAdministrador && !cargando && (
+            <span className={`status-pill ${turno ? 'active' : 'inactive'}`}><span className="status-dot" />{turno ? 'Trabajando' : 'Sin turno abierto'}</span>
           )}
-        </section>
-      )}
+        </div>
+
+        {esAdministrador ? (
+          <p className="marcacion-estado">Tu cuenta de Administrador no tiene ponche. Para ver quién trabaja ahora, usa <Link to="/personal/equipo-en-vivo">Equipo en vivo</Link>.</p>
+        ) : cargando ? <p role="status">Consultando tu turno…</p> : turno ? (
+          <>
+            <h2 className="marcacion-titulo">Estado de tu turno</h2>
+            <p className="marcacion-estado">
+              <span className="marcacion-punto activo" aria-hidden="true" />
+              Trabajando desde las <time dateTime={turno.inicioEn}>{horaDe(turno.inicioEn)}</time>
+            </p>
+            <p className="field-hint">Si no ponchas la salida, el turno se cierra solo a las 8 horas.</p>
+            <form className="marcacion-form" onSubmit={marcarSalida}>
+              <label className="form-field">
+                <span>Minutos de pausa</span>
+                <input type="number" min="0" max="720" step="1" inputMode="numeric" placeholder="0"
+                  value={pausa} onChange={(evento) => setPausa(evento.target.value)} />
+                <span className="field-hint">Tiempo que no trabajaste, por ejemplo el almuerzo. Déjalo vacío si no tuviste pausa.</span>
+              </label>
+              <button type="submit" className="button button-primary" disabled={guardando}>
+                {guardando ? 'Ponchando…' : 'Ponchar salida'}
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <h2 className="marcacion-titulo">Estado de tu turno</h2>
+            <p className="marcacion-estado">
+              <span className="marcacion-punto" aria-hidden="true" />
+              Sin turno abierto
+            </p>
+            <button type="button" className="button button-primary" disabled={guardando} onClick={marcarEntrada}>
+              {guardando ? 'Ponchando…' : 'Ponchar entrada'}
+            </button>
+          </>
+        )}
+      </section>
     </section>
   );
 }

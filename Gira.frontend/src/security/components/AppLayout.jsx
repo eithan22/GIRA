@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import logoClaro from '../../assets/login/gira-logo-claro.png';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { authService } from '../authService.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -71,7 +72,7 @@ export default function AppLayout() {
         <button type="button" className="menu-tres-puntos" aria-expanded={menuAbierto} aria-controls={idsMenu} aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setMenuAbierto((abierto) => !abierto)}>
           <Icon name="more" size={20} />
         </button>
-        <Link to="/inicio" className="brand"><span className="brand-mark">G</span><span className="brand-name">GIRA<span>.</span></span></Link>
+        <Link to="/inicio" className="brand brand-logo" aria-label="GIRA, inicio"><img src={logoClaro} alt="GIRA" /></Link>
         <div className="workspace-label">ESPACIO DE TRABAJO</div>
         <div className="restaurant-switcher"><span className="restaurant-avatar">{espacio.nombre.charAt(0)}</span><span className="restaurant-name">{espacio.nombre}<small>{espacio.descripcion}</small></span><Icon name="chevron" size={15} /></div>
         {seccionesVisibles.map((seccion, indice) => (
@@ -149,7 +150,7 @@ function locationLabel() {
   if (path.includes('/usuarios')) return path.includes('nuevo') ? 'Nuevo usuario' : path.includes('editar') ? 'Editar usuario' : path.split('/').length > 3 ? 'Detalle de usuario' : 'Usuarios';
   if (path.includes('acceso-denegado')) return 'Acceso denegado';
   if (path.startsWith('/personal')) {
-    const seccion = { ausencias: 'Ausencias', marcaciones: 'Marcación de turno', 'mis-turnos': 'Mi horario', 'mis-ausencias': 'Mis ausencias', cargos: 'Cargos', 'equipo-en-vivo': 'Equipo en vivo' };
+    const seccion = { ausencias: 'Ausencias', marcaciones: 'Marcación de turno', 'mis-turnos': 'Mi horario', 'mis-ausencias': 'Mis ausencias', cargos: 'Cargos', 'equipo-en-vivo': 'Equipo en vivo', 'mi-atencion': 'Mi atención', cocina: 'Cocina' };
     return seccion[path.split('/')[2]] ?? 'Empleados';
   }
   if (path.startsWith('/analitica')) return 'Dashboard gerencial';

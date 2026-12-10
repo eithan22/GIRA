@@ -37,7 +37,7 @@ export default function MisTurnosPage() {
       <PestanasModulo moduloId="mi-trabajo" />
 
       {esAdministrador && (
-        <div className="empty-state"><strong>Tu cuenta de Administrador no tiene horario propio.</strong></div>
+        <div className="panel"><div className="empty-state"><strong>Tu cuenta de Administrador no tiene horario propio.</strong></div></div>
       )}
 
       {!esAdministrador && mensaje && <p className="inline-error" role="alert">{mensaje}</p>}

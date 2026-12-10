@@ -14,7 +14,7 @@ import '../styles/index.css';
  * `clave` es una de las claves de PANTALLAS; `fase` cambia cuando la pantalla
  * cambia de paso; `children` reemplaza el «Próximamente».
  */
-export default function PaginaPersonal({ clave, fase, tituloRef: tituloExterno, children }) {
+export default function PaginaPersonal({ clave, fase, tituloRef: tituloExterno, acciones, descripcion, children }) {
   const pantalla = PANTALLAS[clave];
   const tituloInterno = useRef(null);
   // La página puede pasar su propio ref (por ejemplo, para devolver el foco al h1 al cerrar un panel).
@@ -38,9 +38,12 @@ export default function PaginaPersonal({ clave, fase, tituloRef: tituloExterno, 
       <section className="reservas-personal-pagina">
         <PestanasModulo moduloId="reservas" />
         <header className="reservas-personal-encabezado">
-          <span className="reservas-personal-eyebrow">{pantalla.eyebrow}</span>
-          <h1 ref={tituloRef} tabIndex={-1} className="reservas-personal-titulo">{pantalla.titulo}</h1>
-          <p className="reservas-personal-descripcion">{pantalla.descripcion}</p>
+          <div className="reservas-personal-encabezado-texto">
+            <span className="reservas-personal-eyebrow">{pantalla.eyebrow}</span>
+            <h1 ref={tituloRef} tabIndex={-1} className="reservas-personal-titulo">{pantalla.titulo}</h1>
+            <p className="reservas-personal-descripcion">{descripcion ?? pantalla.descripcion}</p>
+          </div>
+          {acciones && <div className="reservas-personal-encabezado-acciones">{acciones}</div>}
         </header>
         {children ?? <EstadoPagina estado="vacio" mensaje={TEXTO_PROXIMAMENTE} />}
       </section>

@@ -71,7 +71,7 @@ test('la región aria-live del resultado está siempre en el DOM, no montada seg
 
 test('con la búsqueda activa se ocultan la lista del día, su paginación y su conteo', () => {
   assert.match(AGENDA, /const buscandoCodigo = busquedaCodigoActiva\(agenda\.resultadoCodigo\)/);
-  assert.match(AGENDA, /\{!buscandoCodigo && \(\s*<section aria-labelledby="agenda-resultados"/);
+  assert.match(AGENDA, /\{!buscandoCodigo && \(\s*<>/);
   assert.match(AGENDA, /const conteo = !buscandoCodigo &&/);
 });
 
@@ -80,7 +80,7 @@ test('«Volver a la agenda» quita la búsqueda y devuelve el foco al campo de b
   assert.match(RESULTADO, /onClick=\{onVolver\}/);
   assert.match(AGENDA, /onVolver=\{volverAAgenda\}/);
   assert.match(AGENDA, /agenda\.volverAAgenda\(\);\s*\n\s*campoBusquedaRef\.current\?\.focus\(\);/);
-  assert.match(AGENDA, /<FiltrosAgenda agenda=\{agenda\} campoBusquedaRef=\{campoBusquedaRef\} \/>/);
+  assert.match(AGENDA, /<FiltrosAgenda\s+agenda=\{agenda\}\s+campoBusquedaRef=\{campoBusquedaRef\}/);
   assert.match(FILTROS, /id="agenda-busqueda"\s*\n\s*ref=\{campoBusquedaRef\}/);
   // El hook limpia solo la búsqueda: la fecha y los demás filtros quedan como estaban.
   assert.match(HOOK, /const volverAAgenda = useCallback\(\(\) => \{\s*\n\s*setBusqueda\(''\);\s*\n\s*setCodigoAplicado\(''\);/);

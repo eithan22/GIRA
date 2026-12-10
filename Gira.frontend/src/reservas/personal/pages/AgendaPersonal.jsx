@@ -10,10 +10,11 @@ import PanelDetalleReserva from '../components/PanelDetalleReserva.jsx';
 import PanelNuevaReserva from '../components/PanelNuevaReserva.jsx';
 import PanelVisita from '../components/PanelVisita.jsx';
 import ResultadoBusquedaCodigo from '../components/ResultadoBusquedaCodigo.jsx';
+import FranjasDelDia from '../components/FranjasDelDia.jsx';
 import SeccionVisitasHoy from '../components/SeccionVisitasHoy.jsx';
 import { useAgendaReservas } from '../hooks/useAgendaReservas.js';
 import { useVisitasHoy } from '../hooks/useVisitasHoy.js';
-import { TAMANO_PAGINA, busquedaCodigoActiva } from '../reservasPersonalFormato.js';
+import { TAMANO_PAGINA, busquedaCodigoActiva, subtituloFecha } from '../reservasPersonalFormato.js';
 import {
   ETIQUETA_ACTUALIZADO,
   TEXTO_BOTON_VISITA_SIN_RESERVA,
@@ -130,81 +131,94 @@ export default function AgendaPersonal() {
     : '';
 
   return (
-    <PaginaPersonal clave="agenda" tituloRef={tituloRef}>
+    <PaginaPersonal
+      clave="agenda"
+      tituloRef={tituloRef}
+      descripcion={subtituloFecha(aplicados.fecha, fechaLarga)}
+      acciones={(
+        <>
+        <button
+          type="button"
+          className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+          onClick={abrirVisita}
+        >{TEXTO_BOTON_VISITA_SIN_RESERVA}</button>
+        <button
+          type="button"
+          className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+          onClick={abrirNueva}
+        >{TEXTO_NUEVA_RESERVA}</button>
+        </>
+      )}
+    >
       <div className="reservas-agenda-cols">
       <div className="reservas-agenda-principal">
-      <FiltrosAgenda agenda={agenda} campoBusquedaRef={campoBusquedaRef} />
-
-      <div className="reservas-personal-resumen">
-        <p className="reservas-personal-conteo" role="status" aria-live="polite">{conteo}</p>
-        <div className="reservas-personal-resumen-derecha">
-          {actualizadoA && (
-            <span className="reservas-personal-actualizado">{ETIQUETA_ACTUALIZADO} {actualizadoA}</span>
-          )}
-          <button
-            type="button"
-            className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-            onClick={actualizarTodo}
-            disabled={recargando}
-          >{recargando ? 'Actualizando…' : 'Actualizar'}</button>
-          <button
-            type="button"
-            className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-            onClick={abrirVisita}
-          >{TEXTO_BOTON_VISITA_SIN_RESERVA}</button>
-          <button
-            type="button"
-            className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
-            onClick={abrirNueva}
-          >{TEXTO_NUEVA_RESERVA}</button>
-        </div>
-      </div>
 
       {/* GI-401: la búsqueda por código no depende de la fecha ni de los filtros. Mientras está activa, su
           resultado reemplaza a la lista del día (y a su conteo); «Volver a la agenda» la quita. Su región
           aria-live está siempre en el DOM, en cualquiera de los estados. Las acciones del panel actualizan
           esta fila y también la lista del día (agenda.reemplazarFila). */}
-      <ResultadoBusquedaCodigo
-        resultado={agenda.resultadoCodigo}
-        onVer={abrirDetalle}
-        onReintentar={agenda.reintentarCodigo}
-        onVolver={volverAAgenda}
-      />
+      <section aria-labelledby="agenda-resultados" ref={seccionRef} className="reservas-personal-tarjeta reservas-agenda-card">
+        <div className="reservas-agenda-card-cab">
+          <h2 id="agenda-resultados" ref={resultadosRef} tabIndex={-1} className="reservas-personal-subtitulo">Lista de reservas</h2>
+          <p className="reservas-personal-conteo" role="status" aria-live="polite">{conteo}</p>
+          {actualizadoA && (
+            <span className="reservas-personal-actualizado">{ETIQUETA_ACTUALIZADO} {actualizadoA}</span>
+          )}
+        </div>
 
-      {!buscandoCodigo && (
-        <section aria-labelledby="agenda-resultados" ref={seccionRef}>
-          <h2 id="agenda-resultados" ref={resultadosRef} tabIndex={-1} className="reservas-personal-subtitulo">Reservas</h2>
+        <FiltrosAgenda
+          agenda={agenda}
+          campoBusquedaRef={campoBusquedaRef}
+          extra={(
+            <button
+              type="button"
+              className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+              onClick={actualizarTodo}
+              disabled={recargando}
+            >{recargando ? 'Actualizando…' : 'Actualizar'}</button>
+          )}
+        />
 
-          {mostrandoCarga && (items.length === 0 || fase === 'error') && <EstadoPagina estado="cargando" />}
-          {fase === 'error' && !recargando && (
-            <EstadoPagina estado="error" mensaje={errorLista} onReintentar={agenda.actualizar} />
-          )}
-          {fase === 'listo' && items.length === 0 && (
-            <EstadoPagina
-              estado="vacio"
-              mensaje={porTelefono ? TEXTO_SIN_RESULTADOS_TELEFONO : textoSinReservas(fechaLarga, conFiltros)}
-            />
-          )}
-          {fase !== 'error' && items.length > 0 && (
-            <>
-              <ListaReservas
-                items={items}
-                mostrarFecha={porTelefono}
-                ocupada={recargando}
-                resaltarCodigo={resaltado}
-                onVer={abrirDetalle}
+        <ResultadoBusquedaCodigo
+          resultado={agenda.resultadoCodigo}
+          onVer={abrirDetalle}
+          onReintentar={agenda.reintentarCodigo}
+          onVolver={volverAAgenda}
+        />
+
+        {!buscandoCodigo && (
+          <>
+            {mostrandoCarga && (items.length === 0 || fase === 'error') && <EstadoPagina estado="cargando" />}
+            {fase === 'error' && !recargando && (
+              <EstadoPagina estado="error" mensaje={errorLista} onReintentar={agenda.actualizar} />
+            )}
+            {fase === 'listo' && items.length === 0 && (
+              <EstadoPagina
+                estado="vacio"
+                mensaje={porTelefono ? TEXTO_SIN_RESULTADOS_TELEFONO : textoSinReservas(fechaLarga, conFiltros)}
               />
-              <PaginacionPersonal
-                page={aplicados.page}
-                total={total}
-                pageSize={TAMANO_PAGINA}
-                deshabilitada={recargando}
-                onIr={irAPagina}
-              />
-            </>
-          )}
-        </section>
-      )}
+            )}
+            {fase !== 'error' && items.length > 0 && (
+              <>
+                <ListaReservas
+                  items={items}
+                  mostrarFecha={porTelefono}
+                  ocupada={recargando}
+                  resaltarCodigo={resaltado}
+                  onVer={abrirDetalle}
+                />
+                <PaginacionPersonal
+                  page={aplicados.page}
+                  total={total}
+                  pageSize={TAMANO_PAGINA}
+                  deshabilitada={recargando}
+                  onIr={irAPagina}
+                />
+              </>
+            )}
+          </>
+        )}
+      </section>
 
       </div>
 
@@ -215,6 +229,7 @@ export default function AgendaPersonal() {
           onElegir={agenda.cambiarFecha}
           deshabilitado={porTelefono}
         />
+        {!porTelefono && !buscandoCodigo && <FranjasDelDia items={items} />}
         <SeccionVisitasHoy
           fase={visitas.fase}
           recargando={visitas.recargando}

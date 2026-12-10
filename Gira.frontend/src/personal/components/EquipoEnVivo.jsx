@@ -105,6 +105,12 @@ export default function EquipoEnVivo() {
             </div>
           )}
 
+          <section className="stats-strip equipo-kpis" aria-label="Resumen">
+            <div className="stat-card"><div><span className="stat-label">TRABAJANDO</span><strong>{contadores[ESTADO.TRABAJANDO]}</strong><small className="equipo-kpi-detalle">Con ponche de entrada abierto</small></div></div>
+            <div className="stat-card"><div><span className="stat-label">SIN PONCHE ABIERTO</span><strong>{contadores[ESTADO.SIN_TURNO]}</strong><small className="equipo-kpi-detalle">Les toca hoy y no han ponchado</small></div></div>
+            <div className="stat-card"><div><span className="stat-label">TURNO MUY LARGO</span><strong>{contadores[ESTADO.REVISAR]}</strong><small className="equipo-kpi-detalle">Un turno lleva más de 12 horas</small></div></div>
+          </section>
+
           <div className="panel users-panel equipo-panel">
             <div className="panel-heading">
               <div>

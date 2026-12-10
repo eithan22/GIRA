@@ -23,6 +23,7 @@ export default function AusenciasPage() {
   const [mensaje, setMensaje] = useState('');
   const [cargando, setCargando] = useState(true);
   const [resolviendo, setResolviendo] = useState(null);
+  const [filtroEstado, setFiltroEstado] = useState('todas');
 
   async function cargar() {
     setCargando(true);
@@ -41,6 +42,8 @@ export default function AusenciasPage() {
   }
 
   useEffect(() => { cargar(); }, []);
+
+  const visibles = filtroEstado === 'todas' ? ausencias : ausencias.filter((a) => a.estado === Number(filtroEstado));
 
   const nombreEmpleado = (id) => {
     const e = empleados.find((x) => x.id === id);
@@ -145,30 +148,40 @@ export default function AusenciasPage() {
           </div>
           <span className="count-badge">{ausencias.length} {ausencias.length === 1 ? 'solicitud' : 'solicitudes'}</span>
         </div>
+        <div role="group" aria-label="Estado" className="reservas-filtro-estado ausencias-filtro">
+          {[['todas', 'Todas'], ...Object.values(ESTADO_AUSENCIA).map((valor) => [String(valor), etiquetaEstadoAusencia(valor)])].map(([clave, texto]) => (
+            <button key={clave} type="button" aria-pressed={filtroEstado === clave} onClick={() => setFiltroEstado(clave)}>{texto}</button>
+          ))}
+        </div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Estado</th><th /></tr></thead>
+            <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th>Motivo</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr></thead>
             <tbody>
               {cargando ? (
-                <tr><td colSpan="6" className="table-message"><span className="button-spinner" /> Cargando ausencias…</td></tr>
-              ) : ausencias.length ? ausencias.map((a) => (
+                <tr><td colSpan="7" className="table-message"><span className="button-spinner" /> Cargando ausencias…</td></tr>
+              ) : visibles.length ? visibles.map((a) => (
                 <tr key={a.id}>
                   <td><strong>{nombreEmpleado(a.empleadoId)}</strong></td>
                   <td>{TIPOS_AUSENCIA_OPCIONES.find((t) => t.valor === a.tipo)?.etiqueta ?? '—'}</td>
                   <td>{a.fechaDesde}</td>
                   <td>{a.fechaHasta}</td>
+                  <td>{a.motivo || '—'}</td>
                   <td><span className={`status-pill ${a.estado === ESTADO_AUSENCIA.APROBADA ? 'active' : 'inactive'}`}><span className="status-dot" />{etiquetaEstadoAusencia(a.estado)}</span></td>
                   <td>
                     {a.estado === ESTADO_AUSENCIA.SOLICITADA && (
                       <div className="row-actions">
-                        <button type="button" className="button button-primary button-small" disabled={resolviendo === a.id} onClick={() => resolver(a, ESTADO_AUSENCIA.APROBADA)}>Aprobar</button>
-                        <button type="button" className="button button-secondary button-small" disabled={resolviendo === a.id} onClick={() => resolver(a, ESTADO_AUSENCIA.RECHAZADA)}>Rechazar</button>
+                        <button type="button" className="reservas-icono-accion" title="Aprobar" aria-label={`Aprobar ausencia de ${nombreEmpleado(a.empleadoId)}`} disabled={resolviendo === a.id} onClick={() => resolver(a, ESTADO_AUSENCIA.APROBADA)}>
+                          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                        </button>
+                        <button type="button" className="reservas-icono-accion reservas-icono-accion--peligro" title="Rechazar" aria-label={`Rechazar ausencia de ${nombreEmpleado(a.empleadoId)}`} disabled={resolviendo === a.id} onClick={() => resolver(a, ESTADO_AUSENCIA.RECHAZADA)}>
+                          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                        </button>
                       </div>
                     )}
                   </td>
                 </tr>
               )) : (
-                <tr><td colSpan="6"><div className="empty-state"><strong>No hay solicitudes</strong><p>Registra una con el formulario de arriba.</p></div></td></tr>
+                <tr><td colSpan="7"><div className="empty-state"><strong>No hay solicitudes</strong><p>Registra una con el formulario de arriba.</p></div></td></tr>
               )}
             </tbody>
           </table>

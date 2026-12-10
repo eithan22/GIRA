@@ -67,6 +67,7 @@ export default function CocinaPage() {
             <h2>Por preparar</h2>
             <p>Se actualiza sola cada pocos segundos.</p>
           </div>
+          {cargado && <span className="count-badge">{platos.length} {platos.length === 1 ? 'plato' : 'platos'}</span>}
         </div>
         {!cargado ? null : platos.length === 0 ? (
           <p className="empty-state">No hay platos por preparar ahora mismo.</p>

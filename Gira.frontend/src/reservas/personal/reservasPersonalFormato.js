@@ -1125,3 +1125,11 @@ export function armarCuerpoDiaCerrado({ fecha, motivo }) {
   const limpio = String(motivo ?? '').trim();
   return { fecha, motivo: limpio === '' ? null : limpio };
 }
+
+/** Subtítulo de cabecera con la fecha completa: «Miércoles, 9 de diciembre de 2026». Fecha inválida → `respaldo`. */
+export function subtituloFecha(fecha, respaldo) {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(fecha ?? '') ? new Date(`${fecha}T12:00:00`) : null;
+  if (!d || Number.isNaN(d.getTime())) return respaldo || undefined;
+  const t = new Intl.DateTimeFormat('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}

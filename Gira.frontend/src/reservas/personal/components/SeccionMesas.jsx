@@ -12,7 +12,7 @@ export default function SeccionMesas({ zonas }) {
   const columnas = [
     { clave: 'numero', titulo: 'Número', render: (mesa) => `Mesa ${mesa.numero}` },
     { clave: 'zona', titulo: 'Zona', render: (mesa) => mesa.zonaNombre },
-    { clave: 'capacidad', titulo: 'Capacidad', render: (mesa) => mesa.capacidad },
+    { clave: 'capacidad', titulo: 'Capacidad', render: (mesa) => (<><strong>{mesa.capacidad}</strong> <span className="reservas-salon-personas">personas</span></>) },
     {
       clave: 'estado',
       titulo: 'Estado',

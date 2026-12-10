@@ -236,7 +236,7 @@ export default function EmpleadosPage() {
         </div>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr><th>Nombre</th><th>Cargo</th><th>Zona</th><th>Turno</th><th>Descansa</th><th>Grupo del sábado</th><th>Estado</th><th>Cuenta</th><th /></tr></thead>
+            <thead><tr><th>Nombre</th><th>Cargo</th><th>Zona</th><th>Turno</th><th>Descansa</th><th>Grupo del sábado</th><th>Estado</th><th>Cuenta</th><th><span className="sr-only">Acciones</span></th></tr></thead>
             <tbody>
               {cargando ? (
                 <tr><td colSpan="9" className="table-message"><span className="button-spinner" /> Cargando empleados…</td></tr>
@@ -250,7 +250,11 @@ export default function EmpleadosPage() {
                   <td><TextoResaltado texto={textoGrupo(e)} busqueda={busqueda} /></td>
                   <td><span className={`status-pill ${e.activo ? 'active' : 'inactive'}`}><span className="status-dot" /><TextoResaltado texto={etiquetaEstado(e.activo)} busqueda={busqueda} /></span></td>
                   <td><TextoResaltado texto={etiquetaCuenta(e.tieneCuenta)} busqueda={busqueda} /></td>
-                  <td><button type="button" className="button button-secondary button-small" onClick={() => setFicha(e)}>Ver ficha</button></td>
+                  <td>
+                    <button type="button" className="reservas-icono-accion" title="Ver ficha" aria-label={`Ver ficha de ${nombreCompleto(e)}`} onClick={() => setFicha(e)}>
+                      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                    </button>
+                  </td>
                 </tr>
               )) : (
                 <tr><td colSpan="9"><div className="empty-state">{empleados.length && hayFiltros ? <><strong>{busqueda ? `Ninguno coincide con «${busqueda}»` : 'Ninguno coincide con los filtros'}</strong><p>Prueba con otra palabra o quita algún filtro.</p></> : <><strong>No hay empleados para mostrar</strong><p>Contrata al primero con el botón de arriba.</p></>}</div></td></tr>

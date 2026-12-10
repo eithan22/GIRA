@@ -19,6 +19,7 @@ import {
   filtrarZonasPorEstado,
   franjaPorDefecto,
   puedeRegistrarVisita,
+  subtituloFecha,
 } from '../reservasPersonalFormato.js';
 import {
   AYUDA_ACTUALIZAR_CADA_60,
@@ -106,9 +107,33 @@ export default function MapaPersonal() {
 
   const cargandoMapa = Boolean(franjaId) && !mapa && (mesas.estado === 'cargando' || mesas.estado === 'idle');
   const hayFranjas = franjas.length > 0;
+  const franjaElegida = franjas.find((franja) => String(franja.id) === String(franjaId));
+  const fechaTexto = subtituloFecha(fecha);
+  const descripcionMapa = fechaTexto
+    ? (franjaElegida ? `${fechaTexto} · ${etiquetaFranja(franjaElegida)}` : fechaTexto)
+    : undefined;
 
   return (
-    <PaginaPersonal clave="mapa" tituloRef={tituloRef}>
+    <PaginaPersonal
+      clave="mapa"
+      tituloRef={tituloRef}
+      descripcion={descripcionMapa}
+      acciones={(
+        <>
+    <button
+      type="button"
+      className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+      onClick={mesas.reintentar}
+      disabled={!franjaId || mesas.estado === 'cargando'}
+    >{mesas.estado === 'cargando' ? 'Actualizando…' : 'Actualizar'}</button>
+    <button
+      type="button"
+      className="reservas-boton reservas-boton--chico reservas-boton--primario reservas-personal-boton-auto"
+      onClick={abrirVisitaSinMesa}
+    >{TEXTO_BOTON_VISITA_SIN_RESERVA}</button>
+        </>
+      )}
+    >
       <div className="reservas-agenda-cols">
       <div className="reservas-agenda-principal">
       <div className="reservas-personal-tarjeta reservas-personal-filtros">
@@ -149,17 +174,6 @@ export default function MapaPersonal() {
             {mesas.actualizadoA && (
               <span className="reservas-personal-actualizado">{ETIQUETA_ACTUALIZADO} {mesas.actualizadoA}</span>
             )}
-            <button
-              type="button"
-              className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-              onClick={mesas.reintentar}
-              disabled={!franjaId || mesas.estado === 'cargando'}
-            >{mesas.estado === 'cargando' ? 'Actualizando…' : 'Actualizar'}</button>
-            <button
-              type="button"
-              className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-              onClick={abrirVisitaSinMesa}
-            >{TEXTO_BOTON_VISITA_SIN_RESERVA}</button>
           </div>
         </div>
         {mesas.detenido && auto && <p className="reservas-campo-ayuda reservas-campo-ayuda--error" role="alert">{TEXTO_ACTUALIZACION_DETENIDA}</p>}
