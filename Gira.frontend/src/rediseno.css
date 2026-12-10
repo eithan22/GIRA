@@ -582,3 +582,31 @@
 .app-shell .panel > .form-grid { margin-bottom: 18px; }
 .app-shell .data-table input[type="number"] { width: 76px; height: 36px; padding: 0 10px; border: 1px solid var(--rd-borde); border-radius: 8px; font: inherit; background: #fff; }
 .app-shell .data-table input[type="checkbox"] { width: 16px; height: 16px; accent-color: #0f1a2e; }
+
+/* ---------- Mapa de mesas: tonos y tarjetas de mesa exactos del diseño (Mapa.dc) ---------- */
+.app-shell .reservas-personal-zona { padding: 22px 24px; margin: 0; }
+.app-shell .reservas-personal-zona-cabecera { align-items: center; justify-content: flex-start; margin-bottom: 14px; }
+.app-shell .reservas-personal-zona-cabecera .reservas-personal-secundario { font-size: 14px; color: #5a6275; }
+.app-shell .reservas-zona-barra > span { background: #34a853; }
+
+/* Cada estado define fondo, texto y borde; los usan las mesas y las filas del resumen. */
+.app-shell .reservas-personal-mesa--libre { --m-fondo: #e9f6ec; --m-texto: #1b6b3a; --m-borde: #9fd3ae; }
+.app-shell .reservas-personal-mesa--reservada { --m-fondo: #fdf2de; --m-texto: #8a5a00; --m-borde: #e9c98a; }
+.app-shell .reservas-personal-mesa--ocupada { --m-fondo: #e5edff; --m-texto: #1e3fa8; --m-borde: #7c9bf0; }
+.app-shell .reservas-personal-mesa--inactiva { --m-fondo: #f1f1e9; --m-texto: #5a6275; --m-borde: #d9d8ce; }
+.app-shell .reservas-personal-mesa { background: var(--m-fondo); color: var(--m-texto); border-color: var(--m-borde); border-width: 1px; padding: 16px 18px; gap: 8px 8px; min-height: 150px; align-content: start; }
+.app-shell .reservas-personal-mesa--inactiva { border-style: dashed; }
+.app-shell .reservas-personal-mesa--conflicto { border-color: #9b2c23; }
+.app-shell .reservas-personal-mesa > .reservas-personal-mesa-numero { color: #0f172a; }
+.app-shell .reservas-personal-mesa > .reservas-personal-mesa-numero + .reservas-personal-secundario { color: #5a6275; }
+.app-shell .reservas-personal-mesa > .reservas-personal-secundario { color: var(--m-texto); font-size: 13px; }
+.app-shell .reservas-personal-mesa-estado,
+.app-shell .reservas-personal-mesa-visita { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; color: var(--m-texto); background: #fff; border: 1px solid var(--m-borde); border-radius: 999px; font-size: 13px; font-weight: 700; }
+.app-shell .reservas-personal-mesa .reservas-personal-ajustable { color: #0f172a; font-size: 15px; font-weight: 700; }
+.app-shell .reservas-personal-mesa-accion { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; color: var(--m-texto); border-top: 1px solid var(--m-borde); font-size: 14px; font-weight: 700; text-decoration: none; }
+.app-shell .reservas-personal-mesa-accion::after { content: '›'; }
+
+/* Resumen de mesas: círculo con el símbolo del estado, nombre y total. */
+.app-shell .reservas-mapa-resumen-fila { background: transparent; color: #0f172a; border-color: #eeede8; }
+.app-shell .reservas-mapa-resumen-simbolo { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--m-texto); background: var(--m-fondo); border: 1px solid var(--m-borde); border-radius: 50%; font-size: 12px; }
+.app-shell .reservas-mapa-resumen-nombre { font-size: 13.5px; }
