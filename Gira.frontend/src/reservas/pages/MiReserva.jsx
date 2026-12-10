@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { reservasService, extraerMensajeError } from '../reservasService.js';
 import { MENSAJE_ERROR_GENERICO } from '../reservasTextos.js';
-import PortadaReservas from '../components/PortadaReservas.jsx';
+import MiReservaMarco from '../components/MiReservaMarco.jsx';
 import BuscarReserva from '../components/BuscarReserva.jsx';
 import DetalleReserva from '../components/DetalleReserva.jsx';
-import '../styles/index.css';
 
 /** Ruta pública /mi-reserva: buscar por código+teléfono, y ver/cancelar el detalle. */
 export default function MiReserva() {
@@ -105,35 +104,31 @@ export default function MiReserva() {
   }
 
   return (
-    <div className="reservas-raiz">
-      <div className="reservas-pagina">
-        {fase === 'buscar' ? (
-          <>
-            <PortadaReservas
-              activa="mi-reserva"
-              eyebrow="MI RESERVA"
-              titulo="Consulta o cancela tu reserva"
-              tituloCompacto
-              tituloRef={tituloRef}
-            />
-            <BuscarReserva
-              inicial={credenciales}
-              errorInicial={errorInicial}
-              bloqueadoInicial={bloqueadoInicial}
-              onBuscar={buscar}
-              buscando={buscando}
-            />
-          </>
-        ) : (
-          <DetalleReserva
-            reserva={reserva}
-            credenciales={credenciales}
-            onCancelada={() => setReserva((actual) => ({ ...actual, estado: 'Cancelada' }))}
-            onVolverAConsultar={volverAConsultar}
-            onNueva={buscarOtra}
+    <MiReservaMarco>
+      {fase === 'buscar' ? (
+        <div className="mrd-subir">
+          <p className="mrd-etiqueta">Mi reserva</p>
+          <h1 ref={tituloRef} tabIndex={-1} className="mrd-titulo">
+            Consulta o<br /><span>cancela tu reserva.</span>
+          </h1>
+          <p className="mrd-intro">Escribe el código de 8 dígitos que recibiste al reservar y el teléfono con el que reservaste.</p>
+          <BuscarReserva
+            inicial={credenciales}
+            errorInicial={errorInicial}
+            bloqueadoInicial={bloqueadoInicial}
+            onBuscar={buscar}
+            buscando={buscando}
           />
-        )}
-      </div>
-    </div>
+        </div>
+      ) : (
+        <DetalleReserva
+          reserva={reserva}
+          credenciales={credenciales}
+          onCancelada={() => setReserva((actual) => ({ ...actual, estado: 'Cancelada' }))}
+          onVolverAConsultar={volverAConsultar}
+          onNueva={buscarOtra}
+        />
+      )}
+    </MiReservaMarco>
   );
 }

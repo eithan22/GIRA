@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { authService } from '../authService.js';
 import { useAuth } from '../AuthContext.jsx';
-import Icon from '../components/Icon.jsx';
+import LoginShell from '../components/LoginShell.jsx';
 
 export default function ForgotPassword() {
   const { user } = useAuth();
@@ -38,45 +38,33 @@ export default function ForgotPassword() {
   }
 
   return (
-    <main className="login-screen">
-      <section className="login-visual">
-        <Link to="/login" className="brand login-brand"><span className="brand-mark">G</span><span className="brand-name">GIRA<span>.</span></span></Link>
-        <div className="login-art">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="login-art-card"><div className="art-lock"><Icon name="key" size={31} /></div><span className="eyebrow">ACOMPAÑAMIENTO INTERNO</span><h2>Tu administrador<br />te devuelve el acceso.</h2><p>GIRA no envía correos. Un administrador del restaurante genera tu contraseña temporal y te la entrega en persona.</p><div className="art-lines"><span /><span /><span /></div></div>
-          <span className="floating-chip chip-one"><span className="status-dot" /> Sin correos externos</span><span className="floating-chip chip-two"><Icon name="users" size={15} /> Entrega en persona</span>
+    <LoginShell>
+      {sent ? (
+        <div className="lrd-rise lrd-hecho">
+          <h1 className="lrd-titulo lrd-titulo--chico">Habla con tu administrador</h1>
+          <p>Si tu correo está registrado, notificamos a un administrador. <strong>Contacta a tu administrador</strong> para recibir una nueva contraseña temporal.</p>
+          <span className="lrd-sutil">Te pedirá cambiarla la primera vez que entres.</span>
+          <Link className="lrd-boton" to="/login">Volver a iniciar sesión</Link>
         </div>
-        <div className="login-visual-footer"><span>GESTIÓN INTELIGENTE</span><span>© GIRA 2026</span></div>
-      </section>
-      <section className="login-main">
-        {sent ? (
-          <div className="login-form-wrap enter">
-            <div className="login-mobile-brand"><span className="brand-mark">G</span><span className="brand-name">GIRA<span>.</span></span></div>
-            <div className="recover-done">
-              <span className="created-success"><Icon name="check" size={20} /></span>
-              <span className="eyebrow">SOLICITUD ENVIADA</span>
-              <h2>Habla con tu administrador</h2>
-              <p>Si tu correo está registrado, notificamos a un administrador. <strong>Contacta a tu administrador</strong> para recibir una nueva contraseña temporal.</p>
-              <span className="field-hint">Te pedirá cambiarla la primera vez que entres.</span>
-              <div className="recover-actions"><Link className="button button-secondary" to="/login">Volver a iniciar sesión</Link></div>
+      ) : (
+        <div className="lrd-rise">
+          <div className="lrd-cabecera">
+            <Link to="/login" className="lrd-volver">← Volver a iniciar sesión</Link>
+            <h1 className="lrd-titulo lrd-titulo--chico">Recuperar acceso</h1>
+            <p className="lrd-texto" style={{ fontSize: 14 }}>Escribe tu correo y avisaremos a un administrador para que te entregue una contraseña temporal.</p>
+          </div>
+          {error && <p className="lrd-aviso" role="alert">{error}</p>}
+          <form className="lrd-form lrd-form--junto" onSubmit={submit}>
+            <div>
+              <label className="lrd-etiqueta" htmlFor="recover-email">Correo electrónico</label>
+              <input className="lrd-input" id="recover-email" type="email" autoComplete="username" placeholder="nombre@restaurante.com" value={email} onChange={(event) => setEmail(event.target.value)} disabled={loading} required />
             </div>
-          </div>
-        ) : (
-          <div className="login-form-wrap enter">
-            <div className="login-mobile-brand"><span className="brand-mark">G</span><span className="brand-name">GIRA<span>.</span></span></div>
-            <Link to="/login" className="back-link"><Icon name="back" size={16} /> Volver a iniciar sesión</Link>
-            <div className="login-heading"><span className="eyebrow">RECUPERAR ACCESO</span><h1>¿Olvidaste tu contraseña?</h1><p>Escribe tu correo y avisaremos a un administrador para que te entregue una contraseña temporal.</p></div>
-            <form className="login-form" onSubmit={submit}>
-              <label className="field-label" htmlFor="recover-email">Correo electrónico</label>
-              <div className="input-wrap"><span className="input-leading">✉</span><input id="recover-email" type="email" autoComplete="username" placeholder="nombre@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} disabled={loading} required maxLength={254} /></div>
-              {error && <div className="form-error" role="alert"><span>!</span>{error}</div>}
-              <button className="button button-primary login-submit" type="submit" disabled={loading || cooldown > 0}>{loading ? <><span className="button-spinner" /> Enviando…</> : <>Enviar solicitud <Icon name="arrow" size={16} /></>}</button>
-            </form>
-            <div className="recover-note"><Icon name="shield" size={14} /> <span>Por seguridad no confirmamos si un correo está registrado. Nadie recibe tu contraseña por mensaje ni por correo.</span></div>
-          </div>
-        )}
-      </section>
-    </main>
+            <button className="lrd-boton" type="submit" disabled={loading || cooldown > 0}>{loading ? <><span className="lrd-giro" aria-hidden="true" /> Enviando…</> : 'Solicitar restablecimiento'}</button>
+          </form>
+          <p className="lrd-nota">Por seguridad no confirmamos si un correo está registrado. Nadie recibe tu contraseña por mensaje ni por correo.</p>
+        </div>
+      )}
+    </LoginShell>
   );
 }
 

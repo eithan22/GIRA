@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Zonas, mesas y franjas · GIRA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,sans-serif;background:#F6F5F1;color:#0F172A;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.dsp{font-family:"Plus Jakarta Sans",sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.card{background:#FFFFFF;border:1px solid #E7E5DF;border-radius:22px}
+.eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#5A6275}
+.lb{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6275}
+.btn{height:38px;padding:0 16px;border-radius:10px;border:1.5px solid #0F172A;font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#0F172A;color:#FFFFFF;white-space:nowrap;transition:background .15s;text-decoration:none}
+.btn:hover:not([disabled]){background:#2A2A2E}
+.btn[disabled]{background:#E7E5DF;border-color:#E7E5DF;color:#5A6275;cursor:not-allowed}
+.btn.sec{background:transparent;border-color:#0F172A;color:#0F172A}.btn.sec:hover:not([disabled]){background:#EDEAE5}
+.btn.danger{background:transparent;color:#B42333;border-color:#E79AA5}.btn.danger:hover:not([disabled]){background:#FFE3E8}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg a,.seg button{box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#EDEAE5;color:#2B3447;font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;transition:background .15s}
+.seg a:hover,.seg button:hover{background:#DDDBD4}
+.seg a[aria-current="page"],.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:#0F172A;color:#FFFFFF}
+.th{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6275;text-align:left;padding:12px 14px;border-bottom:1px solid #E7E5DF;white-space:nowrap}
+.td{padding:14px;border-bottom:1px solid #EEEDE8;font-size:14px;vertical-align:middle}
+tr.fila:hover .td{background:#F6F5F1}
+table{border-collapse:collapse;width:100%}
+.pill{box-sizing:border-box;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.fld{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid #8B93A5;background:#F4F3EE;font-size:14px;font-weight:500;box-sizing:border-box}
+.fld:focus{outline:none;border-color:#0F172A;box-shadow:0 0 0 3px rgba(17,17,19,.12)}
+.fld::placeholder{color:#6B7385}
+.fld[aria-invalid="true"]{border-color:#D2364A;background:#FFF1F3}
+.fld[aria-invalid="true"]:focus{box-shadow:0 0 0 3px rgba(179,55,45,.18)}
+.lnk{background:none;border:0;padding:0 6px;min-height:44px;font-size:14px;font-weight:700;color:#0F172A;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.nv a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:12px;color:#CBD2E0;text-decoration:none;font-size:14px;font-weight:500;transition:background .15s}
+.nv a:hover{background:#172031;color:#FFFFFF}
+.nv a[aria-current="page"]{background:#FFFFFF;color:#0F172A;font-weight:600}
+.nv small{font-size:12px;color:#8791A5}
+.nv a[aria-current="page"] small{color:#5A6275}
+.pt{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.pt i{width:7px;height:7px;border-radius:50%;display:block}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #0F172A;outline-offset:3px}
+.dark a:focus-visible,.dark button:focus-visible{outline-color:#FFFFFF}
+.rise{animation:rise .3s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.drawer{animation:slide .28s cubic-bezier(.16,1,.3,1) both}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr) !important}.side{display:none !important}.hide-m{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+html,body{background:#F6F5F1}
+.n3{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 10px;border-radius:8px;color:#AAB3C5;text-decoration:none;font-size:13px;font-weight:500;transition:background .15s,color .15s}
+.n3:hover{background:#172031;color:#F2F5FA}
+.n3[aria-current="page"]{background:#1B2435;color:#FFFFFF;font-weight:600}
+.n3 svg{width:16px;height:16px}
+.seg.sm{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#EDEAE5;border:0}
+.seg.sm a,.seg.sm button{min-height:30px;padding:0 12px;font-size:12.5px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;color:#5A6275;text-decoration:none;font-weight:500;border:1px solid transparent;background:transparent}
+.seg.sm a[aria-current="page"]{background:#FFFFFF;color:#0F172A;border-color:#E3E1DB;font-weight:600}
+.c3{background:#FFFFFF;border:1px solid #E7E5DF;border-radius:14px}
+.c3d{background:#0F172A;color:#fff;border-radius:14px}
+.rw{display:grid;align-items:center;gap:14px;padding:11px 14px;border-top:1px solid #EEEDE8}
+.rw:hover{background:#FAFAF7}
+.cb{width:32px;height:32px;border-radius:50%;border:0;background:transparent;font-size:12.5px;font-weight:600;color:#0F172A;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.cb:hover{background:#EEF1FA}
+.btn{background:#0F172A !important;color:#FFFFFF !important;border:1px solid #0F172A !important;border-radius:8px !important;min-height:34px !important;height:auto !important;font-size:13px !important;font-weight:600 !important}
+.btn:hover{background:#1B2435 !important}
+.ibt{background:none;border:0;width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#8B93A5;cursor:pointer;padding:0}.ibt:hover{background:#F4F5FA;color:#0F172A}.ibt:focus-visible{outline:2px solid #0F172A;outline-offset:1px}.btn.sec{background:#FFFFFF !important;color:#0F172A !important;border:1px solid #DDDBD4 !important}
+.btn.sec:hover{background:#F6F5F1 !important}
+.btn.danger{background:#FFFFFF !important;color:#B42333 !important;border:1px solid #F3C9CF !important}
+.fld{border-radius:8px !important;border:1px solid #DDDBD4 !important;background:#FFFFFF !important;min-height:36px;font-size:13px !important}
+.fld:focus{border-color:#0F172A !important;outline:2px solid #CBD2E0 !important}
+.pill{border-radius:999px;font-size:11px;font-weight:600}
+@media (max-width:1280px){.cols3{grid-template-columns:minmax(0,1fr) !important}}
+.seg-b{box-sizing:border-box;min-height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;transition:background .15s,border-color .15s}
+.seg-b:hover{border-color:#0F172A !important}
+.seg.sm button[aria-selected="true"]{background:#FFFFFF;color:#0F172A;border-color:#E3E1DB;font-weight:600}</style>
+</helmet>
+<style>
+.campana3{position:relative}.campana3 summary::-webkit-details-marker{display:none}.campana3 summary:hover{background:#F4F5FA}
+.campana3-b{position:absolute;right:0;top:40px;width:340px;background:#FFFFFF;border:1px solid #E7E5DF;border-radius:12px;box-shadow:0 18px 50px rgba(15,23,42,.18);z-index:40;overflow:hidden}
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&display=swap');
+.sw3{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:8px 10px;border-radius:10px;background:#172031;color:#F2F5FA}
+.sw3 .av{width:26px;height:26px;border-radius:7px;background:#2D5BEB;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 26px}
+.sw3 b{display:block;font-size:12.5px;font-weight:600;line-height:1.2}.sw3 small{display:block;font-size:10.5px;color:#8791A5;line-height:1.3}
+.nb3{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5484D;color:#FFFFFF;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.sn3{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#121B2E;color:#AAB3C5;border:1px solid #1B2435}
+.sn3 strong{display:flex;align-items:center;gap:6px;font-size:12px;color:#FFFFFF;margin:0 0 3px}.sn3 p{margin:0;font-size:11px;line-height:1.45;color:#8791A5}
+.pf3{display:flex;align-items:center;gap:9px;margin:0 0 4px;padding:6px 4px;border-radius:8px;color:#FFFFFF;text-decoration:none}
+.pf3 .av{width:28px;height:28px;border-radius:50%;background:#2B3447;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 28px}
+.pf3 b{display:block;font-size:12.5px;line-height:1.2;font-weight:600}.pf3 small{display:block;font-size:10.5px;color:#8791A5}
+.cap3{color:#6B7488;margin:14px 0 6px 4px;font-size:9.5px;letter-spacing:.09em;font-weight:600;text-transform:uppercase}
+.bc3{display:flex;align-items:center;gap:6px;font-size:12px;color:#8B93A5}.bc3 strong{color:#0F172A;font-weight:600}
+</style><div class="frame3" style="display:flex;min-height:100vh;background:#F6F5F1">
+  <aside class="dark side" aria-label="Menú de GIRA" style="flex:0 0 204px;box-sizing:border-box;background:#0F172A;padding:16px 12px 12px;display:flex;flex-direction:column">
+    <a href="Inicio.dc.html" aria-label="GIRA, inicio" style="text-decoration:none;display:inline-flex;align-items:center;min-height:36px;padding:0 6px;margin-bottom:14px"><span aria-label="GIRA" style="font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:22px;letter-spacing:.02em;color:#FFFFFF;display:inline-flex;align-items:center">G<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="margin:0 1px"><path d="M2 1v6a2 2 0 0 0 4 0V1M4 1v18M10 1c-2 2-2 6 0 8v10"/></svg>RA</span></a>
+    <p class="cap3" style="margin-top:0">Espacio de trabajo</p>
+    <div class="sw3"><span class="av" aria-hidden="true">R</span><span style="min-width:0"><b>Reservas</b><small>Agenda y salón</small></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8791A5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="margin-left:auto"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></div>
+    <nav aria-label="Menú principal" style="display:flex;flex-direction:column;gap:2px"><p class="cap3" style="margin-top:0">Menú principal</p><a class="n3" href="Inicio.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a><a class="n3" href="Agenda.dc.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Reservas</a><a class="n3" href="Empleados.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>Personal</a><a class="n3" href="Insumos.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>Inventario</a><a class="n3" href="Dashboard.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analítica</a><a class="n3" href="Usuarios.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Seguridad<span class="nb3" aria-hidden="true">2</span><span style="position:absolute;left:-9999px">2 solicitudes de contraseña pendientes</span></a></nav>
+    <nav aria-label="Mi trabajo" style="display:flex;flex-direction:column;gap:2px"><p class="cap3">Mi trabajo</p>
+      <a class="n3" href="Marcaciones.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>Mi trabajo</a>
+    </nav>
+    <div style="margin-top:auto;padding-top:20px">
+      <div class="sn3"><strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Tu cuenta protegida</strong><p>El acceso a GIRA está protegido según tus permisos.</p></div>
+      <a class="pf3" href="Inicio.dc.html"><span class="av" aria-hidden="true">M</span><span style="min-width:0"><b>Marta Rosario</b><small>Administrador</small></span></a>
+      <a class="n3" href="Main.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión</a>
+    </div>
+  </aside>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;height:48px;padding:0 28px;background:#FFFFFF;border-bottom:1px solid #E7E5DF;box-sizing:border-box">
+      <div class="bc3" aria-label="Ubicación"><span>GIRA</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><strong>Zonas, mesas y franjas</strong></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#DDF2E3;color:#1B6B3A;font-size:11.5px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#2E9D55"></span>Sesión segura</span>
+        <details class="campana3"><summary aria-label="Notificaciones, 2 sin leer" style="position:relative;list-style:none;cursor:pointer;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#2B3447"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span aria-hidden="true" style="position:absolute;top:2px;right:2px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#E5484D;color:#FFFFFF;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">2</span></summary>
+          <section class="campana3-b" aria-label="Notificaciones"><header style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #EEEDE8"><strong style="font-size:13.5px">Notificaciones</strong><span style="font-size:12px;color:#5A6275">2 sin leer</span></header>
+            <ul style="list-style:none;margin:0;padding:0">
+              <li style="display:flex;gap:6px;padding:11px 14px;border-bottom:1px solid #EEEDE8;background:#F6F8FF"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px">Stock bajo: Queso blanco <span style="color:#5A6275">×2</span></b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Quedan 2,84 kg; el punto de reorden es 4 kg.</span><time style="font-size:11.5px;color:#8B93A5">09/12, 18:45</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Stock bajo" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+              <li style="display:flex;gap:6px;padding:11px 14px;border-bottom:1px solid #EEEDE8;background:#F6F8FF"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px">Plato listo en cocina</b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Pollo guisado de la Mesa 4 está listo para servir.</span><time style="font-size:11.5px;color:#8B93A5">09/12, 12:20</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Plato listo" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+              <li style="display:flex;gap:6px;padding:11px 14px"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;font-weight:600">Reserva cancelada</b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Ismael Cabrera canceló su reserva de la cena.</span><time style="font-size:11.5px;color:#8B93A5">08/12, 16:02</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Reserva cancelada" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+            </ul></section></details>
+        <span style="width:30px;height:30px;border-radius:50%;background:#0F172A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px" aria-label="Cuenta: Marta Rosario">M</span>
+      </div>
+    </header>
+    <div style="flex:1;padding:20px 28px 40px;box-sizing:border-box;min-width:0">
+    <nav class="seg sm" aria-label="Secciones" style="margin-bottom:20px"><a href="Agenda.dc.html">Agenda</a><a href="Mapa.dc.html">Mapa</a><a href="Configuracion.dc.html" aria-current="page">Configuración</a></nav>
+    <div class="cols3" style="display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start">
+      <main style="min-width:0">
+      <div style="margin-bottom:26px;max-width:700px">
+        <p class="eyebrow" style="margin-bottom:12px">Configuración del salón</p>
+        <h1 style="font-weight:800;font-size:30px;line-height:1.05;letter-spacing:-.03em">Zonas, mesas y franjas</h1>
+        <p style="margin:10px 0 0;font-size:15px;line-height:1.6;color:#5A6275">Administración de zonas, mesas y franjas horarias (solo Administrador y Gerente).</p>
+      </div>
+
+      <div role="tablist" aria-label="Secciones de configuración" class="seg sm" style="margin-bottom:20px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><button type="button" role="tab" id="{{t.id}}" aria-selected="{{t.activa}}" onClick="{{t.pick}}">{{t.nombre}}</button></sc-for>
+      </div>
+
+      <section class="{{panelCls}}" role="tabpanel" aria-label="{{tabNombre}}" style="{{panelEstilo}}">
+        <div role="status" aria-live="polite">
+          <sc-if value="{{estadoMsg}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0 0 18px;padding:12px 16px;border-radius:12px;background:#F4F3EE;font-weight:600;font-size:14px;color:#3A3A3A">{{estadoMsg}}</p></sc-if>
+          <sc-if value="{{ok}}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 18px;padding:12px 16px;border-radius:12px;background:#EDEAE5;color:#0F172A;font-weight:600;border-left:4px solid #0F172A;font-size:14px">{{ok}}</p></sc-if>
+        </div>
+
+        <sc-if value="{{enZonas}}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px"><div><h2 style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin:0">Zonas</h2><p style="margin:2px 0 0;font-size:12.5px;color:#5A6275">{{subZ}}</p></div><button type="button" class="btn" onClick="{{nuevaZona}}">Nueva zona</button></div>
+          <div role="group" aria-label="Filtrar por estado" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px"><sc-for list="{{chips}}" as="h" hint-placeholder-count="3"><button type="button" aria-pressed="{{h.activo}}" onClick="{{h.pick}}" style="{{h.estilo}}">{{h.t}}</button></sc-for></div>
+          <div style="overflow-x:auto"><table><caption style="position:absolute;left:-9999px">Zonas</caption>
+            <thead><tr><th class="th" scope="col">Nombre</th><th class="th" scope="col">Mesas</th><th class="th" scope="col">Estado</th><th class="th" scope="col"><span style="position:absolute;left:-9999px">Acciones</span></th></tr></thead>
+            <tbody><sc-for list="{{zonas}}" as="z" hint-placeholder-count="3"><tr class="fila" style="{{z.fila}}"><td class="td"><strong style="font-size:15px">{{z.nombre}}</strong></td><td class="td">{{z.mesas}}</td><td class="td"><span class="pill" style="{{z.pill}}"><i></i>{{z.estado}}</span></td>
+              <td class="td" style="text-align:right;white-space:nowrap"><button type="button" class="ibt" title="Editar" onClick="{{z.editar}}" aria-label="{{z.aEditar}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1 10-10a2.1 2.1 0 00-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg></button><sc-if value="{{z.activoFila}}" hint-placeholder-val="{{ true }}"><button type="button" class="ibt" title="Desactivar" onClick="{{z.toggle}}" aria-label="{{z.aToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></sc-if><sc-if value="{{z.inactivoFila}}" hint-placeholder-val="{{ false }}"><button type="button" class="ibt" title="Reactivar" onClick="{{z.toggle}}" aria-label="{{z.aToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg></button></sc-if></td></tr></sc-for></tbody></table></div>
+        </sc-if>
+
+        <sc-if value="{{enMesas}}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px"><div><h2 style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin:0">Mesas</h2><p style="margin:2px 0 0;font-size:12.5px;color:#5A6275">{{subM}}</p></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><label class="lb" for="c-zf" style="position:absolute;left:-9999px">Zona</label><select id="c-zf" class="fld" onChange="{{setZonaF}}" style="min-width:190px"><option value="">Todas las zonas</option><sc-for list="{{zonasOpc}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><button type="button" class="btn" onClick="{{nuevaMesa}}">Nueva mesa</button></div></div>
+          <div role="group" aria-label="Filtrar por estado" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px"><sc-for list="{{chips}}" as="h" hint-placeholder-count="3"><button type="button" aria-pressed="{{h.activo}}" onClick="{{h.pick}}" style="{{h.estilo}}">{{h.t}}</button></sc-for></div>
+          <section aria-label="Resumen de mesas" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px"><sc-for list="{{kpisM}}" as="k" hint-placeholder-count="4"><div style="padding:14px 16px;border:1px solid #E7E5DF;border-radius:12px;background:#FAFAF8"><strong style="display:block;font-size:24px;font-weight:800;line-height:1.1">{{k.v}}</strong><span style="font-size:12px;color:#5A6275">{{k.t}}</span></div></sc-for></section>
+          <div style="overflow-x:auto"><table><caption style="position:absolute;left:-9999px">Mesas</caption>
+            <thead><tr><th class="th" scope="col">Número</th><th class="th" scope="col">Zona</th><th class="th" scope="col">Capacidad</th><th class="th" scope="col">Estado</th><th class="th" scope="col"><span style="position:absolute;left:-9999px">Acciones</span></th></tr></thead>
+            <tbody><sc-for list="{{mesas}}" as="m" hint-placeholder-count="6"><tr class="fila" style="{{m.fila}}"><td class="td"><strong style="font-size:15px">Mesa {{m.n}}</strong></td><td class="td"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;background:{{m.zc}}"></span>{{m.zona}}</td><td class="td"><strong>{{m.cap}}</strong> <span style="color:#8B93A5;font-size:12.5px">personas</span> <span aria-hidden="true" style="color:#2D5BEB;font-size:8px;letter-spacing:3px;margin-left:6px">{{m.puntos}}</span></td><td class="td"><span class="pill" style="{{m.pill}}"><i></i>{{m.estado}}</span></td>
+              <td class="td" style="text-align:right;white-space:nowrap"><button type="button" class="ibt" title="Editar" onClick="{{m.editar}}" aria-label="{{m.aEditar}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1 10-10a2.1 2.1 0 00-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg></button><sc-if value="{{m.activoFila}}" hint-placeholder-val="{{ true }}"><button type="button" class="ibt" title="Desactivar" onClick="{{m.toggle}}" aria-label="{{m.aToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></sc-if><sc-if value="{{m.inactivoFila}}" hint-placeholder-val="{{ false }}"><button type="button" class="ibt" title="Reactivar" onClick="{{m.toggle}}" aria-label="{{m.aToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg></button></sc-if></td></tr></sc-for></tbody></table></div>
+        </sc-if>
+
+        <sc-if value="{{enFranjas}}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px"><div><h2 style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin:0">Franjas</h2><p style="margin:2px 0 0;font-size:12.5px;color:#5A6275">{{subF}}</p></div><button type="button" class="btn" onClick="{{nuevaFranja}}">Nueva franja</button></div>
+          <div role="group" aria-label="Filtrar por estado" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px"><sc-for list="{{chips}}" as="h" hint-placeholder-count="3"><button type="button" aria-pressed="{{h.activo}}" onClick="{{h.pick}}" style="{{h.estilo}}">{{h.t}}</button></sc-for></div>
+          <div style="overflow-x:auto"><table><caption style="position:absolute;left:-9999px">Franjas</caption>
+            <thead><tr><th class="th" scope="col">Nombre</th><th class="th" scope="col">Hora de inicio</th><th class="th" scope="col">Hora de fin</th><th class="th" scope="col">Estado</th><th class="th" scope="col"><span style="position:absolute;left:-9999px">Acciones</span></th></tr></thead>
+            <tbody><sc-for list="{{franjas}}" as="f" hint-placeholder-count="2"><tr class="fila" style="{{f.fila}}"><td class="td"><strong style="font-size:15px">{{f.nombre}}</strong></td><td class="td">{{f.ini}}</td><td class="td">{{f.fin}}</td><td class="td"><span class="pill" style="{{f.pill}}"><i></i>{{f.estado}}</span></td>
+              <td class="td" style="text-align:right;white-space:nowrap"><button type="button" class="ibt" title="Editar" onClick="{{f.editar}}" aria-label="{{f.aEditar}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1 10-10a2.1 2.1 0 00-3-3l-10 10L4 20z"/><path d="M13.5 7.5l3 3"/></svg></button><sc-if value="{{f.activoFila}}" hint-placeholder-val="{{ true }}"><button type="button" class="ibt" title="Desactivar" onClick="{{f.toggle}}" aria-label="{{f.aToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button></sc-if><sc-if value="{{f.inactivoFila}}" hint-placeholder-val="{{ false }}"><button type="button" class="ibt" title="Reactivar" onClick="{{f.toggle}}" aria-label="{{f.aToggle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg></button></sc-if></td></tr></sc-for></tbody></table></div>
+        </sc-if>
+
+        <sc-if value="{{enPoliticas}}" hint-placeholder-val="{{ false }}">
+          <p style="margin:0 0 14px;font-size:14px;color:#5A6275">Reglas de reserva del restaurante. Los valores recomendados se muestran bajo cada campo.</p>
+          <section class="c3" style="padding:20px 24px 6px;margin-bottom:16px"><h3 style="font-weight:800;font-size:17px;margin:0 0 2px">Reglas de creación</h3><p style="margin:0 0 8px;font-size:13px;color:#5A6275">Rigen para las reservas nuevas y no invalidan las existentes.</p>
+            <sc-for list="{{politicasCrea}}" as="p" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start;padding:18px 0;border-top:1px solid #EEEDE8">
+                <div style="max-width:560px"><label for="{{p.id}}" style="display:block;font-weight:700;font-size:14px;margin-bottom:4px;color:#0F172A">{{p.etiqueta}}</label><p id="{{p.idAyuda}}" style="margin:0;font-size:12.5px;line-height:1.5;color:#5A6275">{{p.ayuda}}</p></div>
+                <div><div style="display:flex;align-items:center;gap:10px"><input id="{{p.id}}" class="fld" type="number" min="{{p.min}}" max="{{p.max}}" value="{{p.valor}}" onInput="{{p.set}}" aria-describedby="{{p.idAyuda}}" style="width:84px;font-weight:700"><span style="font-size:14px;color:#5A6275">{{p.unidad}}</span></div><p style="margin:6px 0 0;font-size:12px;color:#8B93A5">{{p.defecto}}</p><sc-if value="{{p.err}}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:12.5px;font-weight:600;color:#B42333">{{p.err}}</p></sc-if></div>
+              </div>
+            </sc-for></section>
+          <section class="c3" style="padding:20px 24px 6px;margin-bottom:16px"><h3 style="font-weight:800;font-size:17px;margin:0 0 2px">Cancelación y llegada</h3><p style="margin:0 0 8px;font-size:13px;color:#5A6275">Se leen en el momento de usarlos, también en reservas ya hechas.</p>
+            <sc-for list="{{politicasCancela}}" as="p" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start;padding:18px 0;border-top:1px solid #EEEDE8">
+                <div style="max-width:560px"><label for="{{p.id}}" style="display:block;font-weight:700;font-size:14px;margin-bottom:4px;color:#0F172A">{{p.etiqueta}}</label><p id="{{p.idAyuda}}" style="margin:0;font-size:12.5px;line-height:1.5;color:#5A6275">{{p.ayuda}}</p></div>
+                <div><div style="display:flex;align-items:center;gap:10px"><input id="{{p.id}}" class="fld" type="number" min="{{p.min}}" max="{{p.max}}" value="{{p.valor}}" onInput="{{p.set}}" aria-describedby="{{p.idAyuda}}" style="width:84px;font-weight:700"><span style="font-size:14px;color:#5A6275">{{p.unidad}}</span></div><p style="margin:6px 0 0;font-size:12px;color:#8B93A5">{{p.defecto}}</p><sc-if value="{{p.err}}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:12.5px;font-weight:600;color:#B42333">{{p.err}}</p></sc-if></div>
+              </div>
+            </sc-for></section>
+          <section class="c3" style="padding:18px 24px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:center"><div style="max-width:560px"><label for="p-tel" style="display:block;font-weight:700;font-size:14px;margin-bottom:4px">Teléfono de contacto <span style="font-weight:500;color:#5A6275">(opcional)</span></label><p style="margin:0;font-size:12.5px;line-height:1.5;color:#5A6275">Número que se muestra al cliente cuando necesita llamar: grupos más grandes del máximo, sin disponibilidad o código de reserva perdido. Sin teléfono configurado, los clientes no verán un número de contacto.</p></div><input id="p-tel" class="fld" type="tel" value="{{telContacto}}" onInput="{{setTel}}" style="width:100%"></section>
+          <section class="c3" style="padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px"><span style="font-size:12.5px;color:#5A6275">Última actualización: 7 dic 2026, 09:15</span>
+            <sc-if value="{{hayCambios}}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;font-weight:700;color:#0F172A">· Hay cambios sin guardar</span></sc-if>
+            <sc-if value="{{hayErrPol}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;font-weight:600;color:#B42333">Corrige los campos marcados antes de guardar.</span></sc-if><span style="margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn sec" onClick="{{restablecer}}">Restablecer valores recomendados</button><button type="button" class="btn sec" disabled="{{sinCambios}}" onClick="{{descartarPol}}">Descartar cambios</button><button type="button" class="btn" disabled="{{sinCambios}}" onClick="{{guardarPol}}">Guardar políticas</button></span></section>
+        </sc-if>
+
+        <sc-if value="{{enHorario}}" hint-placeholder-val="{{ false }}">
+          <p style="margin:0 0 14px;max-width:760px;font-size:14px;line-height:1.6;color:#5A6275">Horario de operación de cada día. Las franjas activas deben caber en el horario de todos los días abiertos. Reducir el horario o cerrar un día no cancela las reservas ya hechas.</p>
+          <section class="c3" style="padding:0;overflow:hidden"><h3 style="font-weight:800;font-size:17px;margin:0;padding:18px 24px">Horario semanal</h3>
+          <div style="display:grid;grid-template-columns:130px 170px 190px 190px 1fr;gap:12px;padding:10px 24px;background:#F4F5FA;border-top:1px solid #E7E5DF;border-bottom:1px solid #E7E5DF" class="lb"><span>Día</span><span>Estado</span><span>Apertura</span><span>Cierre</span><span></span></div>
+          <ul style="list-style:none;margin:0;padding:0">
+            <sc-for list="{{dias}}" as="d" hint-placeholder-count="7">
+              <li style="display:grid;grid-template-columns:130px 170px 190px 190px 1fr;gap:12px;align-items:center;padding:10px 24px;border-bottom:1px solid #EEEDE8">
+                <strong style="font-size:14px">{{d.nombre}}</strong>
+                <span style="display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600"><button type="button" role="switch" aria-checked="{{d.abierto}}" aria-label="{{d.aSwitch}}" onClick="{{d.toggle}}" style="{{d.estiloSwitch}}"><span style="{{d.estilaBola}}"></span></button>{{d.estadoTxt}}</span>
+                <sc-if value="{{d.esAbierto}}" hint-placeholder-val="{{ true }}">
+                  <input class="fld" type="time" value="{{d.ap}}" onInput="{{d.setAp}}" aria-label="Apertura" style="color:#0F172A;font-weight:600;width:150px"><input class="fld" type="time" value="{{d.ci}}" onInput="{{d.setCi}}" aria-label="Cierre" style="color:#0F172A;font-weight:600;width:150px">
+                </sc-if>
+                <sc-if value="{{d.esCerrado}}" hint-placeholder-val="{{ false }}"><input class="fld" type="time" disabled aria-label="Apertura" style="width:150px;background:#F1F1E9"><input class="fld" type="time" disabled aria-label="Cierre" style="width:150px;background:#F1F1E9"></sc-if>
+                <span style="text-align:right"><button type="button" class="btn sec" onClick="{{d.guardar}}" aria-label="{{d.aGuardar}}">Guardar</button></span>
+              </li>
+            </sc-for>
+          </ul></section>
+        </sc-if>
+
+        <sc-if value="{{enCerrados}}" hint-placeholder-val="{{ false }}">
+          <section class="c3" style="padding:20px 24px;margin-bottom:16px"><p style="margin:0 0 16px;max-width:720px;font-size:14px;line-height:1.6;color:#5A6275">Fechas concretas en las que el restaurante no abre (feriados, eventos). No se cancelan las reservas ya hechas: solo se impiden las nuevas ese día.</p>
+          <form onSubmit="{{cerrarDia}}" novalidate style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 18px;margin-bottom:14px">
+            <div><label class="lb" for="dc-f" style="display:block;margin-bottom:6px">Fecha</label><input id="dc-f" class="fld" type="date" value="{{dcFecha}}" onInput="{{setDcFecha}}" aria-invalid="{{dcErrFlag}}"></div>
+            <div style="flex:1 1 220px;max-width:340px"><label class="lb" for="dc-m" style="display:block;margin-bottom:6px">Motivo (opcional)</label><input id="dc-m" class="fld" style="width:100%" type="text" maxlength="120" value="{{dcMotivo}}" onInput="{{setDcMotivo}}"></div>
+            <button type="submit" class="btn">Cerrar este día</button>
+          </form>
+          <p style="margin:-10px 0 0;min-height:18px;font-size:13px;font-weight:600;color:#B42333">{{dcErr}}</p></section>
+          <section class="c3" style="padding:20px 24px 12px"><h2 style="font-weight:800;font-size:17px;margin:0 0 6px">Próximos días cerrados</h2>
+          <sc-if value="{{hayCerrados}}" hint-placeholder-val="{{ true }}">
+            <ul style="list-style:none;margin:0;padding:0">
+              <sc-for list="{{cerrados}}" as="c" hint-placeholder-count="2">
+                <li style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px 0;border-top:1px solid #EEEDE8"><strong style="font-size:15px;min-width:200px">{{c.fecha}}</strong><span style="font-size:14px;color:#5A6275">{{c.motivo}}</span>
+                  <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px"><sc-if value="{{c.preguntando}}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;font-weight:600">{{c.pregunta}}</span><button type="button" class="btn danger" onClick="{{c.confirmar}}">Sí, quitar</button><button type="button" class="btn sec" onClick="{{c.no}}">Cancelar</button></sc-if><sc-if value="{{c.normal}}" hint-placeholder-val="{{ true }}"><button type="button" class="ibt" title="Quitar" onClick="{{c.quitar}}" aria-label="{{c.aQuitar}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button></sc-if></span></li>
+              </sc-for>
+            </ul>
+          </sc-if>
+          <sc-if value="{{sinCerrados}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;color:#2B3447">No hay días cerrados próximos.</p></sc-if></section>
+        </sc-if>
+      </section>
+
+      </main>
+      
+    </div>
+    </div>
+  </div>
+</div>
+<sc-if value="{{panelAbierto}}" hint-placeholder-val="{{ true }}">
+  <div style="position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:20" onClick="{{cerrar}}"></div>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-t" style="position:fixed;z-index:30;top:0;right:0;bottom:0;left:0;margin:auto;width:min(560px,calc(100vw - 32px));height:fit-content;max-height:calc(100vh - 40px);box-sizing:border-box;background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.30);overflow:auto;animation:rise .22s ease both;padding:28px 32px">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px"><p class="eyebrow" style="margin-top:8px">{{eyebrow}}</p><button type="button" class="btn sec" onClick="{{cerrar}}">Cerrar</button></div>
+    <h2 id="dr-t" style="font-weight:800;font-size:32px;line-height:1.05;letter-spacing:-.03em;margin-bottom:22px">{{titulo}}</h2>
+    <sc-if value="{{esConfirmar}}" hint-placeholder-val="{{ false }}">
+      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#2B3447">{{cuerpo}}</p>
+      <div style="display:flex;gap:10px"><button type="button" class="btn" onClick="{{confirmarCambio}}">{{textoConfirmar}}</button><button type="button" class="btn sec" onClick="{{cerrar}}">Cancelar</button></div>
+    </sc-if>
+    <sc-if value="{{esForm}}" hint-placeholder-val="{{ true }}">
+      <form onSubmit="{{guardarForm}}" novalidate>
+        <sc-if value="{{conNombre}}" hint-placeholder-val="{{ true }}"><div style="margin-bottom:20px"><label class="lb" for="fo-n" style="display:block;margin-bottom:6px">Nombre</label><input id="fo-n" class="fld" style="width:100%" type="text" maxlength="60" value="{{fNombre}}" onInput="{{setFNombre}}" aria-invalid="{{errNombreFlag}}"><p style="margin:6px 0 0;min-height:18px;font-size:13px;font-weight:600;color:#B42333">{{errNombre}}</p></div></sc-if>
+        <sc-if value="{{conMesa}}" hint-placeholder-val="{{ false }}">
+          <div style="margin-bottom:20px"><label class="lb" for="fo-num" style="display:block;margin-bottom:6px">Número</label><input id="fo-num" class="fld" style="width:140px" type="number" min="1" value="{{fNum}}" onInput="{{setFNum}}" aria-invalid="{{errNumFlag}}"><p style="margin:6px 0 0;min-height:18px;font-size:13px;font-weight:600;color:#B42333">{{errNum}}</p></div>
+          <div style="margin-bottom:20px"><label class="lb" for="fo-z" style="display:block;margin-bottom:6px">Zona</label><select id="fo-z" class="fld" style="width:100%" onChange="{{setFZona}}"><sc-for list="{{zonasElegibles}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}" selected="{{o.sel}}">{{o.v}}</option></sc-for></select><p style="margin:6px 0 0;font-size:13px;color:#5A6275">Las zonas inactivas aparecen al final y no se pueden elegir.</p></div>
+          <div style="margin-bottom:24px"><label class="lb" for="fo-c" style="display:block;margin-bottom:6px">Capacidad (personas)</label><input id="fo-c" class="fld" style="width:140px" type="number" min="1" max="50" value="{{fCap}}" onInput="{{setFCap}}"><p style="margin:6px 0 0;min-height:18px;font-size:13px;font-weight:600;color:#B42333">{{errCap}}</p></div>
+        </sc-if>
+        <sc-if value="{{conHoras}}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:18px;margin-bottom:24px"><div><label class="lb" for="fo-i" style="display:block;margin-bottom:6px">Hora de inicio</label><input id="fo-i" class="fld" type="time" value="{{fIni}}" onInput="{{setFIni}}"><p style="margin:6px 0 0;font-size:13px;font-weight:600;color:#B42333">{{errIni}}</p></div><div><label class="lb" for="fo-f" style="display:block;margin-bottom:6px">Hora de fin</label><input id="fo-f" class="fld" type="time" value="{{fFin}}" onInput="{{setFFin}}"><p style="margin:6px 0 0;font-size:13px;font-weight:600;color:#B42333">{{errFin}}</p></div></div>
+        </sc-if>
+        <div style="display:flex;gap:10px"><button type="submit" class="btn">Guardar</button><button type="button" class="btn sec" onClick="{{cerrar}}">Cancelar</button></div>
+      </form>
+    </sc-if>
+  </div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vista":{"editor":"enum","default":"zonas","options":["zonas","mesas","franjas","politicas","horario","dias-cerrados","form-mesa","salir-sin-guardar","politicas-errores","cargando","error","sesion"],"section":"Pantalla"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  state = { tab: undefined, ok: '', panel: undefined,
+    zonas: [{ n: 'Salón principal', a: true }, { n: 'Terraza', a: true }, { n: 'Barra', a: true }],
+    mesas: [[1,'Salón principal',2],[2,'Salón principal',4],[3,'Salón principal',2],[4,'Salón principal',4],[5,'Salón principal',4],[6,'Salón principal',6],[7,'Terraza',4],[8,'Terraza',2],[9,'Terraza',4],[10,'Barra',2],[11,'Barra',2],[12,'Barra',2],[13,'Barra',2],[14,'Barra',2]].map(([n, z, c]) => ({ n, z, c, a: n !== 4 })),
+    franjas: [{ n: 'Almuerzo', i: '12:00', f: '15:00', a: true }, { n: 'Cena', i: '19:00', f: '22:00', a: true }],
+    zf: '', pol: null, polBase: null, tel: '809 555 0100',
+    dias: null,
+    cerrados: [{ id: 1, fecha: 'Viernes, 25 de diciembre de 2026', motivo: 'Navidad' }, { id: 2, fecha: 'Viernes, 1 de enero de 2027', motivo: 'Año Nuevo' }], preguntando: null, dcFecha: '', dcMotivo: '', dcErr: '',
+    f: { id: null, tipo: '', nombre: '', num: '', zona: 'Salón principal', cap: 4, ini: '', fin: '', intento: false }, conf: null };
+  PD = [['antelacionMinimaMinutos', 'Antelación mínima', 'minutos', 60, 0, 1440, 'Con cuánto tiempo de anticipación se puede reservar por la web. Aplica a las reservas nuevas.'],
+    ['antelacionMaximaDias', 'Antelación máxima', 'días', 30, 1, 365, 'Hasta cuántos días adelante se puede reservar (de 1 a 365). Aplica a las reservas nuevas.'],
+    ['limiteCancelacionMinutos', 'Límite de cancelación', 'minutos', 120, 0, 1440, 'Hasta cuánto antes del inicio de la franja puede cancelar el cliente. Se evalúa al cancelar, también en reservas ya hechas.'],
+    ['ventanaCheckInMinutos', 'Ventana de check-in', 'minutos', 30, 0, 120, 'Desde cuánto antes del inicio de la franja se permite el check-in (de 0 a 120). Se evalúa en el momento del check-in.'],
+    ['toleranciaNoShowMinutos', 'Tolerancia de no-show', 'minutos', 15, 0, 240, 'Minutos después del inicio de la franja tras los cuales una reserva sin check-in se marca como No asistió y libera la mesa. Por defecto 15.'],
+    ['maxReservasVigentesPorTelefono', 'Reservas vigentes por teléfono', 'reservas', 2, 1, 10, 'Máximo de reservas Confirmadas o En curso con un mismo teléfono (de 1 a 10). Aplica a las reservas nuevas.'],
+    ['maxPersonasPorReserva', 'Tamaño máximo de grupo', 'personas', 8, 1, 50, 'Máximo de personas por reserva (de 1 a 50). Nunca supera la mesa activa más grande. Aplica a las reservas nuevas.']];
+  DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  pill(a) { return a ? 'background:#DDF3E4;color:#1B6B3A;border-color:transparent' : 'background:#ECECEF;color:#5A6275;border-color:transparent'; }
+  renderVals() {
+    const s = this.state, vista = this.props.vista ?? 'zonas';
+    const tab = s.tab !== undefined ? s.tab : (vista === 'form-mesa' ? 'mesas' : (vista === 'salir-sin-guardar' || vista === 'politicas-errores' || vista === 'cargando' || vista === 'error' || vista === 'sesion') ? 'politicas' : vista);
+    const panel = s.panel !== undefined ? s.panel : (vista === 'salir-sin-guardar' ? 'salir' : (vista === 'form-mesa' ? 'form' : 'none'));
+    const pol = s.pol || (vista === 'politicas-errores' ? Object.assign(Object.fromEntries(this.PD.map(p => [p[0], p[3]])), { antelacionMaximaDias: '400', maxPersonasPorReserva: '80' }) : Object.fromEntries(this.PD.map(p => [p[0], p[3]])));
+    const polBase = s.polBase || Object.fromEntries(this.PD.map(p => [p[0], p[3]]));
+    const dias = s.dias || this.DIAS.map((n, i) => ({ n, a: true, ap: i === 6 ? '12:00' : '11:30', ci: i >= 4 && i <= 5 ? '23:00' : i === 6 ? '21:00' : '22:30' }));
+    const set = (o) => this.setState(o);
+    const cnt = z => s.mesas.filter(m => m.z === z).length;
+    const tabsDef = [['zonas', 'Zonas'], ['mesas', 'Mesas'], ['franjas', 'Franjas'], ['politicas', 'Políticas'], ['horario', 'Horario'], ['dias-cerrados', 'Días cerrados']];
+    const tabs = tabsDef.map(([k, n]) => ({ id: 'pestana-' + k, nombre: n, activa: tab === k ? 'true' : 'false', pick: () => (tab === 'politicas' && dirty && k !== tab) ? set({ panel: 'salir', pend: k }) : set({ tab: k, ok: '', ef: '' }) }));
+    const abrirForm = (tipo, o) => set({ panel: 'form', f: Object.assign({ id: null, tipo, nombre: '', num: '', zona: 'Salón principal', cap: 4, ini: '', fin: '', intento: false }, o || {}) });
+    const abrirConf = (tipo, id, a, nombre) => set({ panel: 'conf', conf: { tipo, id, a, nombre } });
+    const ef = s.ef || '';
+    const pasa = (a) => !ef || (ef === 'act' ? !!a : !a);
+    const zonasT = s.zonas.filter(z => pasa(z.a)).map(z => ({ nombre: z.n, mesas: cnt(z.n) + (cnt(z.n) === 1 ? ' mesa' : ' mesas'), estado: z.a ? 'Activa' : 'Inactiva', pill: this.pill(z.a), fila: z.a ? '' : 'color:#5A6275;',
+      aEditar: 'Editar zona ' + z.n, aToggle: (z.a ? 'Desactivar' : 'Reactivar') + ' zona ' + z.n, toggleTxt: z.a ? 'Desactivar' : 'Reactivar', activoFila: !!z.a, inactivoFila: !z.a,
+      editar: () => abrirForm('zona', { id: z.n, nombre: z.n }), toggle: () => abrirConf('zona', z.n, z.a, z.n) }));
+    const ZC = { 'Salón principal': '#2D5BEB', Terraza: '#2E9E5B', Barra: '#D99A1E' };
+    const mesasT = s.mesas.filter(m => (!s.zf || m.z === s.zf) && pasa(m.a)).map(m => ({ n: m.n, zona: m.z, zc: ZC[m.z] || '#8B93A5', puntos: new Array(m.c + 1).join('●'), cap: m.c, estado: m.a ? 'Activa' : 'Inactiva', pill: this.pill(m.a), fila: m.a ? '' : 'color:#5A6275;',
+      aEditar: 'Editar mesa ' + m.n, aToggle: (m.a ? 'Desactivar' : 'Reactivar') + ' mesa ' + m.n, toggleTxt: m.a ? 'Desactivar' : 'Reactivar', activoFila: !!m.a, inactivoFila: !m.a,
+      editar: () => abrirForm('mesa', { id: m.n, num: String(m.n), zona: m.z, cap: m.c }), toggle: () => abrirConf('mesa', m.n, m.a, 'la mesa ' + m.n) }));
+    const franjasT = s.franjas.filter(x => pasa(x.a)).map(x => ({ nombre: x.n, ini: x.i, fin: x.f, estado: x.a ? 'Activa' : 'Inactiva', pill: this.pill(x.a), fila: x.a ? '' : 'color:#5A6275;',
+      aEditar: 'Editar franja ' + x.n, aToggle: (x.a ? 'Desactivar' : 'Reactivar') + ' franja ' + x.n, toggleTxt: x.a ? 'Desactivar' : 'Reactivar', activoFila: !!x.a, inactivoFila: !x.a,
+      editar: () => abrirForm('franja', { id: x.n, nombre: x.n, ini: x.i, fin: x.f }), toggle: () => abrirConf('franja', x.n, x.a, 'la franja ' + x.n) }));
+    const dirty = this.PD.some(p => String(pol[p[0]]) !== String(polBase[p[0]]));
+    const errPol = (() => { const e = {}; const v = {}; this.PD.forEach(p => { const t = String(pol[p[0]]).trim(); v[p[0]] = /^\d+$/.test(t) ? Number(t) : null; if (v[p[0]] === null) e[p[0]] = 'Escribe un número entero (sin signo ni decimales).'; }); const mx = v.antelacionMaximaDias; if (mx !== null && (mx < 1 || mx > 365)) e.antelacionMaximaDias = 'La antelación máxima debe estar entre 1 y 365 días.'; const mxm = mx !== null && mx >= 1 && mx <= 365 ? mx * 1440 : null; if (v.antelacionMinimaMinutos !== null && mxm !== null && v.antelacionMinimaMinutos >= mxm) e.antelacionMinimaMinutos = 'La antelación mínima debe ser menor que la antelación máxima.'; if (v.limiteCancelacionMinutos !== null && mxm !== null && v.limiteCancelacionMinutos > mxm) e.limiteCancelacionMinutos = 'El límite de cancelación no puede superar la antelación máxima.'; if (v.ventanaCheckInMinutos !== null && v.ventanaCheckInMinutos > 120) e.ventanaCheckInMinutos = 'La ventana de check-in debe estar entre 0 y 120 minutos.'; if (v.toleranciaNoShowMinutos !== null && v.toleranciaNoShowMinutos > 120) e.toleranciaNoShowMinutos = 'La tolerancia de no-show debe estar entre 0 y 120 minutos.'; if (v.maxReservasVigentesPorTelefono !== null && (v.maxReservasVigentesPorTelefono < 1 || v.maxReservasVigentesPorTelefono > 10)) e.maxReservasVigentesPorTelefono = 'El máximo de reservas vigentes por teléfono debe estar entre 1 y 10.'; if (v.maxPersonasPorReserva !== null && (v.maxPersonasPorReserva < 1 || v.maxPersonasPorReserva > 50)) e.maxPersonasPorReserva = 'El tamaño máximo de grupo debe estar entre 1 y 50 personas.'; return e; })();
+    const polInt = !!s.polInt || vista === 'politicas-errores';
+    const politicas = this.PD.map((p, i) => ({ err: polInt ? (errPol[p[0]] || '') : '', id: 'pol-' + i, idAyuda: 'pol-' + i + '-a', etiqueta: p[1], unidad: p[2], valor: pol[p[0]], min: p[4], max: p[5], ayuda: p[6], defecto: 'Por defecto: ' + p[3] + ' ' + p[2] + '.', k: p[0],
+      set: (e) => set({ pol: Object.assign({}, pol, { [p[0]]: e.target.value }), polBase, ok: '' }) }));
+    const polCrea = ['antelacionMinimaMinutos', 'antelacionMaximaDias', 'maxReservasVigentesPorTelefono', 'maxPersonasPorReserva'].map(k => politicas.find(p => p.k === k)), polCancela = ['limiteCancelacionMinutos', 'ventanaCheckInMinutos', 'toleranciaNoShowMinutos'].map(k => politicas.find(p => p.k === k));
+    const f = s.f, tipo = f.tipo;
+    const NOMB = /^[\p{L}\p{N} -]+$/u;
+    const nombreOk = (t, que) => { const x = t.trim(); if (!x) return 'El nombre de ' + que + ' es obligatorio.'; if (!NOMB.test(x) || !/\p{L}/u.test(x)) return 'El nombre de ' + que + ' solo puede tener letras, números, espacios y guion, con al menos una letra.'; return ''; };
+    const errN = f.intento && tipo !== 'mesa' ? nombreOk(f.nombre, tipo === 'zona' ? 'la zona' : 'la franja') : '';
+    const numT = String(f.num).trim(); const capT = String(f.cap).trim();
+    const errNum = f.intento && tipo === 'mesa' ? (numT === '' ? 'El número de la mesa debe ser 1 o mayor.' : !/^-?\d+$/.test(numT) ? 'Escribe un número entero.' : Number(numT) < 1 ? 'El número de la mesa debe ser 1 o mayor.' : '') : '';
+    const errCap = f.intento && tipo === 'mesa' ? (capT === '' ? 'La capacidad de la mesa debe estar entre 1 y 50 personas.' : !/^-?\d+$/.test(capT) ? 'Escribe un número entero.' : (Number(capT) < 1 || Number(capT) > 50) ? 'La capacidad de la mesa debe estar entre 1 y 50 personas.' : '') : '';
+    const errIni = f.intento && tipo === 'franja' && !f.ini ? 'Indica la hora de inicio.' : '';
+    const errFin = f.intento && tipo === 'franja' ? (!f.fin ? 'Indica la hora de fin.' : (f.ini && f.fin <= f.ini) ? 'La hora de fin debe ser posterior a la hora de inicio.' : '') : '';
+    const upd = (o) => set({ f: Object.assign({}, f, o) });
+    const zonasElegibles = s.zonas.filter(z => z.a).map(z => ({ v: z.n, sel: z.n === f.zona }));
+    const conf = s.conf;
+    const dcF = s.dcFecha;
+    return {
+      panelCls: ['zonas', 'mesas', 'franjas'].indexOf(tab) >= 0 ? 'c3' : '', panelEstilo: ['zonas', 'mesas', 'franjas'].indexOf(tab) >= 0 ? 'padding:22px 22px 14px' : 'padding:0',
+      subZ: s.zonas.length + (s.zonas.length === 1 ? ' zona' : ' zonas'), subM: s.mesas.length + ' mesas' + (s.zf ? ' · ' + s.zf : ''), subF: s.franjas.length + (s.franjas.length === 1 ? ' franja' : ' franjas'),
+      chips: (() => { const L = tab === 'zonas' ? s.zonas : tab === 'mesas' ? s.mesas.filter(m => !s.zf || m.z === s.zf) : s.franjas; const na = L.filter(x => x.a).length; return [['', 'Todas', L.length], ['act', 'Activas', na], ['ina', 'Inactivas', L.length - na]].map(([v, t, n]) => ({ t: t + ' ' + n, activo: ef === v ? 'true' : 'false', estilo: 'height:30px;padding:0 14px;border-radius:999px;border:0;cursor:pointer;font-size:12.5px;font-weight:600;' + (ef === v ? 'background:#0F172A;color:#FFFFFF' : 'background:#F1F0EB;color:#3A4152'), pick: () => set({ ef: v }) })); })(),
+      kpisM: (() => { const L = s.mesas.filter(m => !s.zf || m.z === s.zf); const A = L.filter(m => m.a); return [{ v: L.length, t: s.zf ? 'Mesas en la zona' : 'Mesas en total' }, { v: A.length, t: 'Mesas activas' }, { v: A.reduce((a, m) => a + m.c, 0), t: 'Capacidad total' }, { v: A.length ? Math.max.apply(null, A.map(m => m.c)) : 0, t: 'Capacidad máxima por mesa' }]; })(),
+      estadoMsg: vista === 'cargando' ? 'Cargando la configuración…' : vista === 'error' ? 'No pudimos cargar la configuración.' : vista === 'sesion' ? 'Tu sesión terminó. Inicia sesión nuevamente.' : '', tabs, tabNombre: tabsDef.find(t => t[0] === tab)[1], ok: s.ok,
+      enZonas: tab === 'zonas', enMesas: tab === 'mesas', enFranjas: tab === 'franjas', enPoliticas: tab === 'politicas', enHorario: tab === 'horario', enCerrados: tab === 'dias-cerrados',
+      zonas: zonasT, nuevaZona: () => abrirForm('zona'), mesas: mesasT, setZonaF: (e) => set({ zf: e.target.value }), zonasOpc: s.zonas.map(z => ({ v: z.n })), nuevaMesa: () => abrirForm('mesa', { num: String(Math.max(...s.mesas.map(m => m.n)) + 1) }),
+      franjas: franjasT, nuevaFranja: () => abrirForm('franja'),
+      politicas, politicasCrea: polCrea, politicasCancela: polCancela, telContacto: s.tel, setTel: (e) => set({ tel: e.target.value }), sinCambios: !dirty, hayCambios: dirty,
+      hayErrPol: polInt && Object.keys(errPol).length > 0, guardarPol: () => { if (Object.keys(errPol).length) { set({ polInt: true, ok: '' }); return; } set({ polBase: Object.assign({}, pol), pol: Object.assign({}, pol), polInt: false, ok: 'Políticas guardadas.' }); }, descartarPol: () => set({ pol: Object.assign({}, polBase), ok: '' }),
+      restablecer: () => set({ pol: Object.fromEntries(this.PD.map(p => [p[0], p[3]])), polBase, ok: '' }),
+      dias: dias.map((d, i) => ({ nombre: d.n, estadoTxt: d.a ? 'Abierto' : 'Cerrado', aSwitch: (d.a ? 'Cerrar ' : 'Abrir ') + d.n, estiloSwitch: 'width:40px;height:22px;border-radius:999px;border:0;padding:2px;display:inline-flex;align-items:center;cursor:pointer;background:' + (d.a ? '#0F172A' : '#CBD2E0') + ';justify-content:' + (d.a ? 'flex-end' : 'flex-start'), estilaBola: 'width:18px;height:18px;border-radius:50%;background:#FFFFFF;display:block', abierto: d.a, esAbierto: d.a, esCerrado: !d.a, ap: d.ap, ci: d.ci,
+        toggle: () => set({ dias: dias.map((x, j) => j === i ? Object.assign({}, x, { a: !x.a }) : x) }),
+        setAp: (e) => set({ dias: dias.map((x, j) => j === i ? Object.assign({}, x, { ap: e.target.value }) : x) }), setCi: (e) => set({ dias: dias.map((x, j) => j === i ? Object.assign({}, x, { ci: e.target.value }) : x) }),
+        aGuardar: 'Guardar horario del ' + d.n.toLowerCase(), guardar: () => set({ dias, ok: 'Horario del ' + d.n.toLowerCase() + ' guardado.' }) })),
+      dcFecha: dcF, dcMotivo: s.dcMotivo, dcErr: s.dcErr, dcErrFlag: s.dcErr ? 'true' : 'false', setDcFecha: (e) => set({ dcFecha: e.target.value, dcErr: '' }), setDcMotivo: (e) => set({ dcMotivo: e.target.value }),
+      cerrarDia: (e) => { if (e && e.preventDefault) e.preventDefault(); if (!s.dcFecha) { set({ dcErr: 'Elige la fecha que quieres cerrar.' }); return; }
+        const [y, m, d] = s.dcFecha.split('-').map(Number); const fecha = this.cap(new Date(y, m - 1, d).toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+        set({ cerrados: [...s.cerrados, { id: Date.now(), fecha, motivo: s.dcMotivo || 'Sin motivo' }], dcFecha: '', dcMotivo: '', dcErr: '', ok: 'Día cerrado agregado.' }); },
+      cerrados: s.cerrados.map(c => ({ fecha: c.fecha, motivo: c.motivo, preguntando: s.preguntando === c.id, normal: s.preguntando !== c.id, pregunta: '¿Quitar el cierre del ' + c.fecha.toLowerCase() + '?', aQuitar: 'Quitar cierre del ' + c.fecha,
+        quitar: () => set({ preguntando: c.id }), no: () => set({ preguntando: null }), confirmar: () => set({ cerrados: s.cerrados.filter(x => x.id !== c.id), preguntando: null, ok: 'Cierre quitado.' }) })),
+      hayCerrados: s.cerrados.length > 0, sinCerrados: s.cerrados.length === 0,
+      panelAbierto: panel !== 'none', cerrar: () => set({ panel: 'none' }), eyebrow: (panel === 'conf' || panel === 'salir') ? 'Confirmar' : (f.id == null ? 'Nuevo' : 'Editar'),
+      esConfirmar: panel === 'conf' || panel === 'salir', esForm: panel === 'form',
+      titulo: panel === 'salir' ? '¿Salir sin guardar?' : panel === 'conf' && conf ? (conf.a ? '¿Desactivar ' : '¿Reactivar ') + (conf.tipo === 'zona' ? 'la zona ' + conf.nombre : conf.nombre) + '?' : (f.id == null ? 'Nueva ' : 'Editar ') + (tipo === 'mesa' ? 'mesa' : tipo === 'franja' ? 'franja' : 'zona'),
+      cuerpo: panel === 'salir' ? 'Hay cambios sin guardar en esta pestaña. Si cambias de pestaña, se pierden.' : conf ? ((conf.a ? { zona: 'Sus mesas dejarán de ofrecerse para reservas nuevas y se verán Inactivas en el mapa. Si sus mesas tienen reservas futuras vigentes, el servidor no lo permite.', mesa: 'La mesa dejará de ofrecerse para reservas nuevas y se verá Inactiva en el mapa. Si tiene reservas futuras vigentes, el servidor no lo permite.', franja: 'La franja dejará de ofrecerse para reservas nuevas y visitas. Si tiene reservas futuras vigentes, el servidor no lo permite.' } : { zona: 'Sus mesas vuelven a ofrecerse para reservas (las que sigan activas).', mesa: 'La mesa vuelve a ofrecerse para reservas nuevas. Si su zona está inactiva, seguirá sin ofrecerse hasta reactivar la zona.', franja: 'La franja vuelve a ofrecerse para reservas y visitas. El servidor valida que su horario no se solape con el de otra franja activa.' })[conf.tipo]) : '',
+      textoConfirmar: panel === 'salir' ? 'Descartar y cambiar' : conf ? (conf.a ? 'Sí, desactivar' : 'Sí, reactivar') : '',
+      confirmarCambio: () => { if (panel === 'salir') { set({ tab: s.pend, panel: 'none', pol: Object.assign({}, polBase), ok: '', ef: '' }); return; } if (!conf) return; const k = conf.tipo === 'zona' ? 'zonas' : conf.tipo === 'mesa' ? 'mesas' : 'franjas'; const key = conf.tipo === 'zona' ? 'n' : conf.tipo === 'mesa' ? 'n' : 'n';
+        set({ [k]: s[k].map(x => x[key] === conf.id ? Object.assign({}, x, { a: !x.a }) : x), panel: 'none', ok: conf.a ? 'Desactivada.' : 'Reactivada.' }); },
+      conNombre: tipo !== 'mesa', conMesa: tipo === 'mesa', conHoras: tipo === 'franja',
+      fNombre: f.nombre, setFNombre: (e) => upd({ nombre: e.target.value }), errNombre: errN, errNombreFlag: errN ? 'true' : 'false',
+      fNum: f.num, setFNum: (e) => upd({ num: e.target.value }), errNum, errNumFlag: errNum ? 'true' : 'false', errCap, errIni, errFin, zonasElegibles, setFZona: (e) => upd({ zona: e.target.value }), fCap: f.cap, setFCap: (e) => upd({ cap: e.target.value }),
+      fIni: f.ini, fFin: f.fin, setFIni: (e) => upd({ ini: e.target.value }), setFFin: (e) => upd({ fin: e.target.value }),
+      guardarForm: (e) => { if (e && e.preventDefault) e.preventDefault();
+        if (errN || errNum || errCap || errIni || errFin || (f.intento === false && (tipo !== 'mesa' ? nombreOk(f.nombre, 'x') : (numT === '' || !/^-?\d+$/.test(numT) || Number(numT) < 1 || capT === '' || !/^-?\d+$/.test(capT) || Number(capT) < 1 || Number(capT) > 50)) ) || (tipo === 'franja' && (!f.ini || !f.fin || f.fin <= f.ini))) { upd({ intento: true }); return; }
+        if (tipo === 'zona') set({ zonas: f.id ? s.zonas.map(z => z.n === f.id ? Object.assign({}, z, { n: f.nombre.trim() }) : z) : [...s.zonas, { n: f.nombre.trim(), a: true }], panel: 'none', ok: 'Zona guardada.' });
+        if (tipo === 'mesa') { const n = Number(f.num); set({ mesas: f.id ? s.mesas.map(m => m.n === f.id ? { n, z: f.zona, c: Number(f.cap), a: m.a } : m) : [...s.mesas, { n, z: f.zona, c: Number(f.cap), a: true }], panel: 'none', ok: 'Mesa guardada.' }); }
+        if (tipo === 'franja') set({ franjas: f.id ? s.franjas.map(x => x.n === f.id ? { n: f.nombre.trim(), i: f.ini, f: f.fin, a: x.a } : x) : [...s.franjas, { n: f.nombre.trim(), i: f.ini, f: f.fin, a: true }], panel: 'none', ok: 'Franja guardada.' }); }
+    };
+  }
+}
+</script>
+
+</body>
+</html>

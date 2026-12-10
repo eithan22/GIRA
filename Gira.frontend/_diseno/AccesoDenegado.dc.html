@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acceso denegado · GIRA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,sans-serif;background:#F6F5F1;color:#0F172A;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.dsp{font-family:"Plus Jakarta Sans",sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.card{background:#FFFFFF;border:1px solid #E7E5DF;border-radius:22px}
+.eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#5A6275}
+.lb{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6275}
+.btn{height:38px;padding:0 16px;border-radius:10px;border:1.5px solid #0F172A;font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#0F172A;color:#FFFFFF;white-space:nowrap;transition:background .15s;text-decoration:none}
+.btn:hover:not([disabled]){background:#2A2A2E}
+.btn[disabled]{background:#E7E5DF;border-color:#E7E5DF;color:#5A6275;cursor:not-allowed}
+.btn.sec{background:transparent;border-color:#0F172A;color:#0F172A}.btn.sec:hover:not([disabled]){background:#EDEAE5}
+.btn.danger{background:transparent;color:#B42333;border-color:#E79AA5}.btn.danger:hover:not([disabled]){background:#FFE3E8}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg a,.seg button{box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#EDEAE5;color:#2B3447;font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;transition:background .15s}
+.seg a:hover,.seg button:hover{background:#DDDBD4}
+.seg a[aria-current="page"],.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:#0F172A;color:#FFFFFF}
+.th{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6275;text-align:left;padding:12px 14px;border-bottom:1px solid #E7E5DF;white-space:nowrap}
+.td{padding:14px;border-bottom:1px solid #EEEDE8;font-size:14px;vertical-align:middle}
+tr.fila:hover .td{background:#F6F5F1}
+table{border-collapse:collapse;width:100%}
+.pill{box-sizing:border-box;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.fld{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid #8B93A5;background:#F4F3EE;font-size:14px;font-weight:500;box-sizing:border-box}
+.fld:focus{outline:none;border-color:#0F172A;box-shadow:0 0 0 3px rgba(17,17,19,.12)}
+.fld::placeholder{color:#6B7385}
+.fld[aria-invalid="true"]{border-color:#D2364A;background:#FFF1F3}
+.fld[aria-invalid="true"]:focus{box-shadow:0 0 0 3px rgba(179,55,45,.18)}
+.lnk{background:none;border:0;padding:0 6px;min-height:44px;font-size:14px;font-weight:700;color:#0F172A;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.nv a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:12px;color:#CBD2E0;text-decoration:none;font-size:14px;font-weight:500;transition:background .15s}
+.nv a:hover{background:#172031;color:#FFFFFF}
+.nv a[aria-current="page"]{background:#FFFFFF;color:#0F172A;font-weight:600}
+.nv small{font-size:12px;color:#8791A5}
+.nv a[aria-current="page"] small{color:#5A6275}
+.pt{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.pt i{width:7px;height:7px;border-radius:50%;display:block}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #0F172A;outline-offset:3px}
+.dark a:focus-visible,.dark button:focus-visible{outline-color:#FFFFFF}
+.rise{animation:rise .3s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.drawer{animation:slide .28s cubic-bezier(.16,1,.3,1) both}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr) !important}.side{display:none !important}.hide-m{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+html,body{background:#F6F5F1}
+.n3{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 10px;border-radius:8px;color:#AAB3C5;text-decoration:none;font-size:13px;font-weight:500;transition:background .15s,color .15s}
+.n3:hover{background:#172031;color:#F2F5FA}
+.n3[aria-current="page"]{background:#1B2435;color:#FFFFFF;font-weight:600}
+.n3 svg{width:16px;height:16px}
+.seg.sm{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#EDEAE5;border:0}
+.seg.sm a,.seg.sm button{min-height:30px;padding:0 12px;font-size:12.5px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;color:#5A6275;text-decoration:none;font-weight:500;border:1px solid transparent;background:transparent}
+.seg.sm a[aria-current="page"]{background:#FFFFFF;color:#0F172A;border-color:#E3E1DB;font-weight:600}
+.c3{background:#FFFFFF;border:1px solid #E7E5DF;border-radius:14px}
+.c3d{background:#0F172A;color:#fff;border-radius:14px}
+.rw{display:grid;align-items:center;gap:14px;padding:11px 14px;border-top:1px solid #EEEDE8}
+.rw:hover{background:#FAFAF7}
+.cb{width:32px;height:32px;border-radius:50%;border:0;background:transparent;font-size:12.5px;font-weight:600;color:#0F172A;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.cb:hover{background:#EEF1FA}
+.btn{background:#0F172A !important;color:#FFFFFF !important;border:1px solid #0F172A !important;border-radius:8px !important;min-height:34px !important;height:auto !important;font-size:13px !important;font-weight:600 !important}
+.btn:hover{background:#1B2435 !important}
+.ibt{background:none;border:0;width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#8B93A5;cursor:pointer;padding:0}.ibt:hover{background:#F4F5FA;color:#0F172A}.ibt:focus-visible{outline:2px solid #0F172A;outline-offset:1px}.btn.sec{background:#FFFFFF !important;color:#0F172A !important;border:1px solid #DDDBD4 !important}
+.btn.sec:hover{background:#F6F5F1 !important}
+.btn.danger{background:#FFFFFF !important;color:#B42333 !important;border:1px solid #F3C9CF !important}
+.fld{border-radius:8px !important;border:1px solid #DDDBD4 !important;background:#FFFFFF !important;min-height:36px;font-size:13px !important}
+.fld:focus{border-color:#0F172A !important;outline:2px solid #CBD2E0 !important}
+.pill{border-radius:999px;font-size:11px;font-weight:600}
+@media (max-width:1280px){.cols3{grid-template-columns:minmax(0,1fr) !important}}
+.seg-b{box-sizing:border-box;min-height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;transition:background .15s,border-color .15s}
+.seg-b:hover{border-color:#0F172A !important}
+</style>
+</helmet>
+<style>
+.campana3{position:relative}.campana3 summary::-webkit-details-marker{display:none}.campana3 summary:hover{background:#F4F5FA}
+.campana3-b{position:absolute;right:0;top:40px;width:340px;background:#FFFFFF;border:1px solid #E7E5DF;border-radius:12px;box-shadow:0 18px 50px rgba(15,23,42,.18);z-index:40;overflow:hidden}
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&display=swap');
+.sw3{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:8px 10px;border-radius:10px;background:#172031;color:#F2F5FA}
+.sw3 .av{width:26px;height:26px;border-radius:7px;background:#2D5BEB;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 26px}
+.sw3 b{display:block;font-size:12.5px;font-weight:600;line-height:1.2}.sw3 small{display:block;font-size:10.5px;color:#8791A5;line-height:1.3}
+.nb3{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5484D;color:#FFFFFF;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.sn3{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#121B2E;color:#AAB3C5;border:1px solid #1B2435}
+.sn3 strong{display:flex;align-items:center;gap:6px;font-size:12px;color:#FFFFFF;margin:0 0 3px}.sn3 p{margin:0;font-size:11px;line-height:1.45;color:#8791A5}
+.pf3{display:flex;align-items:center;gap:9px;margin:0 0 4px;padding:6px 4px;border-radius:8px;color:#FFFFFF;text-decoration:none}
+.pf3 .av{width:28px;height:28px;border-radius:50%;background:#2B3447;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 28px}
+.pf3 b{display:block;font-size:12.5px;line-height:1.2;font-weight:600}.pf3 small{display:block;font-size:10.5px;color:#8791A5}
+.cap3{color:#6B7488;margin:14px 0 6px 4px;font-size:9.5px;letter-spacing:.09em;font-weight:600;text-transform:uppercase}
+.bc3{display:flex;align-items:center;gap:6px;font-size:12px;color:#8B93A5}.bc3 strong{color:#0F172A;font-weight:600}
+</style><div class="frame3" style="display:flex;min-height:100vh;background:#F6F5F1">
+  <aside class="dark side" aria-label="Menú de GIRA" style="flex:0 0 204px;box-sizing:border-box;background:#0F172A;padding:16px 12px 12px;display:flex;flex-direction:column">
+    <a href="Inicio.dc.html" aria-label="GIRA, inicio" style="text-decoration:none;display:inline-flex;align-items:center;min-height:36px;padding:0 6px;margin-bottom:14px"><span aria-label="GIRA" style="font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:22px;letter-spacing:.02em;color:#FFFFFF;display:inline-flex;align-items:center">G<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="margin:0 1px"><path d="M2 1v6a2 2 0 0 0 4 0V1M4 1v18M10 1c-2 2-2 6 0 8v10"/></svg>RA</span></a>
+    <p class="cap3" style="margin-top:0">Espacio de trabajo</p>
+    <div class="sw3"><span class="av" aria-hidden="true">G</span><span style="min-width:0"><b>GIRA</b><small>Tu espacio de trabajo</small></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8791A5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="margin-left:auto"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></div>
+    <nav aria-label="Menú principal" style="display:flex;flex-direction:column;gap:2px"><p class="cap3" style="margin-top:0">Menú principal</p><a class="n3" href="Inicio.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a><a class="n3" href="Agenda.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Reservas</a><a class="n3" href="Empleados.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>Personal</a><a class="n3" href="Insumos.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>Inventario</a><a class="n3" href="Dashboard.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analítica</a><a class="n3" href="Usuarios.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Seguridad<span class="nb3" aria-hidden="true">2</span><span style="position:absolute;left:-9999px">2 solicitudes de contraseña pendientes</span></a></nav>
+    <nav aria-label="Mi trabajo" style="display:flex;flex-direction:column;gap:2px"><p class="cap3">Mi trabajo</p>
+      <a class="n3" href="Marcaciones.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>Mi trabajo</a>
+    </nav>
+    <div style="margin-top:auto;padding-top:20px">
+      <div class="sn3"><strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Tu cuenta protegida</strong><p>El acceso a GIRA está protegido según tus permisos.</p></div>
+      <a class="pf3" href="Inicio.dc.html"><span class="av" aria-hidden="true">M</span><span style="min-width:0"><b>Marta Rosario</b><small>Administrador</small></span></a>
+      <a class="n3" href="Main.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión</a>
+    </div>
+  </aside>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;height:48px;padding:0 28px;background:#FFFFFF;border-bottom:1px solid #E7E5DF;box-sizing:border-box">
+      <div class="bc3" aria-label="Ubicación"><span>GIRA</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><strong>Acceso denegado</strong></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#DDF2E3;color:#1B6B3A;font-size:11.5px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#2E9D55"></span>Sesión segura</span>
+        <details class="campana3"><summary aria-label="Notificaciones, 2 sin leer" style="position:relative;list-style:none;cursor:pointer;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#2B3447"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span aria-hidden="true" style="position:absolute;top:2px;right:2px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#E5484D;color:#FFFFFF;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">2</span></summary>
+          <section class="campana3-b" aria-label="Notificaciones"><header style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #EEEDE8"><strong style="font-size:13.5px">Notificaciones</strong><span style="font-size:12px;color:#5A6275">2 sin leer</span></header>
+            <ul style="list-style:none;margin:0;padding:0">
+              <li style="display:flex;gap:6px;padding:11px 14px;border-bottom:1px solid #EEEDE8;background:#F6F8FF"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px">Stock bajo: Queso blanco <span style="color:#5A6275">×2</span></b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Quedan 2,84 kg; el punto de reorden es 4 kg.</span><time style="font-size:11.5px;color:#8B93A5">09/12, 18:45</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Stock bajo" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+              <li style="display:flex;gap:6px;padding:11px 14px;border-bottom:1px solid #EEEDE8;background:#F6F8FF"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px">Plato listo en cocina</b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Pollo guisado de la Mesa 4 está listo para servir.</span><time style="font-size:11.5px;color:#8B93A5">09/12, 12:20</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Plato listo" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+              <li style="display:flex;gap:6px;padding:11px 14px"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;font-weight:600">Reserva cancelada</b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Ismael Cabrera canceló su reserva de la cena.</span><time style="font-size:11.5px;color:#8B93A5">08/12, 16:02</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Reserva cancelada" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+            </ul></section></details>
+        <span style="width:30px;height:30px;border-radius:50%;background:#0F172A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px" aria-label="Cuenta: Marta Rosario">M</span>
+      </div>
+    </header>
+    <div style="flex:1;padding:20px 28px 40px;box-sizing:border-box;min-width:0">
+    
+    <div class="cols3" style="display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start">
+      <main style="min-width:0">
+
+      <section style="min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px">
+        <p class="dsp" aria-hidden="true" style="font-size:120px;font-weight:800;letter-spacing:-.05em;line-height:1;margin:0 0 12px;color:#0F172A">403</p>
+        <p class="eyebrow" style="margin-bottom:14px">Acceso restringido</p>
+        <h1 style="font-weight:800;font-size:40px;line-height:1.05;letter-spacing:-.03em;max-width:620px">No tienes permiso para entrar aquí.</h1>
+        <p style="margin:14px 0 28px;font-size:16px;line-height:1.6;color:#5A6275;max-width:520px">Tu sesión sigue activa, pero este espacio está disponible para otros roles. Si crees que es un error, contacta al administrador.</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px"><a class="btn" href="Usuarios.dc.html" style="display:inline-flex;align-items:center;text-decoration:none">Volver a mi inicio</a><a class="lnk" href="CambiarPassword.dc.html">Ir a mi perfil</a></div>
+      </section>
+
+      </main>
+      
+    </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

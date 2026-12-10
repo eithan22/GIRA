@@ -62,7 +62,7 @@
    botón; los bordes claros anteriores daban 1,59:1. */
 .reservas-personal-mesa--libre { background: var(--reservas-exito-fondo); color: var(--reservas-exito-texto); border-color: var(--reservas-exito-texto); }
 .reservas-personal-mesa--reservada { background: var(--reservas-aviso-fondo); color: var(--reservas-aviso-texto); border-color: var(--reservas-aviso-texto); }
-.reservas-personal-mesa--ocupada { background: #ebe7ff; color: var(--reservas-morado-fuerte); border-color: var(--reservas-morado-fuerte); }
+.reservas-personal-mesa--ocupada { background: #f4f3ee; color: var(--reservas-morado-fuerte); border-color: var(--reservas-morado-fuerte); }
 .reservas-personal-mesa--inactiva { background: var(--reservas-neutro-fondo); color: var(--reservas-neutro-texto); border-color: var(--reservas-neutro-texto); border-style: dashed; }
 
 /* --- Zonas --- */

@@ -22,16 +22,19 @@ export default function ResumenMapa({ mapa }) {
   ];
 
   return (
-    <div className="reservas-personal-tarjeta reservas-personal-resumen-mapa">
+    <section className="reservas-personal-tarjeta reservas-mapa-resumen" aria-label="Resumen de mesas">
       <p className="reservas-solo-lectores" role="status" aria-live="polite">{frase}</p>
-      <ul className="reservas-personal-contadores" aria-hidden="true">
+      <h2 className="reservas-mapa-resumen-titulo">Resumen de mesas</h2>
+      <p className="reservas-mapa-resumen-franja">{mapa.franjaNombre} · {formatearHora(mapa.horaInicio)}–{formatearHora(mapa.horaFin)}</p>
+      <ul className="reservas-mapa-resumen-lista" aria-hidden="true">
         {contadores.map(([estado, cantidad, etiqueta]) => (
-          <li key={estado} className={`reservas-personal-contador reservas-personal-mesa--${ESTADOS_MESA[estado].clase}`}>
-            <span className="reservas-personal-contador-simbolo">{ESTADOS_MESA[estado].simbolo}</span>
-            <strong>{cantidad}</strong> {etiqueta}
+          <li key={estado} className={`reservas-mapa-resumen-fila reservas-personal-mesa--${ESTADOS_MESA[estado].clase}`}>
+            <span className="reservas-mapa-resumen-simbolo">{ESTADOS_MESA[estado].simbolo}</span>
+            <span className="reservas-mapa-resumen-nombre">{etiqueta}</span>
+            <strong>{cantidad}</strong>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

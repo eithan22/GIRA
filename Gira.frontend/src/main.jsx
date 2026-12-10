@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './security/AuthContext.jsx';
 import App from './App.jsx';
 import './styles.css';
+import './rediseno.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

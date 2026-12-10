@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatearFechaLarga } from '../../reservasFormato.js';
+import CalendarioAgenda from '../components/CalendarioAgenda.jsx';
 import EstadoPagina from '../components/EstadoPagina.jsx';
 import FiltrosAgenda from '../components/FiltrosAgenda.jsx';
 import ListaReservas from '../components/ListaReservas.jsx';
@@ -130,6 +131,8 @@ export default function AgendaPersonal() {
 
   return (
     <PaginaPersonal clave="agenda" tituloRef={tituloRef}>
+      <div className="reservas-agenda-cols">
+      <div className="reservas-agenda-principal">
       <FiltrosAgenda agenda={agenda} campoBusquedaRef={campoBusquedaRef} />
 
       <div className="reservas-personal-resumen">
@@ -203,14 +206,24 @@ export default function AgendaPersonal() {
         </section>
       )}
 
-      {/* GI-402: visitas sin reserva de HOY, debajo de la agenda para no empujarla hacia abajo. */}
-      <SeccionVisitasHoy
-        fase={visitas.fase}
-        recargando={visitas.recargando}
-        datos={visitas.datos}
-        error={visitas.error}
-        onReintentar={visitas.actualizar}
-      />
+      </div>
+
+      {/* Columna lateral: calendario para elegir el día y las visitas sin reserva de HOY (GI-402). */}
+      <aside className="reservas-agenda-lateral">
+        <CalendarioAgenda
+          fecha={aplicados.fecha}
+          onElegir={agenda.cambiarFecha}
+          deshabilitado={porTelefono}
+        />
+        <SeccionVisitasHoy
+          fase={visitas.fase}
+          recargando={visitas.recargando}
+          datos={visitas.datos}
+          error={visitas.error}
+          onReintentar={visitas.actualizar}
+        />
+      </aside>
+      </div>
 
       {seleccion && (
         <PanelDetalleReserva

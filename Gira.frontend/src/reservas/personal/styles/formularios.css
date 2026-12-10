@@ -30,7 +30,7 @@
 .reservas-personal-opcion input { margin-top: 3px; accent-color: var(--reservas-morado); }
 .reservas-personal-opcion strong { display: block; }
 .reservas-personal-opcion small { display: block; font-size: 13px; color: var(--reservas-texto-suave); }
-.reservas-personal-opcion:has(input:checked) { border-color: var(--reservas-morado); background: #faf9ff; }
+.reservas-personal-opcion:has(input:checked) { border-color: var(--reservas-morado); background: #f4f3ee; }
 .reservas-personal-opcion:has(input:focus-visible) { outline: 3px solid var(--reservas-foco); outline-offset: 2px; }
 /* Opción deshabilitada: sin opacity. Su motivo («Empieza a las 18:00», «Sin disponibilidad…») es
    información y con opacity .65 bajaba a 2,66:1; así queda en 5,30:1. Se distingue por el fondo gris, el
@@ -63,7 +63,7 @@
 .reservas-personal-marca-cambia { font-weight: 700; }
 
 /* --- Fila resaltada de la agenda --- */
-.reservas-personal-resaltada { background: #f4f1ff; box-shadow: inset 4px 0 0 var(--reservas-morado); }
+.reservas-personal-resaltada { background: #f4f3ee; box-shadow: inset 4px 0 0 var(--reservas-morado); }
 .reservas-personal-tarjeta-reserva.reservas-personal-resaltada { border-color: var(--reservas-morado); }
 .reservas-personal-insignia {
   display: inline-block;

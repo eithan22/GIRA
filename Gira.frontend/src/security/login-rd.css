@@ -1,0 +1,67 @@
+/* Login y Recuperar contraseña (diseño nuevo). Todo con prefijo .lrd: no afecta a ninguna otra pantalla. */
+.lrd { min-height: 100vh; display: flex; flex-wrap: wrap; background: #0b0b0d; overflow: hidden; font-family: 'DM Sans', Inter, 'Segoe UI', sans-serif; color: #111113; -webkit-font-smoothing: antialiased; }
+.lrd-fotos { position: relative; flex: 53 1 520px; min-height: 100vh; background: #0b0b0d; overflow: hidden; }
+.lrd-foto { position: absolute; inset: 0; opacity: 0; transform: scale(1.07); transition: opacity 1.4s cubic-bezier(.22, 1, .36, 1), transform 9s cubic-bezier(.25, .46, .45, .94); }
+.lrd-foto--activa { opacity: 1; transform: scale(1); }
+.lrd-foto--quieta { transform: none; transition: opacity .2s; }
+.lrd-foto img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.lrd-velo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgba(0, 0, 0, .75), rgba(0, 0, 0, .15) 50%, rgba(0, 0, 0, .25)); }
+.lrd-leyenda { position: absolute; top: 36px; left: 40px; z-index: 10; display: inline-block; padding: 6px 14px; color: rgba(255, 255, 255, .9); background: rgba(0, 0, 0, .3); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .15); border-radius: 999px; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.lrd-controles { position: absolute; left: 28px; right: 40px; bottom: 24px; z-index: 10; display: flex; align-items: center; gap: 12px; }
+.lrd-puntos { display: flex; align-items: center; }
+.lrd-punto-boton { width: 28px; height: 44px; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; cursor: pointer; }
+.lrd-punto { display: block; width: 8px; height: 6px; background: #fff; border-radius: 999px; opacity: .55; transition: all .5s; }
+.lrd-punto--activo { width: 32px; opacity: 1; }
+.lrd-pausa { height: 44px; padding: 0 4px; color: #fff; background: transparent; border: 0; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, .7); cursor: pointer; }
+.lrd button:focus-visible, .lrd a:focus-visible { outline: 2px solid #111113; outline-offset: 3px; }
+.lrd-fotos button:focus-visible { outline-color: #fff; }
+
+.lrd-panel { position: relative; z-index: 20; flex: 48 1 460px; min-width: 0; margin-left: -16px; padding: 40px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; background: #faf9f6; border-radius: 30px 0 0 30px; box-shadow: -20px 0 50px rgba(0, 0, 0, .45); box-sizing: border-box; }
+.lrd-logo-fila { display: flex; justify-content: flex-end; }
+.lrd-logo { display: inline-flex; align-items: center; min-height: 44px; }
+.lrd-logo img { display: block; width: auto; height: 48px; }
+.lrd-contenido { width: 100%; max-width: 410px; margin: 0 auto; padding: 32px 0; }
+.lrd-pie { width: 100%; max-width: 430px; margin: 0 auto; text-align: center; }
+.lrd-pie p { margin: 0; color: #57534e; font-size: 13px; line-height: 1.6; }
+.lrd-pie a { color: #111113; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(17, 17, 19, .7); }
+
+.lrd-titulo { margin: 0 0 10px; font: 800 32px/1.2 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: -.01em; color: #111113; }
+.lrd-titulo--chico { font-size: 26px; margin: 12px 0 8px; }
+.lrd-texto { margin: 0; color: #57534e; font-size: 15px; line-height: 1.6; }
+.lrd-cabecera { margin-bottom: 28px; }
+.lrd-form { display: flex; flex-direction: column; gap: 20px; }
+.lrd-form--junto { gap: 16px; }
+.lrd-etiqueta { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #111113; }
+.lrd-campo { position: relative; display: flex; align-items: center; }
+.lrd input.lrd-input { width: 100%; box-sizing: border-box; padding: 14px 16px; color: #111113; background: #f0efea; border: 1px solid #e2e0d8; border-radius: 12px; font: inherit; font-size: 14px; transition: all .2s; }
+.lrd input.lrd-input::placeholder { color: #6b6860; }
+.lrd input.lrd-input:focus { outline: none; background: #fff; border-color: #111113; box-shadow: 0 0 0 4px rgba(17, 17, 19, .05); }
+.lrd input.lrd-input:disabled { opacity: .65; }
+.lrd-enlace { padding: 0; color: #111113; background: none; border: 0; font: inherit; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(17, 17, 19, .6); cursor: pointer; transition: color .3s; }
+.lrd-enlace:hover { color: #ea580c; text-decoration-color: #ea580c; }
+.lrd-ver { position: absolute; right: 8px; height: 36px; padding: 0 8px; }
+.lrd-olvido { min-height: 44px; display: inline-flex; align-items: center; }
+.lrd-boton { width: 100%; padding: 14px 24px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; background: #111113; border: 0; border-radius: 12px; font: 700 14px 'Plus Jakarta Sans', Manrope, sans-serif; letter-spacing: .02em; cursor: pointer; transition: all .2s; text-decoration: none; box-sizing: border-box; }
+.lrd-boton:hover:not(:disabled) { background: #1f1f23; }
+.lrd-boton:disabled { opacity: .85; cursor: not-allowed; }
+.lrd-boton--claro { color: #111113; background: #fff; border: 1px solid #e2e0d8; }
+.lrd-boton--claro:hover:not(:disabled) { background: #f0efea; }
+.lrd-giro { width: 16px; height: 16px; display: block; border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; border-radius: 50%; animation: lrd-giro .8s linear infinite; }
+@keyframes lrd-giro { to { transform: rotate(360deg); } }
+.lrd-aviso { margin: 0 0 20px; padding: 12px 16px; font-size: 13px; line-height: 1.4; font-weight: 500; border: 1px solid #fecdd3; background: #fff1f2; color: #881337; border-radius: 12px; }
+.lrd-aviso--ok { border-color: #a7f3d0; background: #ecfdf5; color: #064e3b; }
+.lrd-aviso--info { border-color: #e2e0d8; background: #f0efea; color: #111113; }
+.lrd-nota { margin: 18px 0 0; padding: 12px 14px; display: flex; gap: 8px; align-items: flex-start; color: #57534e; background: #f0efea; border-radius: 12px; font-size: 12.5px; line-height: 1.5; }
+.lrd-volver { min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.lrd-hecho h2 { margin: 12px 0 8px; font: 800 26px/1.2 'Plus Jakarta Sans', Manrope, sans-serif; }
+.lrd-hecho p { margin: 0 0 12px; color: #57534e; font-size: 15px; line-height: 1.6; }
+.lrd-hecho strong { color: #111113; }
+.lrd-sutil { display: block; margin-bottom: 20px; color: #57534e; font-size: 13px; }
+.lrd-rise { animation: lrd-rise .4s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes lrd-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 980px) {
+  .lrd-fotos { flex-basis: 100%; min-height: 42vh; }
+  .lrd-panel { flex-basis: 100%; margin-left: 0; margin-top: -20px; border-radius: 28px 28px 0 0; padding: 32px 24px; }
+  .lrd-leyenda { top: 20px; left: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .lrd *, .lrd-giro { animation: none !important; transition: none !important; } }

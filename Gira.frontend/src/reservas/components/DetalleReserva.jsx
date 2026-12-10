@@ -12,8 +12,6 @@ import {
   TEXTO_DIALOGO_CANCELAR_TITULO,
   TEXTO_DIALOGO_CANCELAR_CUERPO,
 } from '../reservasTextos.js';
-import Aviso from './Aviso.jsx';
-import PortadaReservas from './PortadaReservas.jsx';
 import { usePoliticasReserva } from '../hooks/usePoliticasReserva.js';
 
 const DURACION_BLOQUEO_429_MS = 10_000;
@@ -145,176 +143,111 @@ export default function DetalleReserva({ reserva, credenciales, onCancelada, onV
     }
   }
 
+  const activa = estadoActual === 'Confirmada' || estadoActual === 'EnCurso';
+  const filas = [
+    ['A nombre de', reserva.nombreCliente],
+    ['Fecha', formatearFechaCorta(reserva.fecha)],
+    ['Franja', `${reserva.franjaNombre} · ${formatearHora(reserva.franjaHoraInicio)} – ${formatearHora(reserva.franjaHoraFin)}`],
+    ['Personas', reserva.personas === 1 ? '1 persona' : `${reserva.personas} personas`],
+    ...(reserva.zonaNombre ? [[ETIQUETA_ZONA, reserva.zonaNombre]] : []),
+  ];
+
   return (
-    <>
-      <PortadaReservas activa="mi-reserva" corta>
-        <button type="button" className="reservas-portada-volver" onClick={onNueva}>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M11 6l-6 6 6 6" />
-          </svg>
-          Buscar otra reserva
-        </button>
+    <div className="mrd-subir mrd-detalle">
+      <button type="button" className="mrd-volver" onClick={onNueva}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+        Buscar otra reserva
+      </button>
 
-        <h1 ref={tituloRef} tabIndex={-1} className="reservas-hero-titulo reservas-hero-titulo--compacta">
-          Tu reserva, {primerNombre(reserva.nombreCliente)}
-        </h1>
-      </PortadaReservas>
+      <h1 ref={tituloRef} tabIndex={-1} className="mrd-titulo mrd-titulo--detalle">
+        Tu reserva,<br /><span>{primerNombre(reserva.nombreCliente)}.</span>
+      </h1>
 
-      <section className="reservas-tarjeta reservas-tarjeta--angosta reservas-tarjeta--sola reservas-tarjeta--detalle">
-        {estadoLocal === 'Cancelada' && (
-          <div ref={avisoExitoRef} tabIndex={-1} className="reservas-detalle-aviso-cancelada">
-            <Aviso tipo="exito">{TEXTO_RESERVA_CANCELADA}</Aviso>
-          </div>
-        )}
+      {estadoLocal === 'Cancelada' && (
+        <div ref={avisoExitoRef} tabIndex={-1} className="mrd-cancelada" role="status">{TEXTO_RESERVA_CANCELADA}</div>
+      )}
 
-        <div className="reservas-detalle-cabecera">
-          <div>
-            <span className="reservas-detalle-codigo-etiqueta">CÓDIGO DE RESERVA</span>
-            <span className="reservas-detalle-codigo-valor">{formatearCodigoVisual(reserva.codigo)}</span>
-          </div>
-          <span className="reservas-estado-pill" style={{ background: info.fondo, color: info.texto, '--reservas-punto-color': info.punto }}>
-            <span className="reservas-estado-punto" aria-hidden="true" />
-            {etiqueta}
-          </span>
+      <div className="mrd-codigo-fila">
+        <div>
+          <span className="mrd-etiqueta">Código de reserva</span>
+          <span className="mrd-codigo">{formatearCodigoVisual(reserva.codigo)}</span>
         </div>
+        <span className={`mrd-pill${activa ? ' mrd-pill--oscura' : ''}`}>
+          <span className="mrd-pill-punto" aria-hidden="true" />
+          {etiqueta}
+        </span>
+      </div>
 
-        <div className="reservas-codigo-perforado" aria-hidden="true">
-          <span className="reservas-codigo-perforado-linea" />
+      <dl className="mrd-datos">
+        {filas.map(([nombre, valor]) => (
+          <div key={nombre} className="mrd-dato">
+            <dt>{nombre}</dt>
+            <dd>{valor}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {info.puedeCancelar && !confirmando && (
+        <div className="mrd-cancelar-fila">
+          <span className="mrd-cancelar-texto"><strong>{textoLimiteCancelacion(politicas)}</strong></span>
+          <button ref={botonCancelarRef} type="button" className="mrd-boton mrd-boton--peligro" onClick={abrirDialogo}>
+            Cancelar reserva
+          </button>
         </div>
+      )}
 
-        <dl className="reservas-detalle-grid reservas-detalle-grid--acolchada">
-          <div className="reservas-detalle-item">
-            <span className="reservas-detalle-icono" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" />
-              </svg>
-            </span>
-            <div>
-              <dt className="reservas-detalle-etiqueta">A nombre de</dt>
-              <dd className="reservas-detalle-valor">{reserva.nombreCliente}</dd>
-            </div>
-          </div>
-          <div className="reservas-detalle-item">
-            <span className="reservas-detalle-icono" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="5" width="18" height="16" rx="2" />
-                <path d="M3 10h18M8 3v4M16 3v4" />
-              </svg>
-            </span>
-            <div>
-              <dt className="reservas-detalle-etiqueta">Fecha</dt>
-              <dd className="reservas-detalle-valor">{formatearFechaCorta(reserva.fecha)}</dd>
-            </div>
-          </div>
-          <div className="reservas-detalle-item">
-            <span className="reservas-detalle-icono" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-            </span>
-            <div>
-              <dt className="reservas-detalle-etiqueta">Franja</dt>
-              <dd className="reservas-detalle-valor">
-                {reserva.franjaNombre} · {formatearHora(reserva.franjaHoraInicio)} – {formatearHora(reserva.franjaHoraFin)}
-              </dd>
-            </div>
-          </div>
-          <div className="reservas-detalle-item">
-            <span className="reservas-detalle-icono" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="9" cy="8" r="3.5" />
-                <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.3 2.3 3.5 5.2" />
-              </svg>
-            </span>
-            <div>
-              <dt className="reservas-detalle-etiqueta">Personas</dt>
-              <dd className="reservas-detalle-valor">{reserva.personas === 1 ? '1 persona' : `${reserva.personas} personas`}</dd>
-            </div>
-          </div>
-          {reserva.zonaNombre && (
-            <div className="reservas-detalle-item">
-              <span className="reservas-detalle-icono" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-                  <circle cx="12" cy="10" r="2.5" />
-                </svg>
-              </span>
-              <div>
-                <dt className="reservas-detalle-etiqueta">{ETIQUETA_ZONA}</dt>
-                <dd className="reservas-detalle-valor">{reserva.zonaNombre}</dd>
-              </div>
-            </div>
+      {confirmando && (
+        <div
+          role="alertdialog"
+          aria-labelledby="reservas-dialogo-titulo"
+          aria-describedby="reservas-dialogo-texto"
+          aria-busy={cancelando}
+          className="mrd-dialogo mrd-subir"
+        >
+          <h2 id="reservas-dialogo-titulo">{TEXTO_DIALOGO_CANCELAR_TITULO}</h2>
+          <p id="reservas-dialogo-texto">{TEXTO_DIALOGO_CANCELAR_CUERPO}</p>
+
+          {errorCancelar && !TIPOS_409_CON_VOLVER_A_CONSULTAR.includes(errorCancelar.tipo) && (
+            <p className="mrd-error" role="alert">{errorCancelar.mensaje}</p>
           )}
-        </dl>
+          {errorCancelar && TIPOS_409_CON_VOLVER_A_CONSULTAR.includes(errorCancelar.tipo) && (
+            <p className="mrd-error" role="alert">
+              {errorCancelar.mensaje}{' '}
+              <button type="button" className="mrd-enlace" onClick={volverAConsultar} disabled={recargando}>
+                {recargando ? 'Consultando…' : 'Volver a consultar'}
+              </button>
+            </p>
+          )}
 
-        {info.puedeCancelar && !confirmando && (
-          <div className="reservas-detalle-nota-cancelar">
-            <span className="reservas-detalle-nota-cancelar-texto"><strong>{textoLimiteCancelacion(politicas)}</strong></span>
-            <button ref={botonCancelarRef} type="button" className="reservas-boton reservas-boton--chico reservas-boton--fantasma-error" onClick={abrirDialogo}>
-              Cancelar reserva
-            </button>
-          </div>
-        )}
-
-        {confirmando && (
-          <div className="reservas-detalle-dialogo-envoltura">
-            <div
-              role="alertdialog"
-              aria-labelledby="reservas-dialogo-titulo"
-              aria-describedby="reservas-dialogo-texto"
-              aria-busy={cancelando}
-              className="reservas-alertdialog"
+          <div className="mrd-dialogo-acciones">
+            <button
+              ref={botonMantenerRef}
+              type="button"
+              className="mrd-boton mrd-boton--claro"
+              onClick={cerrarDialogo}
+              disabled={cancelando}
             >
-              <h2 id="reservas-dialogo-titulo" className="reservas-alertdialog-titulo">{TEXTO_DIALOGO_CANCELAR_TITULO}</h2>
-              <p id="reservas-dialogo-texto" className="reservas-alertdialog-texto">{TEXTO_DIALOGO_CANCELAR_CUERPO}</p>
-
-              {errorCancelar && !TIPOS_409_CON_VOLVER_A_CONSULTAR.includes(errorCancelar.tipo) && (
-                <Aviso tipo={errorCancelar.tipo === '429' ? 'advertencia' : 'error'} rol={errorCancelar.tipo === '429' ? 'alert' : undefined}>
-                  {errorCancelar.mensaje}
-                </Aviso>
-              )}
-              {errorCancelar && TIPOS_409_CON_VOLVER_A_CONSULTAR.includes(errorCancelar.tipo) && (
-                <Aviso tipo="error">
-                  {errorCancelar.mensaje}{' '}
-                  <button type="button" className="reservas-boton reservas-boton--chico reservas-boton--secundario" onClick={volverAConsultar} disabled={recargando}>
-                    {recargando ? 'Consultando…' : 'Volver a consultar'}
-                  </button>
-                </Aviso>
-              )}
-
-              <div className="reservas-dialogo-acciones">
-                <button
-                  type="button"
-                  className="reservas-boton reservas-boton--chico reservas-boton--peligro"
-                  onClick={confirmarCancelacion}
-                  disabled={bloqueado429 || siempreFallara || cancelando}
-                >
-                  {cancelando ? 'Cancelando…' : 'Sí, cancelar reserva'}
-                </button>
-                <button
-                  ref={botonMantenerRef}
-                  type="button"
-                  className="reservas-boton reservas-boton--chico reservas-boton--secundario"
-                  onClick={cerrarDialogo}
-                  disabled={cancelando}
-                >
-                  Mantener mi reserva
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {estadoLocal === 'Cancelada' && (
-          <div className="reservas-detalle-accion-final">
-            <button type="button" className="reservas-boton reservas-boton--primario" onClick={() => navigate('/reservar')}>
-              Hacer una nueva reserva
+              Mantener mi reserva
+            </button>
+            <button
+              type="button"
+              className="mrd-boton"
+              onClick={confirmarCancelacion}
+              disabled={bloqueado429 || siempreFallara || cancelando}
+            >
+              {cancelando ? 'Cancelando…' : 'Sí, cancelar reserva'}
             </button>
           </div>
-        )}
-      </section>
-    </>
+        </div>
+      )}
+
+      {estadoLocal === 'Cancelada' && (
+        <button type="button" className="mrd-boton" onClick={() => navigate('/reservar')}>
+          Hacer una nueva reserva
+        </button>
+      )}
+    </div>
   );
 }

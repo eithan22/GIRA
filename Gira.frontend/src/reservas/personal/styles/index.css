@@ -13,10 +13,10 @@
   border-radius: var(--reservas-radio-grande);
 }
 
-/* Anillo de foco más visible solo en estas pantallas: el de Eithan (#b9aef5) da 2,01:1 sobre blanco; el
+/* Anillo de foco más visible solo en estas pantallas: el de Eithan (#cbd2e0) da 2,01:1 sobre blanco; el
    morado fuerte da 6,38:1 sobre blanco y 5,29:1 o más sobre los fondos de estado. La doble clase gana a
    .reservas-raiz de Eithan sin depender del orden de carga. */
-.reservas-raiz.reservas-personal { --reservas-foco: #5948d3; }
+.reservas-raiz.reservas-personal { --reservas-foco: #8b93a5; }
 
 /* El shell de Seguridad ya rellena la página (30 px en escritorio, 17 o 12 px en móvil): el relleno
    propio es menor para no restar ancho a las tablas. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatearHora } from '../../reservasFormato.js';
+import CalendarioAgenda from '../components/CalendarioAgenda.jsx';
 import EstadoPagina from '../components/EstadoPagina.jsx';
 import FiltroEstadoSalon from '../components/FiltroEstadoSalon.jsx';
 import PaginaPersonal from '../components/PaginaPersonal.jsx';
@@ -18,7 +19,6 @@ import {
   filtrarZonasPorEstado,
   franjaPorDefecto,
   puedeRegistrarVisita,
-  sumarDias,
 } from '../reservasPersonalFormato.js';
 import {
   AYUDA_ACTUALIZAR_CADA_60,
@@ -109,40 +109,10 @@ export default function MapaPersonal() {
 
   return (
     <PaginaPersonal clave="mapa" tituloRef={tituloRef}>
+      <div className="reservas-agenda-cols">
+      <div className="reservas-agenda-principal">
       <div className="reservas-personal-tarjeta reservas-personal-filtros">
         <div className="reservas-personal-filtros-grid">
-          <div className="reservas-campo">
-            <label className="reservas-campo-etiqueta" htmlFor="mapa-fecha">Fecha</label>
-            <div className="reservas-personal-fecha">
-              <button
-                type="button"
-                className="reservas-personal-icono-boton"
-                aria-label="Día anterior"
-                onClick={() => setFecha(sumarDias(fecha, -1))}
-                disabled={!esFechaIso(fecha)}
-              >‹</button>
-              <input
-                id="mapa-fecha"
-                type="date"
-                className="reservas-input"
-                value={fecha}
-                onChange={(evento) => { if (esFechaIso(evento.target.value)) setFecha(evento.target.value); }}
-              />
-              <button
-                type="button"
-                className="reservas-personal-icono-boton"
-                aria-label="Día siguiente"
-                onClick={() => setFecha(sumarDias(fecha, 1))}
-                disabled={!esFechaIso(fecha)}
-              >›</button>
-              <button
-                type="button"
-                className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
-                onClick={() => setFecha(hoy)}
-              >Hoy</button>
-            </div>
-          </div>
-
           <div className="reservas-campo">
             <label className="reservas-campo-etiqueta" htmlFor="mapa-franja">Franja</label>
             <select
@@ -211,7 +181,6 @@ export default function MapaPersonal() {
 
       {mapa && (
         <div className="reservas-personal-mapa" aria-busy={mesas.estado === 'cargando' ? 'true' : 'false'}>
-          <ResumenMapa mapa={mapa} />
           {/* Encabezado de nivel 2 (oculto) para que las zonas (h3) no salten desde el h1 de la página. */}
           <h2 className="reservas-solo-lectores">Mesas</h2>
           {!puedeVisita && <p className="reservas-campo-ayuda">{TEXTO_VISITA_NO_DISPONIBLE}</p>}
@@ -232,6 +201,13 @@ export default function MapaPersonal() {
           ))}
         </div>
       )}
+
+      </div>
+      <aside className="reservas-agenda-lateral">
+        <CalendarioAgenda fecha={fecha} onElegir={(nueva) => { if (esFechaIso(nueva)) setFecha(nueva); }} />
+        {mapa && <ResumenMapa mapa={mapa} />}
+      </aside>
+      </div>
 
       {panel?.tipo === 'reserva' && (
         <PanelDetalleReserva

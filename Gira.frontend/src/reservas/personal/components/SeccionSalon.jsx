@@ -78,16 +78,26 @@ export default function SeccionSalon({
     <>
       <button
         type="button"
-        className="reservas-boton reservas-boton--chico reservas-boton--secundario reservas-personal-boton-auto"
+        className="reservas-icono-accion"
+        title={TEXTO_EDITAR}
         onClick={(evento) => abrir({ tipo: 'editar', item: fila }, evento.currentTarget)}
         aria-label={`${TEXTO_EDITAR} ${textos.singular} ${nombreDe(fila)}`}
-      >{TEXTO_EDITAR}</button>
+      >
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+      </button>
       <button
         type="button"
-        className={`reservas-boton reservas-boton--chico ${fila.activa ? 'reservas-boton--fantasma-error' : 'reservas-boton--secundario'} reservas-personal-boton-auto`}
+        className={`reservas-icono-accion${fila.activa ? ' reservas-icono-accion--peligro' : ''}`}
+        title={fila.activa ? TEXTO_DESACTIVAR : TEXTO_REACTIVAR}
         onClick={(evento) => abrir({ tipo: 'estado', item: fila }, evento.currentTarget)}
         aria-label={`${fila.activa ? TEXTO_DESACTIVAR : TEXTO_REACTIVAR} ${textos.singular} ${nombreDe(fila)}`}
-      >{fila.activa ? TEXTO_DESACTIVAR : TEXTO_REACTIVAR}</button>
+      >
+        {fila.activa ? (
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18.4 6.6a9 9 0 1 1-12.8 0" /><path d="M12 2v10" /></svg>
+        ) : (
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+        )}
+      </button>
     </>
   );
 

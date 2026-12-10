@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
-import Icon from '../components/Icon.jsx';
+import LoginShell from '../components/LoginShell.jsx';
 
 export default function Login() {
   const { user, login, sessionError, clearUser } = useAuth();
@@ -43,36 +43,35 @@ export default function Login() {
     }
   }
 
+  const aviso = error || sessionError;
+
   return (
-    <main className="login-screen">
-      <section className="login-visual">
-        <a href="/" className="brand login-brand"><span className="brand-mark">G</span><span className="brand-name">GIRA<span>.</span></span></a>
-        <div className="login-art">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="login-art-card"><div className="art-lock"><Icon name="shield" size={31} /></div><span className="eyebrow">PROTECCIÓN INTELIGENTE</span><h2>El control empieza<br />con un acceso seguro.</h2><p>Un espacio de trabajo diseñado para tu equipo y protegido por tus permisos.</p><div className="art-lines"><span /><span /><span /></div></div>
-          <span className="floating-chip chip-one"><span className="status-dot" /> Acceso verificado</span><span className="floating-chip chip-two"><Icon name="key" size={15} /> Control por roles</span>
+    <LoginShell>
+      <div className="lrd-rise">
+        <div className="lrd-cabecera">
+          <h1 className="lrd-titulo">Iniciar sesión</h1>
+          <p className="lrd-texto">Usa el correo y la contraseña que te dio el administrador.</p>
         </div>
-        <div className="login-visual-footer"><span>GESTIÓN INTELIGENTE</span><span>© GIRA 2026</span></div>
-      </section>
-      <section className="login-main">
-        <div className="login-form-wrap enter">
-          <div className="login-mobile-brand"><span className="brand-mark">G</span><span className="brand-name">GIRA<span>.</span></span></div>
-          <div className="login-heading"><span className="eyebrow">BIENVENIDO DE NUEVO</span><h1>Inicia sesión</h1><p>Ingresa tus credenciales para acceder a tu espacio.</p></div>
-          {location.state?.notice && <div className="form-error" role="status"><span>!</span>{location.state.notice}</div>}
-          <form className="login-form" onSubmit={submit}>
-            <label className="field-label" htmlFor="email">Correo electrónico</label>
-            <div className="input-wrap"><span className="input-leading">✉</span><input id="email" type="email" autoComplete="username" placeholder="nombre@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
-            <div className="password-label-row"><label className="field-label" htmlFor="password">Contraseña</label><span className="field-hint">Acceso protegido</span></div>
-            <div className="input-wrap"><Icon className="input-leading-icon" name="lock" size={16} /><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Ingresa tu contraseña" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={1} /><button className="input-action" type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}><Icon name="eye" size={17} /></button></div>
-            {(error || sessionError) && <div className="form-error" role="alert"><span>!</span>{error || sessionError}</div>}
-            <button className="button button-primary login-submit" type="submit" disabled={loading}>{loading ? <><span className="button-spinner" /> Verificando…</> : <>Entrar a GIRA <Icon name="arrow" size={16} /></>}</button>
-          </form>
-          <p className="login-help"><Link className="text-link" to="/recuperar-password">¿Olvidaste tu contraseña?</Link></p>
-          <p className="login-security"><Icon name="shield" size={15} /> Tu sesión está protegida y tus accesos son monitoreados.</p>
-          <Link to="/login" className="sr-only">Inicio de sesión</Link>
-        </div>
-      </section>
-    </main>
+        {location.state?.notice && <p className="lrd-aviso lrd-aviso--info" role="status">{location.state.notice}</p>}
+        {aviso && <p className="lrd-aviso" role="alert">{aviso}</p>}
+        <form className="lrd-form" onSubmit={submit}>
+          <div>
+            <label className="lrd-etiqueta" htmlFor="email">Correo electrónico</label>
+            <input className="lrd-input" id="email" type="email" autoComplete="username" placeholder="nombre@restaurante.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div>
+            <label className="lrd-etiqueta" htmlFor="password">Contraseña</label>
+            <div className="lrd-campo">
+              <input className="lrd-input" id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={1} style={{ paddingRight: 84 }} />
+              <button className="lrd-enlace lrd-ver" type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
+            </div>
+          </div>
+          <div><Link className="lrd-enlace lrd-olvido" to="/recuperar-password">¿Olvidaste tu contraseña?</Link></div>
+          <button className="lrd-boton" type="submit" disabled={loading}>{loading ? <><span className="lrd-giro" aria-hidden="true" /> Verificando credenciales…</> : 'Iniciar sesión'}</button>
+        </form>
+        <Link to="/login" className="sr-only">Inicio de sesión</Link>
+      </div>
+    </LoginShell>
   );
 }
 

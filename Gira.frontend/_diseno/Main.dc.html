@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GIRA · Iniciar sesión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,sans-serif;background:#0B0B0D;color:#111113;-webkit-font-smoothing:antialiased}
+.fld{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:12px;background:#F0EFEA;border:1px solid #E2E0D8;font:inherit;font-size:14px;color:#111113;transition:all .2s}
+.fld::placeholder{color:#6B6860}
+.fld:focus{outline:none;background:#fff;border-color:#111113;box-shadow:0 0 0 4px rgba(17,17,19,.05)}
+.lnk{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:500;color:#111113;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(17,17,19,.6);cursor:pointer;transition:color .3s}
+.lnk:hover{color:#EA580C;text-decoration-color:#EA580C}
+.btn{width:100%;border:0;border-radius:12px;padding:14px 24px;background:#111113;color:#fff;font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;font-size:14px;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s}
+.btn:hover{background:#1F1F23}
+button:focus-visible,a:focus-visible{outline:2px solid #111113;outline-offset:3px}
+.pic button:focus-visible{outline-color:#fff}
+.rise{animation:rise .4s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:980px){.pic{flex-basis:100% !important;min-height:42vh !important}.frm{flex-basis:100% !important;margin-left:0 !important;margin-top:-20px !important;border-radius:28px 28px 0 0 !important}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-wrap:wrap;background:#0B0B0D;overflow:hidden">
+
+  <section class="pic" aria-label="Fotografías del restaurante" style="flex:53 1 520px;position:relative;min-height:100vh;background:#0B0B0D;overflow:hidden">
+    <div style="{{st0}}"><img src="/_blob/c1af5dbaa046ec65ccf40f4c921ed4f6" alt="Un anfitrión sonríe mientras registra una reserva en una tableta, en el atril de entrada del comedor." style="width:100%;height:100%;object-fit:cover;object-position:62% 35%;display:block"></div>
+    <div style="{{st1}}"><img src="/_blob/420441b755204d4e7f0dfdf077f303e8" alt="Las manos de un cocinero sirven con una cuchara mientras sube vapor de una olla." style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block"></div>
+    <div style="{{st2}}"><img src="/_blob/5b5f4860374b76c9da026b0548ea9455" alt="Un cocinero revisa el inventario con una tablilla en la despensa, entre estantes con frascos." style="width:100%;height:100%;object-fit:cover;object-position:35% 50%;display:block"></div>
+    <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.75),rgba(0,0,0,.15) 50%,rgba(0,0,0,.25))"></div>
+
+    <div style="position:absolute;top:36px;left:40px;z-index:10">
+      <span style="{{captionStyle}}">{{caption}}</span>
+    </div>
+
+    <div style="position:absolute;left:28px;right:40px;bottom:24px;z-index:10;display:flex;align-items:center;gap:12px">
+      <div style="display:flex;align-items:center">
+        <sc-for list="{{dots}}" as="d" hint-placeholder-count="3">
+          <button type="button" onClick="{{d.pick}}" aria-label="{{d.label}}" aria-current="{{d.current}}" style="width:28px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="{{d.dot}}"></span></button>
+        </sc-for>
+      </div>
+      <button type="button" onClick="{{togglePlay}}" style="height:44px;padding:0 4px;border:0;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.7);cursor:pointer">{{playLabel}}</button>
+    </div>
+  </section>
+
+  <main class="frm" style="flex:48 1 460px;min-width:0;position:relative;z-index:20;box-sizing:border-box;margin-left:-16px;background:#FAF9F6;border-radius:30px 0 0 30px;box-shadow:-20px 0 50px rgba(0,0,0,.45);padding:40px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:24px">
+
+    <header style="display:flex;justify-content:flex-end">
+      <a href="#inicio" aria-label="GIRA, inicio" style="display:inline-flex;align-items:center;min-height:44px"><img src="/_blob/53edc9687e7e86c598840a88aeba6993" alt="GIRA" style="height:48px;width:auto;display:block"></a>
+    </header>
+
+    <div style="width:100%;max-width:410px;margin:0 auto;padding:32px 0">
+
+      <sc-if value="{{showLogin}}" hint-placeholder-val="{{ true }}">
+        <div class="rise">
+          <div style="margin-bottom:28px">
+            <h1 style="margin:0 0 10px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:32px;line-height:1.2;letter-spacing:-0.01em">Iniciar sesión</h1>
+            <p style="margin:0;font-size:15px;line-height:1.6;color:#57534E">Usa el correo y la contraseña que te dio el administrador.</p>
+          </div>
+
+          <sc-if value="{{hasStatus}}" hint-placeholder-val="{{ false }}">
+            <p role="status" style="{{statusStyle}}">{{statusText}}</p>
+          </sc-if>
+
+          <form onSubmit="{{submit}}" style="display:flex;flex-direction:column;gap:20px" novalidate>
+            <div>
+              <label for="email" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Correo electrónico</label>
+              <input class="fld" id="email" type="email" autocomplete="email" placeholder="nombre@restaurante.com" value="{{email}}" onInput="{{setEmail}}">
+            </div>
+            <div>
+              <label for="password" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Contraseña</label>
+              <div style="position:relative;display:flex;align-items:center">
+                <input class="fld" id="password" type="{{passType}}" autocomplete="current-password" placeholder="••••••••" value="{{password}}" onInput="{{setPassword}}" style="padding-right:84px">
+                <button type="button" class="lnk" onClick="{{togglePass}}" aria-pressed="{{passShown}}" style="position:absolute;right:8px;height:36px;padding:0 8px">{{passLabel}}</button>
+              </div>
+            </div>
+            <div><button type="button" class="lnk" onClick="{{goRecovery}}" style="min-height:44px">¿Olvidaste tu contraseña?</button></div>
+            <button type="submit" class="btn" style="{{submitStyle}}">
+              <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .8s linear infinite;display:block"></span></sc-if>
+              <span>{{submitLabel}}</span>
+            </button>
+          </form>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showRecovery}}" hint-placeholder-val="{{ false }}">
+        <div class="rise">
+          <div style="margin-bottom:24px">
+            <button type="button" class="lnk" onClick="{{goLogin}}" style="min-height:44px;color:#57534E;font-weight:600">← Volver a iniciar sesión</button>
+            <h2 style="margin:12px 0 8px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:26px;line-height:1.2;letter-spacing:-0.01em">Recuperar acceso</h2>
+            <p style="margin:0;font-size:14px;line-height:1.6;color:#57534E">Ingresa tu correo registrado y enviaremos una solicitud de restablecimiento al administrador del restaurante.</p>
+          </div>
+          <sc-if value="{{hasRecStatus}}" hint-placeholder-val="{{ false }}">
+            <p role="status" style="{{recStatusStyle}}">{{recStatusText}}</p>
+          </sc-if>
+          <form onSubmit="{{submitRecovery}}" style="display:flex;flex-direction:column;gap:16px" novalidate>
+            <div>
+              <label for="recovery-email" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">Correo electrónico</label>
+              <input class="fld" id="recovery-email" type="email" placeholder="nombre@restaurante.com" value="{{recEmail}}" onInput="{{setRecEmail}}">
+            </div>
+            <button type="submit" class="btn">Solicitar restablecimiento</button>
+          </form>
+        </div>
+      </sc-if>
+    </div>
+
+    <footer style="width:100%;max-width:430px;margin:0 auto;text-align:center">
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#57534E">¿No tienes cuenta? Pídesela al administrador. Si quieres reservar una mesa, <button type="button" onClick="{{openModal}}" style="background:none;border:0;padding:0;font:inherit;font-weight:600;color:#111113;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(17,17,19,.7);cursor:pointer">hazlo aquí.</button></p>
+    </footer>
+  </main>
+
+  <sc-if value="{{showModal}}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-modal="true" aria-labelledby="booking-title" style="position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.65);overflow-y:auto">
+      <div class="rise" style="background:#FAF9F6;border:1px solid #E2E0D8;border-radius:24px;max-width:448px;width:100%;box-sizing:border-box;padding:32px;box-shadow:0 25px 50px rgba(0,0,0,.35)">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px">
+          <div>
+            <span style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#C2410C">GIRA • Reservas</span>
+            <h2 id="booking-title" style="margin:4px 0 0;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:24px">Reservar una mesa</h2>
+            <p style="margin:4px 0 0;font-size:13px;color:#57534E">Selecciona fecha, horario y número de comensales.</p>
+          </div>
+          <button type="button" class="lnk" onClick="{{closeModal}}" style="min-height:44px;font-size:12px;font-weight:600;color:#57534E">Cerrar</button>
+        </div>
+        <sc-if value="{{hasFeedback}}" hint-placeholder-val="{{ false }}">
+          <p role="status" style="margin:0 0 16px;padding:14px;border-radius:12px;font-size:13px;font-weight:500;background:#ECFDF5;border:1px solid #A7F3D0;color:#064E3B">{{feedback}}</p>
+        </sc-if>
+        <form onSubmit="{{submitBooking}}" style="display:flex;flex-direction:column;gap:16px">
+          <div>
+            <label for="guest-name" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Nombre completo</label>
+            <input class="fld" id="guest-name" type="text" placeholder="Ej. Camila Fernández" value="{{bookName}}" onInput="{{setBookName}}">
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div>
+              <label for="booking-date" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Fecha</label>
+              <input class="fld" id="booking-date" type="date" value="{{bookDate}}" onInput="{{setBookDate}}">
+            </div>
+            <div>
+              <label for="booking-time" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Hora</label>
+              <select class="fld" id="booking-time" value="{{bookTime}}" onChange="{{setBookTime}}">
+                <option value="13:30">13:30 — Almuerzo</option>
+                <option value="14:30">14:30 — Almuerzo</option>
+                <option value="20:00">20:00 — Cena</option>
+                <option value="21:00">21:00 — Cena</option>
+                <option value="22:00">22:00 — Cena</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div>
+              <label for="booking-guests" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Personas</label>
+              <select class="fld" id="booking-guests" value="{{bookGuests}}" onChange="{{setBookGuests}}">
+                <option value="2">2 personas</option>
+                <option value="4">4 personas</option>
+                <option value="6">6 personas</option>
+                <option value="8">8 personas</option>
+              </select>
+            </div>
+            <div>
+              <label for="booking-zone" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Ambiente</label>
+              <select class="fld" id="booking-zone" value="{{bookZone}}" onChange="{{setBookZone}}">
+                <option value="Salón Principal">Salón Principal</option>
+                <option value="Terraza Nocturna">Terraza Nocturna</option>
+                <option value="Barra Gastronómica">Barra Gastronómica</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn" style="margin-top:8px;font-size:14px">Confirmar reserva</button>
+        </form>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vista":{"editor":"enum","default":"login","options":["login","recuperar","reserva"],"section":"Pantalla"},"segundosPorFoto":{"editor":"float","default":5.5,"min":2,"max":12,"step":0.5,"unit":"s","section":"Ruleta"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    idx: 0, playing: true, view: 'login', modal: false,
+    email: '', password: '', shown: false, loading: false, status: null,
+    recEmail: '', recStatus: null,
+    bookName: '', bookDate: new Date().toISOString().slice(0, 10), bookTime: '20:00', bookGuests: '4', bookZone: 'Salón Principal', feedback: ''
+  };
+  componentDidMount() {
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.reduce = reduce;
+    if (reduce) this.setState({ playing: false }); else this.schedule();
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  schedule() {
+    clearTimeout(this.timer);
+    const ms = Math.max(2, Number(this.props.segundosPorFoto ?? 5.5)) * 1000;
+    this.timer = setTimeout(() => {
+      if (this.state.playing) { this.setState({ idx: (this.state.idx + 1) % 3 }); this.schedule(); }
+    }, ms);
+  }
+  go(i) { this.setState({ idx: i }); if (this.state.playing) this.schedule(); }
+  slideStyle(i) {
+    const on = i === this.state.idx;
+    const t = this.reduce ? 'none' : (on ? 'scale(1)' : 'scale(1.07)');
+    return 'position:absolute;inset:0;opacity:' + (on ? 1 : 0) + ';transform:' + t + ';transition:opacity 1.4s cubic-bezier(0.22,1,0.36,1),transform 9s cubic-bezier(0.25,0.46,0.45,0.94)';
+  }
+  box(type) {
+    const ok = type === 'success';
+    return 'margin:0 0 20px;padding:12px 16px;border-radius:12px;font-size:13px;line-height:1.4;font-weight:500;border:1px solid ' + (ok ? '#A7F3D0' : '#FECDD3') + ';background:' + (ok ? '#ECFDF5' : '#FFF1F2') + ';color:' + (ok ? '#064E3B' : '#881337');
+  }
+  renderVals() {
+    const s = this.state, v = this.props.vista ?? 'login';
+    const caps = ['01 — Reservas', '02 — Cocina', '03 — Inventario'];
+    const inRec = v === 'recuperar' || s.view === 'recovery';
+    return {
+      st0: this.slideStyle(0), st1: this.slideStyle(1), st2: this.slideStyle(2),
+      caption: caps[s.idx],
+      captionStyle: 'display:inline-block;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.9);background:rgba(0,0,0,.3);backdrop-filter:blur(12px);padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.15)',
+      dots: caps.map((c, i) => ({
+        label: 'Mostrar imagen ' + (i + 1), current: i === s.idx ? 'true' : 'false', pick: () => this.go(i),
+        dot: 'display:block;height:6px;border-radius:999px;background:#fff;transition:all .5s;width:' + (i === s.idx ? 32 : 8) + 'px;opacity:' + (i === s.idx ? 1 : 0.55)
+      })),
+      playLabel: s.playing ? 'Pausar' : 'Reanudar',
+      togglePlay: () => { const p = !s.playing; this.setState({ playing: p }); if (p) this.schedule(); else clearTimeout(this.timer); },
+
+      showLogin: !inRec, showRecovery: inRec,
+      goRecovery: () => this.setState({ view: 'recovery', recEmail: s.recEmail || s.email }),
+      goLogin: () => this.setState({ view: 'login', recStatus: null }),
+      email: s.email, password: s.password,
+      passType: s.shown ? 'text' : 'password', passShown: s.shown ? 'true' : 'false', passLabel: s.shown ? 'Ocultar' : 'Mostrar',
+      setEmail: (e) => this.setState({ email: e.target.value }),
+      setPassword: (e) => this.setState({ password: e.target.value }),
+      togglePass: () => this.setState({ shown: !s.shown }),
+      hasStatus: !!s.status, statusText: s.status ? s.status.text : '', statusStyle: this.box(s.status ? s.status.type : 'error'),
+      loading: s.loading, submitLabel: s.loading ? 'Verificando credenciales...' : 'Iniciar sesión', submitStyle: s.loading ? 'opacity:.85' : '',
+      submit: (e) => {
+        e.preventDefault();
+        const em = s.email.trim(), pw = s.password.trim();
+        if (!em || !em.includes('@')) return this.setState({ status: { type: 'error', text: 'Ingresa un correo electrónico válido proporcionado por el administrador.' } });
+        if (pw.length < 4) return this.setState({ status: { type: 'error', text: 'Por favor, ingresa tu contraseña para continuar.' } });
+        this.setState({ loading: true });
+        setTimeout(() => this.setState({ loading: false, status: { type: 'success', text: 'Acceso autorizado para ' + em + '. Redirigiendo al panel de salón...' } }), 1000);
+      },
+
+      recEmail: s.recEmail, setRecEmail: (e) => this.setState({ recEmail: e.target.value }),
+      hasRecStatus: !!s.recStatus, recStatusText: s.recStatus ? s.recStatus.text : '', recStatusStyle: this.box(s.recStatus ? s.recStatus.type : 'error'),
+      submitRecovery: (e) => {
+        e.preventDefault();
+        const em = s.recEmail.trim();
+        if (!em || !em.includes('@')) return this.setState({ recStatus: { type: 'error', text: 'Escribe un correo electrónico válido.' } });
+        this.setState({ recStatus: { type: 'success', text: 'Solicitud enviada. El administrador recibió el aviso para restablecer la clave de ' + em + '.' } });
+      },
+
+      showModal: v === 'reserva' || s.modal,
+      openModal: () => this.setState({ modal: true, feedback: '' }),
+      closeModal: () => this.setState({ modal: false }),
+      bookName: s.bookName, bookDate: s.bookDate, bookTime: s.bookTime, bookGuests: s.bookGuests, bookZone: s.bookZone,
+      setBookName: (e) => this.setState({ bookName: e.target.value }),
+      setBookDate: (e) => this.setState({ bookDate: e.target.value }),
+      setBookTime: (e) => this.setState({ bookTime: e.target.value }),
+      setBookGuests: (e) => this.setState({ bookGuests: e.target.value }),
+      setBookZone: (e) => this.setState({ bookZone: e.target.value }),
+      hasFeedback: !!s.feedback, feedback: s.feedback,
+      submitBooking: (e) => {
+        e.preventDefault();
+        const n = s.bookName.trim(); if (!n) return;
+        this.setState({ feedback: 'Reserva confirmada para ' + n + ' (' + s.bookGuests + ' personas) a las ' + s.bookTime + ' en ' + s.bookZone + '.', bookName: '' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

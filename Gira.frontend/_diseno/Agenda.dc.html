@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Agenda de reservas · GIRA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,sans-serif;background:#F6F5F1;color:#0F172A;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.dsp{font-family:"Plus Jakarta Sans",sans-serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.card{background:#FFFFFF;border:1px solid #E7E5DF;border-radius:22px}
+.eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#5A6275}
+.lb{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6275}
+.btn{height:38px;padding:0 16px;border-radius:10px;border:1.5px solid #0F172A;font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#0F172A;color:#FFFFFF;white-space:nowrap;transition:background .15s;text-decoration:none}
+.btn:hover:not([disabled]){background:#2A2A2E}
+.btn[disabled]{background:#E7E5DF;border-color:#E7E5DF;color:#5A6275;cursor:not-allowed}
+.btn.sec{background:transparent;border-color:#0F172A;color:#0F172A}.btn.sec:hover:not([disabled]){background:#EDEAE5}
+.btn.danger{background:transparent;color:#B42333;border-color:#E79AA5}.btn.danger:hover:not([disabled]){background:#FFE3E8}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg a,.seg button{box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#EDEAE5;color:#2B3447;font-size:14px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;transition:background .15s}
+.seg a:hover,.seg button:hover{background:#DDDBD4}
+.seg a[aria-current="page"],.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:#0F172A;color:#FFFFFF}
+.th{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6275;text-align:left;padding:12px 14px;border-bottom:1px solid #E7E5DF;white-space:nowrap}
+.td{padding:14px;border-bottom:1px solid #EEEDE8;font-size:14px;vertical-align:middle}
+tr.fila:hover .td{background:#F6F5F1}
+table{border-collapse:collapse;width:100%}
+.pill{box-sizing:border-box;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;display:block}
+.fld{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid #8B93A5;background:#F4F3EE;font-size:14px;font-weight:500;box-sizing:border-box}
+.fld:focus{outline:none;border-color:#0F172A;box-shadow:0 0 0 3px rgba(17,17,19,.12)}
+.fld::placeholder{color:#6B7385}
+.fld[aria-invalid="true"]{border-color:#D2364A;background:#FFF1F3}
+.fld[aria-invalid="true"]:focus{box-shadow:0 0 0 3px rgba(179,55,45,.18)}
+.lnk{background:none;border:0;padding:0 6px;min-height:44px;font-size:14px;font-weight:700;color:#0F172A;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.nv a{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:12px;color:#CBD2E0;text-decoration:none;font-size:14px;font-weight:500;transition:background .15s}
+.nv a:hover{background:#172031;color:#FFFFFF}
+.nv a[aria-current="page"]{background:#FFFFFF;color:#0F172A;font-weight:600}
+.nv small{font-size:12px;color:#8791A5}
+.nv a[aria-current="page"] small{color:#5A6275}
+.pt{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.pt i{width:7px;height:7px;border-radius:50%;display:block}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #0F172A;outline-offset:3px}
+.dark a:focus-visible,.dark button:focus-visible{outline-color:#FFFFFF}
+.rise{animation:rise .3s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.drawer{animation:slide .28s cubic-bezier(.16,1,.3,1) both}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr) !important}.side{display:none !important}.hide-m{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+html,body{background:#F6F5F1}
+.n3{display:flex;align-items:center;gap:10px;min-height:34px;padding:0 10px;border-radius:8px;color:#AAB3C5;text-decoration:none;font-size:13px;font-weight:500;transition:background .15s,color .15s}
+.n3:hover{background:#172031;color:#F2F5FA}
+.n3[aria-current="page"]{background:#1B2435;color:#FFFFFF;font-weight:600}
+.n3 svg{width:16px;height:16px}
+.seg.sm{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#EDEAE5;border:0}
+.seg.sm a,.seg.sm button{min-height:30px;padding:0 12px;font-size:12.5px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;color:#5A6275;text-decoration:none;font-weight:500;border:1px solid transparent;background:transparent}
+.seg.sm a[aria-current="page"]{background:#FFFFFF;color:#0F172A;border-color:#E3E1DB;font-weight:600}
+.c3{background:#FFFFFF;border:1px solid #E7E5DF;border-radius:14px}
+.c3d{background:#0F172A;color:#fff;border-radius:14px}
+.rw{display:grid;align-items:center;gap:14px;padding:11px 14px;border-top:1px solid #EEEDE8}
+.rw:hover{background:#FAFAF7}
+.cb{width:32px;height:32px;border-radius:50%;border:0;background:transparent;font-size:12.5px;font-weight:600;color:#0F172A;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.cb:hover{background:#EEF1FA}
+.btn{background:#0F172A !important;color:#FFFFFF !important;border:1px solid #0F172A !important;border-radius:8px !important;min-height:34px !important;height:auto !important;font-size:13px !important;font-weight:600 !important}
+.btn:hover{background:#1B2435 !important}
+.ibt{background:none;border:0;width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#8B93A5;cursor:pointer;padding:0}.ibt:hover{background:#F4F5FA;color:#0F172A}.ibt:focus-visible{outline:2px solid #0F172A;outline-offset:1px}.btn.sec{background:#FFFFFF !important;color:#0F172A !important;border:1px solid #DDDBD4 !important}
+.btn.sec:hover{background:#F6F5F1 !important}
+.btn.danger{background:#FFFFFF !important;color:#B42333 !important;border:1px solid #F3C9CF !important}
+.fld{border-radius:8px !important;border:1px solid #DDDBD4 !important;background:#FFFFFF !important;min-height:36px;font-size:13px !important}
+.fld:focus{border-color:#0F172A !important;outline:2px solid #CBD2E0 !important}
+.pill{border-radius:999px;font-size:11px;font-weight:600}
+@media (max-width:1280px){.cols3{grid-template-columns:minmax(0,1fr) !important}}
+.seg-b{box-sizing:border-box;min-height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;transition:background .15s,border-color .15s}
+.seg-b:hover{border-color:#0F172A !important}
+.drawer .lb{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:700;color:#0F172A}.drawer .lb.eyb{text-transform:uppercase;letter-spacing:.12em;font-size:9.5px;font-weight:700;color:#5A6275}</style>
+</helmet>
+<style>
+.campana3{position:relative}.campana3 summary::-webkit-details-marker{display:none}.campana3 summary:hover{background:#F4F5FA}
+.campana3-b{position:absolute;right:0;top:40px;width:340px;background:#FFFFFF;border:1px solid #E7E5DF;border-radius:12px;box-shadow:0 18px 50px rgba(15,23,42,.18);z-index:40;overflow:hidden}
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800&display=swap');
+.sw3{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:8px 10px;border-radius:10px;background:#172031;color:#F2F5FA}
+.sw3 .av{width:26px;height:26px;border-radius:7px;background:#2D5BEB;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 26px}
+.sw3 b{display:block;font-size:12.5px;font-weight:600;line-height:1.2}.sw3 small{display:block;font-size:10.5px;color:#8791A5;line-height:1.3}
+.nb3{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5484D;color:#FFFFFF;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.sn3{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#121B2E;color:#AAB3C5;border:1px solid #1B2435}
+.sn3 strong{display:flex;align-items:center;gap:6px;font-size:12px;color:#FFFFFF;margin:0 0 3px}.sn3 p{margin:0;font-size:11px;line-height:1.45;color:#8791A5}
+.pf3{display:flex;align-items:center;gap:9px;margin:0 0 4px;padding:6px 4px;border-radius:8px;color:#FFFFFF;text-decoration:none}
+.pf3 .av{width:28px;height:28px;border-radius:50%;background:#2B3447;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 28px}
+.pf3 b{display:block;font-size:12.5px;line-height:1.2;font-weight:600}.pf3 small{display:block;font-size:10.5px;color:#8791A5}
+.cap3{color:#6B7488;margin:14px 0 6px 4px;font-size:9.5px;letter-spacing:.09em;font-weight:600;text-transform:uppercase}
+.bc3{display:flex;align-items:center;gap:6px;font-size:12px;color:#8B93A5}.bc3 strong{color:#0F172A;font-weight:600}
+</style><div class="frame3" style="display:flex;min-height:100vh;background:#F6F5F1">
+  <aside class="dark side" aria-label="Menú de GIRA" style="flex:0 0 204px;box-sizing:border-box;background:#0F172A;padding:16px 12px 12px;display:flex;flex-direction:column">
+    <a href="Inicio.dc.html" aria-label="GIRA, inicio" style="text-decoration:none;display:inline-flex;align-items:center;min-height:36px;padding:0 6px;margin-bottom:14px"><span aria-label="GIRA" style="font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:22px;letter-spacing:.02em;color:#FFFFFF;display:inline-flex;align-items:center">G<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="margin:0 1px"><path d="M2 1v6a2 2 0 0 0 4 0V1M4 1v18M10 1c-2 2-2 6 0 8v10"/></svg>RA</span></a>
+    <p class="cap3" style="margin-top:0">Espacio de trabajo</p>
+    <div class="sw3"><span class="av" aria-hidden="true">R</span><span style="min-width:0"><b>Reservas</b><small>Agenda y salón</small></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8791A5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="margin-left:auto"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg></div>
+    <nav aria-label="Menú principal" style="display:flex;flex-direction:column;gap:2px"><p class="cap3" style="margin-top:0">Menú principal</p><a class="n3" href="Inicio.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a><a class="n3" href="Agenda.dc.html" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Reservas</a><a class="n3" href="Empleados.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>Personal</a><a class="n3" href="Insumos.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>Inventario</a><a class="n3" href="Dashboard.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analítica</a><a class="n3" href="Usuarios.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Seguridad<span class="nb3" aria-hidden="true">2</span><span style="position:absolute;left:-9999px">2 solicitudes de contraseña pendientes</span></a></nav>
+    <nav aria-label="Mi trabajo" style="display:flex;flex-direction:column;gap:2px"><p class="cap3">Mi trabajo</p>
+      <a class="n3" href="Marcaciones.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>Mi trabajo</a>
+    </nav>
+    <div style="margin-top:auto;padding-top:20px">
+      <div class="sn3"><strong><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Tu cuenta protegida</strong><p>El acceso a GIRA está protegido según tus permisos.</p></div>
+      <a class="pf3" href="Inicio.dc.html"><span class="av" aria-hidden="true">M</span><span style="min-width:0"><b>Marta Rosario</b><small>Administrador</small></span></a>
+      <a class="n3" href="Main.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión</a>
+    </div>
+  </aside>
+  <div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;height:48px;padding:0 28px;background:#FFFFFF;border-bottom:1px solid #E7E5DF;box-sizing:border-box">
+      <div class="bc3" aria-label="Ubicación"><span>GIRA</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><strong>Agenda de reservas</strong></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#DDF2E3;color:#1B6B3A;font-size:11.5px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:#2E9D55"></span>Sesión segura</span>
+        <details class="campana3"><summary aria-label="Notificaciones, 2 sin leer" style="position:relative;list-style:none;cursor:pointer;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#2B3447"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 21h4"/></svg><span aria-hidden="true" style="position:absolute;top:2px;right:2px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#E5484D;color:#FFFFFF;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">2</span></summary>
+          <section class="campana3-b" aria-label="Notificaciones"><header style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #EEEDE8"><strong style="font-size:13.5px">Notificaciones</strong><span style="font-size:12px;color:#5A6275">2 sin leer</span></header>
+            <ul style="list-style:none;margin:0;padding:0">
+              <li style="display:flex;gap:6px;padding:11px 14px;border-bottom:1px solid #EEEDE8;background:#F6F8FF"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px">Stock bajo: Queso blanco <span style="color:#5A6275">×2</span></b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Quedan 2,84 kg; el punto de reorden es 4 kg.</span><time style="font-size:11.5px;color:#8B93A5">09/12, 18:45</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Stock bajo" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+              <li style="display:flex;gap:6px;padding:11px 14px;border-bottom:1px solid #EEEDE8;background:#F6F8FF"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px">Plato listo en cocina</b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Pollo guisado de la Mesa 4 está listo para servir.</span><time style="font-size:11.5px;color:#8B93A5">09/12, 12:20</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Plato listo" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+              <li style="display:flex;gap:6px;padding:11px 14px"><span style="flex:1;min-width:0"><b style="display:block;font-size:13px;font-weight:600">Reserva cancelada</b><span style="display:block;font-size:12.5px;color:#3A4152;margin:2px 0">Ismael Cabrera canceló su reserva de la cena.</span><time style="font-size:11.5px;color:#8B93A5">08/12, 16:02</time></span><button type="button" title="Eliminar" aria-label="Eliminar notificación: Reserva cancelada" style="border:0;background:none;color:#8B93A5;cursor:pointer;font-size:16px;align-self:flex-start">&times;</button></li>
+            </ul></section></details>
+        <span style="width:30px;height:30px;border-radius:50%;background:#0F172A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px" aria-label="Cuenta: Marta Rosario">M</span>
+      </div>
+    </header>
+    <div style="flex:1;padding:20px 28px 40px;box-sizing:border-box;min-width:0">
+    <nav class="seg sm" aria-label="Secciones" style="margin-bottom:20px"><a href="Agenda.dc.html" aria-current="page">Agenda</a><a href="Mapa.dc.html">Mapa</a><a href="Configuracion.dc.html">Configuración</a></nav>
+    <div class="cols3" style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start">
+      <main style="min-width:0">
+
+
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px">
+        <div><p class="eyebrow" style="margin:0 0 6px;font-size:10px;letter-spacing:.1em">Gestión de salón y reservas</p><h1 style="font-weight:800;font-size:28px;letter-spacing:-.025em;line-height:1.1;margin:0">Agenda de reservas</h1><p style="margin:5px 0 0;font-size:12.5px;color:#6B7385">{{fechaLarga}}</p></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><button type="button" class="btn sec" onClick="{{abrirVisita}}">Visita sin reserva</button><button type="button" class="btn" onClick="{{abrirNueva}}">Nueva reserva</button></div>
+      </div>
+
+      <section class="c3" aria-labelledby="h-res" style="padding:16px 0 4px;overflow:hidden">
+        <div style="padding:0 18px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+            <div><h2 id="h-res" style="font-weight:800;font-size:17px;letter-spacing:-.01em;margin:0">Lista de reservas</h2><p style="margin:2px 0 0;font-size:11.5px;color:#6B7385">{{total}} · Actualizado a las 19:24</p></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+              <label for="f-q" style="position:absolute;left:-9999px">Buscar por código o teléfono</label>
+              <span style="position:relative;display:inline-block"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8B93A5" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:10px;top:11px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="f-q" class="fld" type="text" inputmode="numeric" placeholder="Código o teléfono" value="{{q}}" onInput="{{setQ}}" autocomplete="off" style="width:196px;padding-left:32px;box-sizing:border-box"></span>
+              <label for="f-franja" style="position:absolute;left:-9999px">Franja</label><select id="f-franja" class="fld" onChange="{{setFranja}}" style="min-width:140px"><option value="">Todas las franjas</option><option value="Almuerzo">Almuerzo</option><option value="Cena">Cena</option></select>
+              <button type="button" class="btn">Buscar</button><button type="button" class="btn sec" onClick="{{limpiar}}">Limpiar</button><button type="button" class="btn sec">Actualizar</button>
+            </div>
+          </div>
+          <div role="group" aria-label="Filtrar por estado" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+            <sc-for list="{{estados}}" as="e" hint-placeholder-count="6"><button type="button" aria-pressed="{{e.activo}}" onClick="{{e.pick}}" style="{{e.estilo}}">{{e.nombre}} <span style="margin-left:4px;opacity:.75;font-weight:500">{{e.n}}</span></button></sc-for>
+          </div>
+          <p style="margin:0 0 10px;font-size:11px;color:#6B7385">Escribe el código de 8 dígitos para ver la reserva al instante, o el teléfono del cliente (10 dígitos).</p>
+        </div>
+        
+
+        <sc-if value="{{ag.cargando}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:30px 4px;display:flex;align-items:center;gap:10px;font-size:14px;color:#5E5E67"><span style="display:inline-flex;gap:4px" aria-hidden="true"><i style="width:7px;height:7px;border-radius:50%;background:#0F172A;opacity:.25"></i><i style="width:7px;height:7px;border-radius:50%;background:#0F172A;opacity:.5"></i><i style="width:7px;height:7px;border-radius:50%;background:#0F172A"></i></span>Cargando…</div></sc-if>
+        <sc-if value="{{ag.error}}" hint-placeholder-val="{{ false }}"><div style="padding:20px 4px"><p role="alert" style="margin:0 0 12px;padding:14px 16px;border-radius:14px;background:#FBE0E2;color:#A02A35;font-size:14px;font-weight:600">{{ag.errorTxt}}</p><button type="button" class="btn sec" onClick="{{ag.reintentar}}">Reintentar</button></div></sc-if>
+        <sc-if value="{{ag.codigo}}" hint-placeholder-val="{{ false }}"><div style="margin:0 0 12px">
+          <p role="status" aria-live="polite" aria-atomic="true" style="margin:0 0 8px;font-size:13px;font-weight:600;color:{{ag.codColor}}">{{ag.codTxt}}</p>
+          <sc-if value="{{ag.codFallo}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sec" onClick="{{ag.reintentar}}">Reintentar</button></sc-if>
+          <sc-if value="{{ag.codEncontrada}}" hint-placeholder-val="{{ false }}"><h3 class="dsp" style="font-size:15px;font-weight:800;margin:6px 0 0">Reserva encontrada</h3></sc-if>
+        </div></sc-if>
+        <sc-if value="{{hayFilas}}" hint-placeholder-val="{{ true }}">
+          <div style="overflow-x:auto"><div style="min-width:760px">
+            <div class="rw lb" style="grid-template-columns:36px minmax(150px,1.5fr) minmax(130px,1.2fr) 80px 112px 84px 56px;border-top:1px solid #EEEDE8;padding:8px 18px;font-size:9.5px;background:#FFFFFF"><span></span><span>Cliente</span><span>Mesa</span><span>Personas</span><span>Estado</span><span>Código</span><span></span></div>
+            <sc-for list="{{planas}}" as="r" hint-placeholder-count="6">
+              <sc-if value="{{r.grupo}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;justify-content:space-between;padding:8px 18px;background:#F4F5FA;border-top:1px solid #EEEDE8;font-size:12px"><span><strong style="font-size:12.5px">{{r.gNombre}}</strong> <span style="color:#6B7385;margin-left:6px">{{r.gHoras}}</span></span><span style="color:#6B7385;font-size:11.5px">{{r.gResumen}}</span></div></sc-if>
+              <sc-if value="{{r.fila}}" hint-placeholder-val="{{ true }}"><div class="rw" style="grid-template-columns:36px minmax(150px,1.5fr) minmax(130px,1.2fr) 80px 112px 84px 56px;{{r.estiloFila}}">
+                <span aria-hidden="true" style="width:30px;height:30px;border-radius:50%;background:#EEF1FA;color:#2B3A6B;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">{{r.ini}}</span>
+                <span style="min-width:0"><strong style="display:block;font-size:13px">{{r.cliente}}</strong><span style="font-size:11px;color:#6B7385">{{r.tel}} · {{r.origen}}</span></span>
+                <span style="min-width:0;font-size:12.5px"><strong>Mesa {{r.mesa}}</strong> <span style="color:#6B7385">· {{r.zona}}</span></span>
+                <span style="font-size:12.5px" aria-label="{{r.personasAria}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6B7385" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="margin-right:5px;vertical-align:-2px"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/></svg>{{r.personas}}</span>
+                <span><span class="pill" style="{{r.estiloPill}}"><i></i>{{r.estadoTxt}}</span></span>
+                <span style="font-size:11.5px;color:#6B7385;font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em">{{r.codigo}}</span>
+                <button type="button" class="btn sec" style="min-height:30px !important;padding:0 12px" onClick="{{r.ver}}" aria-label="{{r.verAria}}">Ver</button>
+              </div></sc-if>
+            </sc-for>
+          </div></div>
+        </sc-if>
+
+        <sc-if value="{{ag.paginar}}" hint-placeholder-val="{{ false }}"><nav aria-label="Paginación de reservas" style="display:flex;align-items:center;justify-content:center;gap:14px;padding:16px 0 4px"><button type="button" class="btn sec" disabled="{{ag.antOff}}" onClick="{{ag.ant}}">Anterior</button><span style="font-size:13px;color:#3A3A42">Página {{ag.pg}} de {{ag.paginas}}</span><button type="button" class="btn sec" disabled="{{ag.sigOff}}" onClick="{{ag.sig}}">Siguiente</button></nav></sc-if>
+        <sc-if value="{{sinFilas}}" hint-placeholder-val="{{ false }}">
+          <div style="padding:30px 18px 26px"><p class="dsp" style="font-size:18px;font-weight:800;margin:0 0 8px">{{vacioTitulo}}</p><p style="margin:0 0 16px;max-width:440px;font-size:14px;line-height:1.55;color:#2B3447">{{vacioTexto}}</p><button type="button" class="btn sec" onClick="{{limpiar}}">Limpiar filtros</button></div>
+        </sc-if>
+        
+      </section>
+
+
+      </main>
+      <aside aria-label="Panel lateral" style="display:flex;flex-direction:column;gap:16px;min-width:0"><section class="c3" aria-label="Calendario" style="padding:18px 16px 14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:0 4px">
+          <h2 style="font-weight:800;font-size:16px">{{calTitulo}}</h2>
+          <span style="display:inline-flex;gap:2px"><button type="button" class="cb" aria-label="Mes anterior" onClick="{{calPrev}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="cb" aria-label="Mes siguiente" onClick="{{calNext}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;row-gap:4px" role="grid" aria-label="Días">
+          <span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Lu</span><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Ma</span><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Mi</span><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Ju</span><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Vi</span><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Sá</span><span style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8B93A5;padding:8px 0">Do</span>
+          <sc-for list="{{calDias}}" as="c" hint-placeholder-count="35"><button type="button" class="cb" style="{{c.estilo}}" aria-label="{{c.aria}}" aria-pressed="{{c.sel}}" onClick="{{c.pick}}">{{c.n}}</button></sc-for>
+        </div>
+        <div style="display:flex;justify-content:flex-end;padding:8px 4px 0"><button type="button" class="lnk" onClick="{{irHoy}}" style="min-height:36px">Ir a hoy</button></div>
+      </section>
+
+      <section class="c3" aria-labelledby="h-fr" style="padding:14px 16px">
+        <h2 id="h-fr" style="font-weight:800;font-size:14px;margin:0 0 4px">Franjas del día</h2>
+        <sc-for list="{{franjasDia}}" as="f" hint-placeholder-count="2"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #EEEDE8"><span><strong style="display:block;font-size:13px">{{f.nombre}}</strong><span style="font-size:11px;color:#6B7385">{{f.horas}}</span></span><span style="text-align:right;font-size:12.5px;font-weight:700">{{f.cuenta}}<span style="display:block;font-size:11px;font-weight:400;color:#6B7385">{{f.personas}}</span></span></div></sc-for>
+      </section>
+
+      <section class="c3" aria-labelledby="h-vis" style="padding:14px 16px">
+        <h2 id="h-vis" style="font-weight:800;font-size:14px;margin:0 0 4px">Visitas sin reserva de hoy</h2>
+        <sc-if value="{{hayVisitas}}" hint-placeholder-val="{{ true }}"><ul style="list-style:none;margin:8px 0 0;padding:0"><sc-for list="{{visitas}}" as="v" hint-placeholder-count="2"><li style="display:flex;gap:14px;padding:10px 0;border-top:1px solid #EEEDE8;font-size:14px"><strong style="width:48px">{{v.hora}}</strong><span>Mesa {{v.mesa}} · {{v.personas}} personas</span></li></sc-for></ul></sc-if>
+        <sc-if value="{{sinVisitas}}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0;font-size:14px;color:#2B3447">Todavía no hay visitas sin reserva hoy.</p></sc-if>
+        <p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#5A6275">No marcan la mesa como ocupada en el mapa (sigue Libre), pero se le agrega la etiqueta «Con visita».</p>
+      </section></aside>
+    </div>
+    </div>
+  </div>
+</div>
+<sc-if value="{{panelAbierto}}" hint-placeholder-val="{{ true }}">
+  <div style="position:fixed;inset:0;background:rgba(15,23,42,.38);z-index:20" onClick="{{cerrar}}"></div>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-t" style="position:fixed;z-index:30;top:0;right:0;bottom:0;left:0;margin:auto;width:min(560px,calc(100vw - 32px));height:fit-content;max-height:calc(100vh - 40px);box-sizing:border-box;background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.30);overflow:auto;animation:rise .22s ease both;padding:0">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid #E7E5DF;position:sticky;top:0;background:#FFFFFF;z-index:2">
+      <div><p class="lb eyb" style="margin:0 0 2px">{{panelEyebrow}}</p><h2 id="dr-t" style="font-weight:800;font-size:19px;letter-spacing:-.02em;margin:0;line-height:1.2">{{panelTitulo}}</h2></div>
+      <button type="button" class="btn sec" aria-label="Cerrar" onClick="{{cerrar}}" style="width:32px;padding:0;min-height:32px !important">×</button>
+    </div>
+    <div style="padding:18px 24px 28px">
+
+    <sc-if value="{{enDetalle}}" hint-placeholder-val="{{ true }}">
+      <p style="margin:0 0 18px;display:flex;align-items:center;gap:10px"><span class="pill" style="{{sel.estiloPill}}"><i></i>{{sel.estadoTxt}}</span><span style="font-size:12px;color:#6B7385">{{sel.franja}} · {{sel.horas}}</span></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;margin:0 0 18px"><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Cliente</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.cliente}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Teléfono</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.tel}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Fecha</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.fecha}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Franja</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.franja}} · {{sel.horas}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Mesa</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">Mesa {{sel.mesa}} · {{sel.zona}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Origen</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.origen}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Personas reservadas</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.personas}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Personas que llegaron</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.llegaron}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Check-in</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.checkin}}</p></div><div><p class="lb" style="margin:0 0 3px;font-size:9.5px;text-transform:none;letter-spacing:0;font-weight:500">Creada</p><p style="margin:0;font-size:13px;font-weight:700;color:#0F172A">{{sel.creada}}</p></div></div>
+      <sc-if value="{{sel.avisoFranja}}" hint-placeholder-val="{{ true }}"><p style="margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#F4F3EE;font-size:12px;line-height:1.5;color:#2B3447">La franja ya empezó; no se puede modificar ni cancelar. Si el cliente no llegó, usa «Marcar no asistió».</p></sc-if>
+
+      <div role="status" aria-live="polite" style="min-height:0">
+        <sc-if value="{{mensajeOk}}" hint-placeholder-val="{{ false }}"><p style="margin:18px 0 0;padding:14px 16px;border-radius:16px;background:#EDEAE5;color:#0F172A;font-weight:600;border-left:4px solid #0F172A;font-size:14px">{{mensajeOk}}</p></sc-if>
+      </div>
+
+      <sc-if value="{{sinPaso}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+          <sc-if value="{{puedeCheckin}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" style="width:100%" onClick="{{pasoCheckin}}">Check-in</button></sc-if>
+          <sc-if value="{{puedeCompletar}}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" style="width:100%" onClick="{{pasoCompletar}}">Completar visita</button></sc-if>
+          <sc-if value="{{puedeNoAsistio}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sec" style="width:100%" onClick="{{pasoNoAsistio}}">Marcar No asistió</button></sc-if>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <sc-if value="{{puedeModificar}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sec" onClick="{{md.abrir}}">Modificar</button></sc-if>
+            <sc-if value="{{puedeCancelar}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn danger" onClick="{{pasoCancelar}}">Cancelar reserva</button></sc-if>
+          </div>
+          <sc-if value="{{sinAcciones}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:13px;line-height:1.5;color:#5A6275">Esta reserva ya está cerrada: no admite más cambios de estado.</p></sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{enPaso}}" hint-placeholder-val="{{ false }}">
+        <div class="rise" role="alertdialog" aria-labelledby="pa-t" aria-describedby="pa-d" style="margin-top:26px;background:#F4F3EE;color:#0F172A;border-radius:12px;padding:18px">
+          <h3 id="pa-t" style="font-weight:800;font-size:17px;letter-spacing:-.01em;margin:0 0 6px">{{paso.titulo}}</h3>
+          <p id="pa-d" style="margin:0 0 20px;font-size:14px;line-height:1.55;color:#2B3447">{{paso.cuerpo}}</p>
+          <sc-if value="{{paso.pideNumero}}" hint-placeholder-val="{{ false }}">
+            <p id="pa-n" class="lb" style="color:#6B7385;margin:0 0 10px">Personas que llegaron</p>
+            <div role="group" aria-labelledby="pa-n" style="display:flex;align-items:center;gap:18px;margin-bottom:22px">
+              <button type="button" aria-label="Una persona menos" onClick="{{menosR}}" style="width:48px;height:48px;border-radius:50%;border:1.5px solid #CBD2E0;background:#FFFFFF;color:#0F172A;font-size:22px;font-weight:700">−</button>
+              <span class="dsp" style="font-size:44px;font-weight:800;min-width:48px;text-align:center" aria-live="polite">{{reales}}</span>
+              <button type="button" aria-label="Una persona más" onClick="{{masR}}" style="width:48px;height:48px;border-radius:50%;border:1.5px solid #CBD2E0;background:#FFFFFF;color:#0F172A;font-size:22px;font-weight:700">+</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{paso.pideMotivo}}" hint-placeholder-val="{{ false }}">
+            <label for="pa-m" class="lb" style="display:block;color:#6B7385;margin-bottom:6px">Motivo de la cancelación</label>
+            <textarea id="pa-m" rows="3" maxlength="500" value="{{motivo}}" onInput="{{setMotivo}}" aria-describedby="pa-mh" style="width:100%;box-sizing:border-box;border-radius:16px;border:1px solid #DDDBD4;background:#FFFFFF;color:#0F172A;padding:12px 14px;font-size:15px;resize:vertical"></textarea>
+            <p id="pa-mh" style="margin:6px 0 18px;font-size:13px;color:#6B7385">{{motivoAyuda}}</p>
+          </sc-if>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <button type="button" onClick="{{confirmarPaso}}" disabled="{{confirmarOff}}" style="{{paso.estiloConfirmar}}">{{paso.confirmar}}</button>
+            <button type="button" onClick="{{volverPaso}}" style="height:36px;padding:0 16px;border-radius:8px;border:1px solid #DDDBD4;background:#FFFFFF;color:#0F172A;font-family:Inter,sans-serif;font-weight:600;font-size:13px">{{paso.volver}}</button>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{enModificar}}" hint-placeholder-val="{{ false }}">
+      <p style="margin:0 0 20px;font-size:14px;color:#5E5E67">{{md.sub}}</p>
+      <sc-if value="{{md.descartando}}" hint-placeholder-val="{{ false }}"><div role="alertdialog" style="margin:0 0 20px;padding:18px 20px;border-radius:16px;background:#F3F3F6"><p class="dsp" style="font-size:18px;font-weight:800;margin:0 0 6px">¿Descartar lo escrito?</p><p style="margin:0 0 14px;font-size:14px;color:#3A3A42">Si cierras ahora, se pierde lo que cambiaste.</p><div style="display:flex;gap:10px"><button type="button" class="btn" onClick="{{md.seguir}}">Seguir editando</button><button type="button" class="btn danger" onClick="{{md.descartar}}">Descartar</button></div></div></sc-if>
+      <sc-if value="{{md.confirmar}}" hint-placeholder-val="{{ false }}"><section aria-labelledby="md-c-t">
+        <h3 id="md-c-t" class="dsp" style="font-size:20px;font-weight:800;margin:0 0 6px">¿Modificar esta reserva?</h3>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#3A3A42">Se guardan los cambios marcados. El servidor valida la disponibilidad otra vez al guardar.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 18px"><caption class="lb" style="text-align:left;padding:0 0 8px">Cambios</caption><thead><tr class="lb" style="font-size:10px"><th style="text-align:left;padding:6px 0">Dato</th><th style="text-align:left;padding:6px 8px">Antes</th><th style="text-align:left;padding:6px 0">Después</th></tr></thead><tbody>
+            <sc-for list="{{md.filas}}" as="f" hint-placeholder-count="3"><tr style="border-top:1px solid #EEEEF2"><td style="padding:10px 0;font-weight:700">{{f.dato}}</td><td style="padding:10px 8px;color:#5E5E67">{{f.antes}}</td><td style="padding:10px 0;font-weight:700">{{f.despues}}</td></tr></sc-for></tbody></table>
+        <sc-if value="{{md.errorSrv}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{md.errorSrv}}</p></sc-if>
+        <div style="display:flex;gap:10px"><button type="button" class="btn" onClick="{{md.guardar}}">Sí, modificar reserva</button><button type="button" class="btn sec" onClick="{{md.volverEditar}}">Volver a editar</button></div></section></sc-if>
+      <sc-if value="{{md.editar}}" hint-placeholder-val="{{ false }}"><form onSubmit="{{md.revisar}}" novalidate>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:18px">
+          <div><label class="lb" for="m-fecha" style="display:block;margin-bottom:8px">Fecha</label><div style="display:flex;gap:6px"><button type="button" class="btn sec" style="width:38px;height:44px;padding:0" aria-label="Día anterior" disabled="{{md.antOff}}" onClick="{{md.diaMenos}}">‹</button><input id="m-fecha" class="fld" style="min-width:0;flex:1" type="date" min="{{md.min}}" max="{{md.max}}" value="{{md.fechaIso}}" onInput="{{md.setFecha}}"><button type="button" class="btn sec" style="width:38px;height:44px;padding:0" aria-label="Día siguiente" disabled="{{md.sigOff}}" onClick="{{md.diaMas}}">›</button></div>
+            <p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:{{md.fechaColor}}">{{md.fechaAyuda}}</p></div>
+          <div><label class="lb" for="m-per" style="display:block;margin-bottom:8px">Personas</label><input id="m-per" class="fld" style="width:100%;box-sizing:border-box" type="number" inputmode="numeric" min="1" step="1" value="{{md.personas}}" onInput="{{md.setPersonas}}"><sc-if value="{{md.ePersonas}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{md.ePersonas}}</p></sc-if></div>
+        </div>
+        <fieldset style="border:0;margin:0 0 18px;padding:0"><legend class="lb" style="margin-bottom:8px;padding:0">Franja</legend>
+          <div style="display:flex;flex-direction:column;gap:8px"><sc-for list="{{md.franjas}}" as="f" hint-placeholder-count="2"><button type="button" class="seg-b" aria-pressed="{{f.activo}}" onClick="{{f.pick}}" style="{{f.estilo}}"><strong style="font-size:14px">{{f.txt}}</strong></button></sc-for></div></fieldset>
+        <div style="margin-bottom:18px"><label class="lb" for="m-mesa" style="display:block;margin-bottom:8px">Mesa</label>
+          <select id="m-mesa" class="fld" style="width:100%;box-sizing:border-box" onChange="{{md.setMesa}}" disabled="{{md.mesasCargando}}"><option value="" selected="{{md.mesaAuto}}">Automática (conserva la actual si sirve)</option><sc-for list="{{md.opciones}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}" selected="{{o.sel}}">{{o.t}}</option></sc-for></select>
+          <p role="status" aria-live="polite" style="margin:6px 0 0;font-size:13px;color:#5E5E67">{{md.estadoMesas}}</p>
+          <sc-if value="{{md.sinMesas}}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#F3F3F6;font-size:13px;line-height:1.5">{{md.sinMesasTxt}}</p></sc-if>
+          <sc-if value="{{md.mesasError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#FBE0E2;color:#A02A35;font-size:13px;font-weight:600">{{md.mesasErrorTxt}}</p><p style="margin:8px 0 0;padding:12px 14px;border-radius:12px;background:#F3F3F6;font-size:13px;line-height:1.5">No pudimos consultar las mesas libres. Puedes revisar los cambios y el servidor validará la mesa.</p></sc-if>
+          <button type="button" class="btn sec" style="margin-top:10px" onClick="{{md.actualizarMesas}}">Actualizar mesas</button></div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 18px"><caption class="lb" style="text-align:left;padding:0 0 8px">Cambios</caption><thead><tr class="lb" style="font-size:10px"><th style="text-align:left;padding:6px 0">Dato</th><th style="text-align:left;padding:6px 8px">Antes</th><th style="text-align:left;padding:6px 0">Después</th></tr></thead><tbody>
+            <sc-for list="{{md.filas}}" as="f" hint-placeholder-count="3"><tr style="border-top:1px solid #EEEEF2"><td style="padding:10px 0;font-weight:700">{{f.dato}}</td><td style="padding:10px 8px;color:#5E5E67">{{f.antes}}</td><td style="padding:10px 0;font-weight:700">{{f.despues}}</td></tr></sc-for></tbody></table>
+        <sc-if value="{{md.sinCambios}}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 16px;font-size:13px;color:#5E5E67">Todavía no hay cambios.</p></sc-if>
+        <div style="display:flex;gap:10px"><button type="submit" class="btn" disabled="{{md.revisarOff}}">Revisar cambios</button><button type="button" class="btn sec" onClick="{{md.volver}}">Volver</button></div>
+      </form></sc-if>
+    </sc-if>
+
+    <sc-if value="{{enNueva}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{nn.descartando}}" hint-placeholder-val="{{ false }}">
+        <div role="alertdialog" aria-labelledby="nn-d-t" style="margin:0 0 20px;padding:18px 20px;border-radius:16px;background:#F3F3F6">
+          <p id="nn-d-t" class="dsp" style="font-size:18px;font-weight:800;margin:0 0 6px">¿Descartar lo escrito?</p>
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#3A3A42">Si cierras ahora, se pierde lo que cambiaste.</p>
+          <div style="display:flex;gap:10px"><button type="button" class="btn" onClick="{{nn.seguir}}">Seguir editando</button><button type="button" class="btn danger" onClick="{{nn.descartar}}">Descartar</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{nn.creada}}" hint-placeholder-val="{{ false }}">
+        <div class="rise">
+          <div role="status" style="padding:16px 18px;border-radius:16px;background:#DDF3E4;color:#1B6B3A;margin-bottom:18px"><strong style="display:block;font-size:15px">Reserva creada.</strong><span style="font-size:15px">Código <strong style="font-size:20px;letter-spacing:.04em">{{nn.codigo}}</strong></span></div>
+          <dl style="margin:0;display:grid;grid-template-columns:110px 1fr;font-size:15px">
+            <dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2">Cliente</dt><dd style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;font-weight:600">{{nn.nombre}}</dd>
+            <dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2">Origen</dt><dd style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;font-weight:600">{{nn.origenTxt}}</dd>
+            <dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2">Fecha</dt><dd style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;font-weight:600">{{nn.fechaLarga}}</dd>
+            <dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2">Franja</dt><dd style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;font-weight:600">{{nn.franjaTxt}}</dd>
+            <sc-if value="{{nn.zonaElegida}}" hint-placeholder-val="{{ true }}"><dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2">Zona</dt><dd style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;font-weight:600">{{nn.zonaElegida}}</dd></sc-if>
+            <dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2">Personas</dt><dd style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;font-weight:600">{{nn.personas}}</dd>
+            <dt class="lb" style="padding:12px 0;border-top:1px solid #EEEEF2;border-bottom:1px solid #EEEEF2">Mesa</dt><dd role="status" aria-live="polite" style="margin:0;padding:11px 0;border-top:1px solid #EEEEF2;border-bottom:1px solid #EEEEF2;font-weight:600">{{nn.mesaTxt}}</dd>
+          </dl>
+          <div style="display:flex;gap:10px;margin-top:22px"><button type="button" class="btn" onClick="{{nn.verEnAgenda}}">Ver en la agenda</button><button type="button" class="btn sec" onClick="{{nn.crearOtra}}">Crear otra</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{nn.formulario}}" hint-placeholder-val="{{ true }}">
+        <form onSubmit="{{nn.enviar}}" novalidate>
+          <div style="margin-bottom:18px"><label class="lb" for="n-cli" style="display:block;margin-bottom:8px">Cliente existente (opcional)</label><input id="n-cli" class="fld" style="width:100%;box-sizing:border-box" type="search" autocomplete="off" placeholder="Nombre o teléfono" value="{{nn.q}}" onInput="{{nn.setQ}}"><p style="margin:6px 0 0;font-size:12.5px;color:#5E5E67">Escribe al menos 3 caracteres del nombre o del teléfono.</p><sc-if value="{{nn.hayClientes}}" hint-placeholder-val="{{ false }}"><ul style="list-style:none;margin:8px 0 0;padding:0;border:1px solid #E7E5DF;border-radius:10px;overflow:hidden"><sc-for list="{{nn.clientes}}" as="c" hint-placeholder-count="2"><li style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid #EEEDE8"><span style="font-size:13.5px"><strong>{{c.nombre}}</strong> <span style="color:#5E5E67">{{c.tel}}</span></span><button type="button" class="btn sec" onClick="{{c.usar}}">Usar</button></li></sc-for></ul></sc-if><sc-if value="{{nn.sinClientes}}" hint-placeholder-val="{{ false }}"><p style="margin:8px 0 0;font-size:12.5px;color:#5E5E67">No hay clientes con ese texto. Puedes escribir los datos abajo.</p></sc-if></div><fieldset style="border:0;margin:0 0 22px;padding:0"><legend class="lb" style="margin-bottom:10px;padding:0">¿Cómo llegó esta reserva? *</legend>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <sc-for list="{{nn.origenes}}" as="o" hint-placeholder-count="2"><button type="button" class="seg-b" aria-pressed="{{o.activo}}" onClick="{{o.pick}}" style="{{o.estilo}}"><span style="display:flex;gap:10px;align-items:flex-start;text-align:left"><i style="{{o.radio}}"></i><span><strong style="display:block;font-size:14px">{{o.nombre}}</strong><span style="font-size:12px;font-weight:400;line-height:1.4;display:block">{{o.ayuda}}</span></span></span></button></sc-for>
+            </div>
+            <sc-if value="{{nn.eOrigen}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{nn.eOrigen}}</p></sc-if>
+          </fieldset>
+
+          <div style="margin-bottom:18px"><label class="lb" for="n-nom" style="display:block;margin-bottom:8px">Nombre *</label><input id="n-nom" class="fld" style="width:100%;box-sizing:border-box" type="text" autocomplete="off" maxlength="60" value="{{nn.nombre}}" onInput="{{nn.setNombre}}" aria-invalid="{{nn.nombreMal}}"><sc-if value="{{nn.eNombre}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{nn.eNombre}}</p></sc-if></div>
+          <div style="margin-bottom:18px"><label class="lb" for="n-tel" style="display:block;margin-bottom:8px">Teléfono *</label><input id="n-tel" class="fld" style="width:100%;box-sizing:border-box" type="tel" inputmode="tel" autocomplete="off" placeholder="8095550199" maxlength="11" value="{{nn.tel}}" onInput="{{nn.setTel}}" aria-invalid="{{nn.telMal}}"><p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:#5E5E67">Escribe los 10 dígitos, sin +1. Debe empezar con 809, 829 o 849. Hasta 3 reservas vigentes por teléfono.</p><sc-if value="{{nn.eTel}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{nn.eTel}}</p></sc-if></div>
+
+          <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:18px">
+            <div><label class="lb" for="n-fecha" style="display:block;margin-bottom:8px">Fecha *</label>
+              <div style="display:flex;gap:6px"><button type="button" class="btn sec" style="width:38px;height:44px;padding:0" aria-label="Día anterior" disabled="{{nn.antOff}}" onClick="{{nn.diaMenos}}">‹</button><input id="n-fecha" class="fld" style="min-width:0;flex:1" type="date" min="{{nn.min}}" max="{{nn.max}}" value="{{nn.fechaIso}}" onInput="{{nn.setFecha}}" aria-invalid="{{nn.fechaMal}}"><button type="button" class="btn sec" style="width:38px;height:44px;padding:0" aria-label="Día siguiente" disabled="{{nn.sigOff}}" onClick="{{nn.diaMas}}">›</button></div>
+              <sc-if value="{{nn.eFecha}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{nn.eFecha}}</p></sc-if></div>
+            <div><label class="lb" for="n-per" style="display:block;margin-bottom:8px">Personas *</label><input id="n-per" class="fld" style="width:100%;box-sizing:border-box" type="number" inputmode="numeric" min="1" max="12" step="1" autocomplete="off" value="{{nn.personas}}" onInput="{{nn.setPersonas}}" aria-invalid="{{nn.personasMal}}"><p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:#5E5E67">Entre 1 y 12 personas.</p><sc-if value="{{nn.ePersonas}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{nn.ePersonas}}</p></sc-if></div>
+          </div>
+
+          <fieldset style="border:0;margin:0 0 18px;padding:0"><legend class="lb" style="margin-bottom:8px;padding:0">Franja</legend>
+            <p role="status" aria-live="polite" style="margin:0 0 8px;font-size:13px;color:#5E5E67;min-height:18px">{{nn.mensajeDisp}}</p>
+            <sc-if value="{{nn.dispError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0 0 8px;padding:12px 14px;border-radius:12px;background:#FBE0E2;color:#A02A35;font-size:14px;font-weight:600">{{nn.dispErrorTxt}}</p><button type="button" class="btn sec" style="margin-bottom:10px" onClick="{{nn.reintentarDisp}}">Reintentar</button></sc-if>
+            <sc-if value="{{nn.sinDisp}}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#F3F3F6;font-size:14px;line-height:1.5">No hay franjas con disponibilidad para esa fecha y esas personas. Prueba otro día.</p></sc-if>
+            <sc-if value="{{nn.avisoSoloPersonal}}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#F3F3F6;border-left:4px solid #0F172A;font-size:13px;line-height:1.5">La franja de hoy está disponible solo para el personal: el cliente web ya no puede reservarla porque faltan menos de 1 hora o ya empezó. Puedes registrarla mientras no haya terminado.</p></sc-if>
+            <sc-if value="{{nn.mostrarFranjas}}" hint-placeholder-val="{{ true }}"><div role="group" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <sc-for list="{{nn.franjas}}" as="f" hint-placeholder-count="2"><button type="button" class="seg-b" aria-pressed="{{f.activo}}" disabled="{{f.off}}" onClick="{{f.pick}}" style="{{f.estilo}}"><span style="text-align:left"><strong style="display:block;font-size:14px">{{f.nombre}} · {{f.horas}}</strong><span style="font-size:12px;font-weight:400">{{f.estado}}</span></span></button></sc-for>
+            </div><button type="button" class="btn sec" style="margin-top:10px" onClick="{{nn.reintentarDisp}}">Actualizar disponibilidad</button></sc-if>
+            <sc-if value="{{nn.eFranja}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{nn.eFranja}}</p></sc-if>
+          </fieldset>
+
+          <sc-if value="{{nn.hayZonas}}" hint-placeholder-val="{{ true }}"><fieldset style="border:0;margin:0 0 18px;padding:0"><legend class="lb" style="margin-bottom:8px;padding:0">¿Dónde prefieres sentarte?</legend>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{nn.zonas}}" as="z" hint-placeholder-count="3"><button type="button" class="seg-b" aria-pressed="{{z.activo}}" onClick="{{z.pick}}" style="{{z.estilo}}">{{z.nombre}}</button></sc-for></div>
+            <p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:#5E5E67">Solo mostramos las zonas con mesa libre en esa franja. Si se llena antes de confirmar, te avisamos y eliges de nuevo.</p></fieldset></sc-if>
+
+          <p style="margin:0 0 18px;font-size:14px;line-height:1.55;color:#3A3A42">La mesa se asigna automáticamente: la de menor capacidad que alcance.</p>
+          <sc-if value="{{nn.hayErrorSrv}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0 0 18px;padding:14px 16px;border-radius:14px;background:#FBE0E2;border-left:4px solid #C23A46;color:#A02A35;font-size:14px;font-weight:600">{{nn.errorSrv}}</p></sc-if>
+          <div style="display:flex;gap:10px"><button type="submit" class="btn" disabled="{{nn.enviando}}">Crear reserva</button><button type="button" class="btn sec" onClick="{{cerrar}}">Cancelar</button></div>
+        </form>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{enVisita}}" hint-placeholder-val="{{ false }}">
+
+      <sc-if value="{{vv.cargandoFranjas}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0;font-size:14px;color:#5E5E67">Cargando las franjas…</p></sc-if>
+      <sc-if value="{{vv.errorFranjas}}" hint-placeholder-val="{{ false }}"><p role="status" style="margin:0 0 12px;font-size:14px;font-weight:600;color:#A02A35">No pudimos cargar las franjas.</p><button type="button" class="btn sec" onClick="{{vv.reintentar}}">Reintentar</button></sc-if>
+      <sc-if value="{{vv.sinFranjas}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:14px 16px;border-radius:14px;background:#F3F3F6;font-size:14px;line-height:1.55">No hay franjas activas configuradas.</p></sc-if>
+      <sc-if value="{{vv.sinEmpezar}}" hint-placeholder-val="{{ false }}"><p style="margin:0;padding:14px 16px;border-radius:14px;background:#F3F3F6;font-size:14px;line-height:1.55">Todavía no empezó ninguna franja de hoy. La primera empieza a las 12:00.</p></sc-if>
+      <sc-if value="{{vv.cerrado}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0 0 16px;padding:14px 16px;border-radius:14px;background:#F3F3F6;border-left:4px solid #0F172A;font-size:14px;line-height:1.55;font-weight:600">{{vv.cerradoTxt}}</p><button type="button" class="btn sec" onClick="{{cerrar}}">Cerrar</button></sc-if>
+
+      <sc-if value="{{vv.hecho}}" hint-placeholder-val="{{ false }}">
+        <div class="rise">
+          <div role="status" style="padding:16px 18px;border-radius:16px;background:#DDF3E4;color:#1B6B3A;margin-bottom:14px"><strong style="display:block;font-size:15px">Visita registrada.</strong><span style="font-size:15px">{{vv.resumen}}</span></div>
+          <p style="margin:0 0 20px;padding:14px 16px;border-radius:14px;background:#F3F3F6;font-size:14px;line-height:1.55">El mapa no marca como ocupadas las mesas con visitas sin reserva: la mesa seguirá viéndose Libre, con la etiqueta «Con visita».</p>
+          <div style="display:flex;gap:10px"><button type="button" class="btn" onClick="{{vv.otra}}">Registrar otra</button><button type="button" class="btn sec" onClick="{{cerrar}}">Cerrar</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{vv.confirmar}}" hint-placeholder-val="{{ false }}">
+        <div role="alertdialog" aria-labelledby="vv-c-t">
+          <p id="vv-c-t" class="dsp" style="font-size:20px;font-weight:800;line-height:1.3;margin:0 0 18px">{{vv.textoConfirmar}}</p>
+          <sc-if value="{{vv.avisoMesa}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#FBEFD5;border-left:4px solid #8A5A00;color:#6B4400;font-size:14px;font-weight:600">Esta mesa tiene una reserva a las 21:00 (Familia Guzmán, 6 personas). Si registras la visita, la mesa podría no estar libre a tiempo.</p></sc-if><sc-if value="{{vv.errorSrv}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#FBE0E2;color:#A02A35;font-size:14px;font-weight:600">{{vv.errorSrv}}</p></sc-if>
+          <div style="display:flex;gap:10px"><button type="button" class="btn" onClick="{{vv.registrar}}">{{vv.textoRegistrar}}</button><button type="button" class="btn sec" onClick="{{vv.volver}}">{{vv.textoVolver}}</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{vv.editar}}" hint-placeholder-val="{{ false }}">
+        <form onSubmit="{{vv.revisar}}" novalidate>
+          <fieldset style="border:0;margin:0 0 20px;padding:0"><legend class="lb" style="margin-bottom:8px;padding:0">Franja</legend>
+            <div style="padding:14px 16px;border-radius:14px;border:1.5px solid #0F172A"><strong style="display:block;font-size:14px">{{vv.franjaTxt}}</strong><span style="font-size:12px;color:#5E5E67">{{vv.franjaEstado}}</span></div>
+          </fieldset>
+          <div style="margin-bottom:18px"><label class="lb" for="v-per" style="display:block;margin-bottom:8px">Personas *</label><input id="v-per" class="fld" style="width:100%;box-sizing:border-box" type="number" inputmode="numeric" min="1" step="1" autocomplete="off" value="{{vv.personas}}" onInput="{{vv.setPersonas}}" aria-invalid="{{vv.personasMal}}"><sc-if value="{{vv.ePersonas}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;font-weight:600;color:#A02A35">{{vv.ePersonas}}</p></sc-if></div>
+          <div style="margin-bottom:18px"><label class="lb" for="v-mesa" style="display:block;margin-bottom:8px">Mesa *</label>
+            <select id="v-mesa" class="fld" style="width:100%;box-sizing:border-box" onChange="{{vv.setMesa}}" disabled="{{vv.mesasCargando}}" aria-invalid="{{vv.mesaMal}}"><option value="" disabled selected="{{vv.sinMesaElegida}}">Elige una mesa</option><sc-for list="{{vv.opciones}}" as="o" hint-placeholder-count="5"><option value="{{o.v}}" selected="{{o.sel}}">{{o.t}}</option></sc-for></select>
+            <p role="status" aria-live="polite" style="margin:6px 0 0;font-size:13px;color:#5E5E67">{{vv.estadoMesas}}</p>
+            <sc-if value="{{vv.pideMesa}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:6px 0 0;font-size:13px;color:#5E5E67">Elige la mesa donde se sentó el grupo.</p></sc-if>
+            <sc-if value="{{vv.mesaPerdida}}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#F3F3F6;border-left:4px solid #0F172A;font-size:13px;line-height:1.5">{{vv.mesaPerdida}}</p></sc-if>
+            <sc-if value="{{vv.mesasError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#FBE0E2;color:#A02A35;font-size:13px;font-weight:600">{{vv.mesasErrorTxt}}</p></sc-if>
+            <button type="button" class="btn sec" style="margin-top:10px" onClick="{{vv.actualizarMesas}}">Actualizar mesas</button>
+          </div>
+          <p style="margin:0 0 20px;font-size:13px;color:#5E5E67">Estas visitas no se pueden editar ni borrar después.</p>
+          <sc-if value="{{vv.errorSrv}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#FBE0E2;color:#A02A35;font-size:14px;font-weight:600">{{vv.errorSrv}}</p></sc-if>
+          <div style="display:flex;gap:10px"><button type="submit" class="btn" disabled="{{vv.revisarOff}}">Registrar visita</button><button type="button" class="btn sec" onClick="{{cerrar}}">Cancelar</button></div>
+        </form>
+      </sc-if>
+    </sc-if>
+  </div></div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vista":{"editor":"enum","default":"lista","options":["lista","cargando","error","paginada","codigo-encontrada","codigo-no","codigo-buscando","codigo-limite","codigo-error","modificar","modificar-confirmar","modificar-descartar","modificar-sin-mesas","modificar-mesas-error","detalle","checkin","cancelar","nueva","nueva-validacion","nueva-franjas-cargando","nueva-franjas-error","nueva-sin-disponibilidad","nueva-descartar","nueva-error","nueva-creada","visita","visita-confirmar","visita-hecha","visita-sin-mesas","visita-mesa-perdida","visita-mesas-cargando","visita-mesas-error","visita-error","visita-aviso-mesa","visita-cerrado-hoy","visita-cerrado-ahora","visita-sin-franjas","visita-sin-empezar","visita-franjas-cargando","visita-franjas-error","vacia"],"section":"Pantalla"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  state = { off: null, mes: 0, est: '', fr: '', q: '', panel: undefined, sel: undefined, paso: undefined, reales: null, motivo: '', ok: '', cambios: {}, extra: [], visExtra: [],
+    nv: { origen: 'Telefono', nombre: '', tel: '', personas: 2, fr: '', tN: false, tT: false, intento: false, creada: null },
+    vs: { personas: 2, mesa: null } };
+  BASE = [
+    { id: 1, ini: '12:00', fin: '15:00', fr: 'Almuerzo', cliente: 'Rafael Tavárez', tel: '8095550142', codigo: '52840193', mesa: 4, zona: 'Salón principal', personas: 2, estado: 'Completada', reales: 2, origen: 'Por llamada' },
+    { id: 2, ini: '12:00', fin: '15:00', fr: 'Almuerzo', cliente: 'Lucía Marte', tel: '8295550177', codigo: '61937402', mesa: 7, zona: 'Terraza', personas: 4, estado: 'Completada', reales: 4, origen: 'Web' },
+    { id: 3, ini: '12:00', fin: '15:00', fr: 'Almuerzo', cliente: 'Pedro Almonte', tel: '8495550119', codigo: '30481956', mesa: 2, zona: 'Salón principal', personas: 3, estado: 'NoAsistio', reales: null, origen: 'Web' },
+    { id: 4, ini: '19:00', fin: '22:00', fr: 'Cena', cliente: 'Camila Fernández', tel: '8095550133', codigo: '76420915', mesa: 9, zona: 'Terraza', personas: 4, estado: 'EnCurso', reales: 5, origen: 'Web' },
+    { id: 5, ini: '19:00', fin: '22:00', fr: 'Cena', cliente: 'Joel Peña', tel: '8295550188', codigo: '48105237', mesa: 3, zona: 'Salón principal', personas: 2, estado: 'Confirmada', reales: null, origen: 'En persona' },
+    { id: 6, ini: '19:00', fin: '22:00', fr: 'Cena', cliente: 'Familia Guzmán', tel: '8495550166', codigo: '15968203', mesa: 6, zona: 'Salón principal', personas: 6, estado: 'Confirmada', reales: null, origen: 'Por llamada' },
+    { id: 7, ini: '19:00', fin: '22:00', fr: 'Cena', cliente: 'Andrea Santana', tel: '8095550101', codigo: '92750384', mesa: 12, zona: 'Barra', personas: 2, estado: 'Confirmada', reales: null, origen: 'Web' },
+    { id: 8, ini: '19:00', fin: '22:00', fr: 'Cena', cliente: 'Ismael Cabrera', tel: '8295550150', codigo: '84071329', mesa: 5, zona: 'Salón principal', personas: 2, estado: 'Cancelada', reales: null, origen: 'Web' }
+  ];
+  EST = { Confirmada: ['Confirmada', '#DDF2E3', '#1B6B3A', '#2E9D55'], EnCurso: ['En curso', '#DCE6FF', '#1E3FA8', '#0F172A'], Completada: ['Completada', '#EBECE7', '#4B5365', '#8B93A5'], Cancelada: ['Cancelada', '#FFE3E8', '#B42333', '#D2364A'], NoAsistio: ['No asistió', '#F9F0DF', '#8A5A00', '#C98A00'] };
+  hoy() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+  iso(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  fmtTel(t) { return t.slice(0,3) + ' ' + t.slice(3,6) + ' ' + t.slice(6); }
+  fmtCod(c) { return c.slice(0,4) + ' ' + c.slice(4); }
+  errTel(t) {
+    if (!t) return 'El teléfono es obligatorio.';
+    if (t.length === 11 && t[0] === '1') return 'Escribe solo los 10 dígitos (809, 829 o 849), sin código de país.';
+    if (t.length !== 10 || !/^(809|829|849)/.test(t)) return 'El teléfono debe tener 10 dígitos y empezar con 809, 829 o 849.';
+    return '';
+  }
+  pillStyle(e) { const c = this.EST[e]; return 'background:' + c[1] + ';color:' + c[2] + ';border:0;'; }
+  renderVals() {
+    const s = this.state, vista = this.props.vista ?? 'lista';
+    const off = s.off ?? (vista === 'vacia' ? 1 : 0);
+    const panel = s.panel !== undefined ? s.panel : ((vista.startsWith('nueva') ? 'nueva' : vista.startsWith('visita') ? 'visita' : vista.startsWith('modificar') ? 'detalle' : ({ detalle: 'detalle', checkin: 'detalle', cancelar: 'detalle' }[vista])) || 'none');
+    const selId = s.sel !== undefined ? s.sel : (vista.startsWith('modificar') ? 6 : vista === 'cancelar' ? 6 : vista === 'detalle' ? 4 : vista === 'checkin' ? 5 : null);
+    const paso = s.paso !== undefined ? s.paso : (vista === 'checkin' ? 'checkin' : vista === 'cancelar' ? 'cancelar' : '');
+    const d = this.hoy(); d.setDate(d.getDate() + off);
+    const esHoy = off === 0;
+    const todas = [...this.BASE, ...s.extra].map(r => Object.assign({}, r, s.cambios[r.id] || {}));
+    const delDia = esHoy ? todas : [];
+    const pasaFr = r => !s.fr || r.fr === s.fr;
+    const qd = s.q.replace(/\D/g, '');
+    const pasaQ = r => !qd || r.codigo.includes(qd) || r.tel.includes(qd);
+    const base = delDia.filter(r => pasaFr(r) && pasaQ(r));
+    const lista = base.filter(r => !s.est || r.estado === s.est);
+    const estOrden = [['', 'Todos'], ['Confirmada', 'Confirmada'], ['EnCurso', 'En curso'], ['Completada', 'Completada'], ['Cancelada', 'Cancelada'], ['NoAsistio', 'No asistió']];
+    const estados = estOrden.map(([v, n]) => {
+      const a = s.est === v;
+      return { nombre: n, n: v ? base.filter(r => r.estado === v).length : base.length, activo: a ? 'true' : 'false', estilo: 'display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;border:0;font-size:12px;font-weight:600;cursor:pointer;' + (a ? 'background:#0F172A;color:#FFFFFF;' : 'background:#F1F0EC;color:#2B3447;'), pick: () => this.setState({ est: v }) };
+    });
+    const sinPersonasR = r => r.reales != null ? r.personas + ' → ' + r.reales : String(r.personas);
+    const filas = lista.slice().sort((a, b) => a.ini.localeCompare(b.ini) || a.mesa - b.mesa).map(r => {
+      const sel = r.id === selId && panel === 'detalle';
+      return { ini: r.cliente.charAt(0), hora: r.ini, franja: r.fr, cliente: r.cliente, tel: this.fmtTel(r.tel), codigo: this.fmtCod(r.codigo), mesa: r.mesa, zona: r.zona,
+        personas: sinPersonasR(r), personasAria: r.reales != null ? r.personas + ' reservadas, ' + r.reales + ' llegaron' : r.personas + ' personas',
+        estadoTxt: this.EST[r.estado][0], puntoColor: this.EST[r.estado][3], estiloPill: this.pillStyle(r.estado), estiloFila: r.id === selId && panel === 'detalle' ? 'background:#F4F3EE;box-shadow:inset 3px 0 0 #0F172A;' : '', origen: r.origen,
+        verAria: 'Ver reserva ' + this.fmtCod(r.codigo) + ' de ' + r.cliente,
+        ver: () => this.setState({ panel: 'detalle', sel: r.id, paso: '', ok: '' }) };
+    });
+    const FR = { Almuerzo: '12:00 – 15:00', Cena: '19:00 – 22:00' };
+    const grupos = ['Almuerzo', 'Cena'].map(f => { const fs = filas.filter(r => r.franja === f); const pp = lista.filter(r => r.fr === f).reduce((a, r) => a + r.personas, 0); return { nombre: f, horas: FR[f], horasCorto: FR[f].replace(/ /g, ''), resumen: (fs.length === 1 ? '1 reserva' : fs.length + ' reservas') + ' · ' + pp + ' personas', cuenta: fs.length === 1 ? '1 reserva' : fs.length + ' reservas', filas: fs }; }).filter(g => g.filas.length);
+    const planas = grupos.flatMap(g => [{ grupo: true, fila: false, gNombre: g.nombre, gHoras: g.horasCorto, gResumen: g.resumen, ini: '', cliente: '', tel: '', origen: '', mesa: '', zona: '', personas: '', personasAria: '', estiloPill: '', estadoTxt: '', codigo: '', estiloFila: '', verAria: '', ver: () => {} }, ...g.filas.map(r => Object.assign({ grupo: false, fila: true, gNombre: '', gHoras: '', gResumen: '' }, r))]);
+    const vigentes = delDia.filter(r => r.estado !== 'Cancelada' && r.estado !== 'NoAsistio');
+    const resumen = ['Confirmada', 'EnCurso', 'Completada', 'Cancelada', 'NoAsistio'].map(e => ({ nombre: this.EST[e][0], n: delDia.filter(r => r.estado === e).length, punto: 'width:10px;height:10px;border-radius:50%;background:' + this.EST[e][3] + ';display:inline-block' }));
+    const visitasTodas = esHoy ? [{ mesa: 1, personas: 3, hora: '13:10' }, { mesa: 8, personas: 2, hora: '13:45' }, ...s.visExtra] : [];
+    const conFiltros = !!(s.est || s.fr || qd);
+    const fechaLarga = this.cap(d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    const tit = off === 0 ? 'Hoy' : off === 1 ? 'Mañana' : off === -1 ? 'Ayer' : this.cap(d.toLocaleDateString('es-DO', { weekday: 'long' }));
+    // Panel detalle
+    const raw = todas.find(r => r.id === selId);
+    const sel = raw ? { cliente: raw.cliente, estadoTxt: this.EST[raw.estado][0], estiloPill: this.pillStyle(raw.estado), codigo: this.fmtCod(raw.codigo), tel: this.fmtTel(raw.tel), franja: raw.fr, horas: raw.ini + '–' + raw.fin, mesa: raw.mesa, zona: raw.zona,
+      fecha: this.cap(d.toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '')), personas: String(raw.personas), llegaron: raw.reales != null ? String(raw.reales) : '—', checkin: raw.estado === 'EnCurso' || raw.estado === 'Completada' ? raw.ini : '—', creada: d.getDate() + ' dic ' + d.getFullYear() + ', 11:42', avisoFranja: raw.estado === 'Confirmada' && raw.fr === 'Cena', personasLargo: raw.reales != null ? raw.personas + ' reservadas · ' + raw.reales + ' llegaron' : raw.personas + ' personas', origen: raw.origen } : {};
+    const est = raw ? raw.estado : '';
+    const reales = s.reales ?? (raw ? raw.personas : 2);
+    const P = {
+      checkin: { titulo: '¿Cuántas personas llegaron?', cuerpo: 'Se registra la llegada y la reserva pasa a En curso.', pideNumero: true, confirmar: 'Confirmar check-in', volver: 'Volver', nuevo: 'EnCurso', ok: 'Check-in registrado. La reserva está En curso.' },
+      completar: { titulo: '¿Completar la visita?', cuerpo: 'Se registra la visita como completada y la mesa queda libre.', confirmar: 'Sí, completar visita', volver: 'Volver', nuevo: 'Completada', ok: 'Visita completada.' },
+      noasistio: { titulo: '¿Marcar como no asistida?', cuerpo: 'El cliente no llegó: la reserva pasa a No asistió y la mesa queda libre. Esta acción no se puede deshacer.', confirmar: 'Sí, marcar No asistió', volver: 'Volver', nuevo: 'NoAsistio', ok: 'Reserva marcada como No asistió. La mesa quedó libre.' },
+      cancelar: { titulo: '¿Cancelar esta reserva?', cuerpo: 'La mesa quedará libre y esta acción no se puede deshacer. El motivo queda guardado en la reserva.', pideMotivo: true, confirmar: 'Sí, cancelar reserva', volver: 'Mantener reserva', nuevo: 'Cancelada', ok: 'Reserva cancelada.' }
+    };
+    const pasoInfo = paso ? Object.assign({}, P[paso]) : {};
+    const motivoOk = s.motivo.trim().length >= 1;
+    const confirmarOff = paso === 'cancelar' && !motivoOk;
+    if (paso) pasoInfo.estiloConfirmar = 'height:36px;padding:0 16px;border-radius:8px;font-family:Inter,sans-serif;font-weight:600;font-size:13px;border:1px solid ' + (confirmarOff ? '#CBD2E0' : '#0F172A') + ';background:' + (confirmarOff ? '#EDEAE5' : '#0F172A') + ';color:' + (confirmarOff ? '#8B93A5' : '#FFFFFF') + ';cursor:' + (confirmarOff ? 'not-allowed' : 'pointer');
+    const setPaso = (p) => () => this.setState({ paso: p, ok: '', motivo: '', reales: null });
+    // Nueva reserva
+    const nv = s.nv, upd = (o) => this.setState({ nv: Object.assign({}, nv, o) });
+    const eN = (nv.tN || nv.intento) && !nv.nombre.trim() ? 'El nombre es obligatorio.' : '';
+    const eT = (nv.tT || nv.intento) ? this.errTel(nv.tel) : '';
+    const sinCena = nv.personas >= 7;
+    const frDef = [{ id: 'Almuerzo', ini: '12:00', fin: '15:00', estado: 'Sin disponibilidad (llena o ya terminó)', ok: false }, { id: 'Cena', ini: '19:00', fin: '22:00', estado: sinCena ? 'Sin disponibilidad (llena o ya terminó)' : 'Disponible', ok: !sinCena }];
+    const nvFr = frDef.map(f => { const a = nv.fr === f.id && f.ok; return { nombre: f.id, horas: f.ini + '–' + f.fin, estado: f.estado, activo: a ? 'true' : 'false', pick: () => { if (f.ok) upd({ fr: f.id }); },
+      estilo: 'width:100%;justify-content:space-between;gap:12px;' + (f.ok ? '' : 'opacity:.65;cursor:not-allowed;') + (a ? 'background:#0F172A;color:#FFFFFF;border:2px solid #0F172A;' : 'background:transparent;color:#0F172A;border:1.5px solid #8B93A5;') }; });
+    const orig = [['Telefono', 'Por llamada', 'El cliente llamó por teléfono.'], ['Presencial', 'En persona', 'El cliente está en el restaurante ahora.']];
+    const origenes = orig.map(([v, n]) => { const a = nv.origen === v; return { nombre: n, activo: a ? 'true' : 'false', pick: () => upd({ origen: v }),
+      estilo: a ? 'background:#0F172A;color:#FFFFFF;border:2px solid #0F172A;' : 'background:transparent;color:#0F172A;border:1.5px solid #8B93A5;' }; });
+    const errFr = nv.intento && !nv.fr ? 'Elige una franja con disponibilidad.' : '';
+    const mesaAuto = nv.personas <= 2 ? 10 : nv.personas <= 4 ? 11 : 13;
+    // Visita
+    const vs = s.vs;
+    const mesasV = [1,2,3,4,5,6,7,8,9,10,11,12].map(n => { const a = vs.mesa === n; return { n, activo: a ? 'true' : 'false', pick: () => this.setState({ vs: Object.assign({}, vs, { mesa: n }) }),
+      estilo: a ? 'background:#0F172A;color:#FFFFFF;border:2px solid #0F172A;' : 'background:transparent;color:#0F172A;border:1.5px solid #8B93A5;' }; });
+
+    const MAXD2 = 30, FRM = { Almuerzo: '12:00–15:00', Cena: '19:00–22:00' };
+    const MESAS_M = [[1, 'Salón principal', 2], [2, 'Salón principal', 4], [5, 'Salón principal', 4], [7, 'Terraza', 4], [8, 'Terraza', 2], [10, 'Barra', 2], [13, 'Barra', 2]];
+    const rawM = [...this.BASE, ...s.extra].map(r => Object.assign({}, r, s.cambios[r.id] || {})).find(r => r.id === selId);
+    const MDV = { modificar: {}, 'modificar-confirmar': { off: 2, personas: '4', fase: 'confirmar' }, 'modificar-descartar': { personas: '5', desc: true }, 'modificar-sin-mesas': { off: 1, personas: '9' }, 'modificar-mesas-error': { mesasEst: 'error' } }[vista];
+    const mdOn = s.md !== undefined ? s.md !== null : !!MDV;
+    const md0 = Object.assign({ off: 0, fr: rawM ? rawM.fr : 'Cena', personas: rawM ? String(rawM.personas) : '2', mesa: '', fase: 'editar', desc: false, mesasEst: 'listo', err: '' }, MDV || {}, s.md || {});
+    const upm = (o) => this.setState({ md: Object.assign({}, md0, o) });
+    const fM = this.hoy(); fM.setDate(fM.getDate() + md0.off);
+    const pMt = String(md0.personas).trim(), pMn = /^\d+$/.test(pMt) ? +pMt : 0;
+    const ePM = !/^\d+$/.test(pMt) ? 'Escribe un número entero de personas.' : pMn < 1 ? 'Debe haber al menos 1 persona.' : '';
+    const fechaOkM = md0.off >= 0 && md0.off <= MAXD2;
+    const opcM = md0.mesasEst === 'cargando' ? [] : MESAS_M.filter(m => !ePM && m[2] >= pMn || (rawM && m[0] === rawM.mesa && !ePM && m[2] >= pMn)).concat(rawM && !MESAS_M.some(m => m[0] === rawM.mesa) && rawM.personas >= 0 && pMn <= 4 ? [[rawM.mesa, rawM.zona, 4]] : []).sort((a, b) => a[2] - b[2] || a[0] - b[0]);
+    const mesaOkM = opcM.some(m => String(m[0]) === String(md0.mesa)) ? md0.mesa : '';
+    const sinMesasM = md0.mesasEst === 'listo' && !ePM && opcM.length === 0;
+    const mesaTxtM = (m) => 'Mesa ' + m[0] + ' · ' + m[1];
+    const filasM = rawM ? [
+      ['Fecha', this.cap(this.hoy().toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric', month: 'short' })), this.cap(fM.toLocaleDateString('es-DO', { weekday: 'short', day: 'numeric', month: 'short' })), md0.off !== 0],
+      ['Franja', rawM.fr + ' · ' + FRM[rawM.fr], md0.fr + ' · ' + FRM[md0.fr], md0.fr !== rawM.fr],
+      ['Personas', String(rawM.personas), ePM ? pMt || '—' : String(pMn), !ePM && pMn !== rawM.personas],
+      ['Mesa', 'Mesa ' + rawM.mesa + ' · ' + rawM.zona, mesaOkM ? mesaTxtM(opcM.find(m => String(m[0]) === String(mesaOkM))) : 'Automática (conserva la actual si sirve)', !!mesaOkM && String(mesaOkM) !== String(rawM.mesa)]
+    ].filter(f => f[3]).map(f => ({ dato: f[0], antes: f[1], despues: f[2] })) : [];
+    const hayM = filasM.length > 0, puedeRevM = hayM && fechaOkM && !ePM && !sinMesasM;
+    const MD = {
+      titulo: md0.fase === 'confirmar' ? 'Confirmar cambios' : 'Modificar reserva', sub: rawM ? rawM.cliente + ' · ' + this.fmtCod(rawM.codigo) : '',
+      abrir: () => this.setState({ md: Object.assign({}, md0, { fase: 'editar', desc: false }) }), descartando: md0.desc, seguir: () => upm({ desc: false }), descartar: () => this.setState({ md: null }),
+      confirmar: md0.fase === 'confirmar', editar: md0.fase !== 'confirmar', filas: filasM, errorSrv: md0.err, volverEditar: () => upm({ fase: 'editar' }),
+      guardar: () => this.setState({ md: null, panel: 'detalle', ok: 'Reserva modificada.', cambios: Object.assign({}, s.cambios, rawM ? { [rawM.id]: Object.assign({}, s.cambios[rawM.id] || {}, { fr: md0.fr, ini: md0.fr === 'Almuerzo' ? '12:00' : '19:00', fin: md0.fr === 'Almuerzo' ? '15:00' : '22:00', personas: pMn, mesa: mesaOkM ? +mesaOkM : rawM.mesa, zona: mesaOkM ? opcM.find(m => String(m[0]) === String(mesaOkM))[1] : rawM.zona }) } : {}) }),
+      fechaIso: this.iso(fM), min: this.iso(this.hoy()), max: this.iso(new Date(this.hoy().getTime() + MAXD2 * 86400000)), antOff: md0.off <= 0, sigOff: md0.off >= MAXD2, diaMenos: () => upm({ off: md0.off - 1 }), diaMas: () => upm({ off: md0.off + 1 }),
+      setFecha: (e) => { if (e.target.value) { const [y, m, d2] = e.target.value.split('-').map(Number); upm({ off: Math.round((new Date(y, m - 1, d2) - this.hoy()) / 86400000) }); } },
+      fechaAyuda: fechaOkM ? 'Hasta ' + MAXD2 + ' días adelante.' : 'Elige una fecha desde hoy hasta ' + MAXD2 + ' días adelante.', fechaColor: fechaOkM ? '#5E5E67' : '#A02A35',
+      personas: md0.personas, setPersonas: (e) => upm({ personas: e.target.value }), ePersonas: ePM,
+      franjas: ['Almuerzo', 'Cena'].map(f => ({ txt: f + ' · ' + FRM[f], activo: md0.fr === f ? 'true' : 'false', pick: () => upm({ fr: f }), estilo: 'width:100%;justify-content:flex-start;min-height:48px;padding:10px 14px;' + (md0.fr === f ? 'background:#F4F3EE;color:#0F172A;border:1.5px solid #0F172A;' : 'background:#FFFFFF;color:#0F172A;border:1px solid #DDDBD4;') })),
+      mesasCargando: md0.mesasEst === 'cargando', mesaAuto: !mesaOkM, opciones: opcM.map(m => ({ v: String(m[0]), sel: String(m[0]) === String(mesaOkM), t: 'Mesa ' + m[0] + ' · ' + m[1] + ' · capacidad ' + m[2] + (rawM && m[0] === rawM.mesa ? ' (actual)' : '') })), setMesa: (e) => upm({ mesa: e.target.value }),
+      estadoMesas: md0.mesasEst === 'cargando' ? 'Consultando mesas libres…' : md0.mesasEst === 'listo' && !sinMesasM ? (opcM.length === 1 ? '1 mesa disponible' : opcM.length + ' mesas disponibles') : '',
+      sinMesas: sinMesasM, sinMesasTxt: 'No hay mesas libres para ' + pMn + ' personas en esta franja', mesasError: md0.mesasEst === 'error', mesasErrorTxt: 'No pudimos completar la acción. Revisa tu conexión e inténtalo de nuevo.', actualizarMesas: () => upm({ mesasEst: 'listo' }),
+      sinCambios: !hayM, revisarOff: !puedeRevM, revisar: (e) => { if (e && e.preventDefault) e.preventDefault(); if (puedeRevM) upm({ fase: 'confirmar' }); },
+      volver: () => { if (hayM && !md0.desc) { upm({ desc: true }); return; } this.setState({ md: null }); }
+    };
+    const PAGT = 47, PGS = 20, pgN = s.pg || 1, paginasN = Math.ceil(PAGT / PGS);
+    const qdig = s.q.replace(/\D/g, ''), porCod = qdig.length === 8;
+    const codV = { 'codigo-encontrada': 'encontrada', 'codigo-no': 'noEncontrada', 'codigo-buscando': 'cargando', 'codigo-limite': 'limite', 'codigo-error': 'error' }[vista];
+    const codSt = codV || (porCod ? ([...this.BASE, ...s.extra].some(r => r.codigo === qdig) ? 'encontrada' : 'noEncontrada') : '');
+    const AG = {
+      cargando: vista === 'cargando', error: vista === 'error', errorTxt: 'No pudimos cargar la agenda. Intenta de nuevo.', reintentar: () => {},
+      codigo: !!codSt, codEncontrada: codSt === 'encontrada', codFallo: codSt === 'error' || codSt === 'limite', codColor: codSt === 'error' || codSt === 'limite' ? '#A02A35' : '#3A3A42',
+      codTxt: { cargando: 'Buscando la reserva…', encontrada: 'Reserva encontrada.', noEncontrada: 'No hay ninguna reserva con ese código. Si estás escribiendo un teléfono, sigue hasta los 10 dígitos.', limite: 'Hiciste muchas búsquedas seguidas. Espera un momento e inténtalo de nuevo.', error: 'No pudimos buscar la reserva. Intenta de nuevo.' }[codSt] || '',
+      paginar: true, pg: pgN, paginas: vista === 'paginada' ? paginasN : 1, antOff: pgN <= 1, sigOff: pgN >= (vista === 'paginada' ? paginasN : 1), ant: () => this.setState({ pg: pgN - 1 }), sig: () => this.setState({ pg: pgN + 1 })
+    };
+    const eyebrow = panel === 'detalle' ? 'Detalle' : panel === 'nueva' ? 'Reservas' : 'Visita sin reserva';
+
+    const up = (o) => this.setState({ nn: Object.assign({}, s.nn || {}, o) }), upv = (o) => this.setState({ vv: Object.assign({}, s.vv || {}, o) });
+    const MAXD = 30, MAXP = 12, MSG_GEN = 'No pudimos completar la acción. Revisa tu conexión e inténtalo de nuevo.';
+    const DEFN = { origen: '', nombre: '', tel: '', off: 0, personas: '2', franja: '', zona: '', intento: false, creada: false, desc: false, disp: 'listo', err: '' };
+    const PN = { 'nueva-validacion': { intento: true }, 'nueva-franjas-cargando': { disp: 'cargando' }, 'nueva-franjas-error': { disp: 'error', origen: 'Telefono' }, 'nueva-sin-disponibilidad': { off: 3, personas: '8', origen: 'Presencial' },
+      'nueva-descartar': { origen: 'Telefono', nombre: 'Ana', desc: true }, 'nueva-error': { origen: 'Telefono', nombre: 'Ana Pérez', tel: '8095550142', off: 2, personas: '4', franja: 'Cena', err: MSG_GEN },
+      'nueva-creada': { origen: 'Telefono', nombre: 'Ana Pérez', tel: '8095550142', off: 2, personas: '4', franja: 'Cena', zona: 'Terraza', creada: true } };
+    const nn = Object.assign({}, DEFN, PN[vista] || {}, s.nn || {});
+    const fD = this.hoy(); fD.setDate(fD.getDate() + (+nn.off || 0));
+    const nomT = nn.nombre.trim().replace(/\s+/g, ' ');
+    const eNom = !nomT ? 'El nombre es obligatorio.' : nomT.length > 60 ? 'El nombre no puede superar 60 caracteres.' : (/  /.test(nn.nombre.trim()) || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’\- ]+$/.test(nomT)) ? 'Usa solo letras, espacios, apóstrofe y guion, sin espacios dobles.' : nomT.length < 2 ? 'El nombre debe tener al menos 2 caracteres.' : '';
+    const eTel = !nn.tel ? 'El teléfono es obligatorio.' : (nn.tel.length === 11 && nn.tel[0] === '1') ? 'Escribe solo los 10 dígitos de tu teléfono (809, 829 o 849), sin código de país.' : !/^(809|829|849)\d{7}$/.test(nn.tel) ? 'El teléfono debe tener 10 dígitos y empezar con 809, 829 o 849.' : '';
+    const pT = String(nn.personas).trim(), pV = /^\d+$/.test(pT) ? +pT : 0;
+    const ePer = !/^\d+$/.test(pT) ? 'Escribe un número entero de personas.' : pV < 1 ? 'Debe haber al menos 1 persona.' : pV > MAXP ? 'El máximo configurado es de ' + MAXP + ' personas por reserva. Los grupos más grandes se atienden por teléfono, fuera del sistema.' : '';
+    const eFec = nn.off < 0 || nn.off > MAXD ? 'Elige una fecha desde hoy hasta ' + MAXD + ' días adelante.' : '';
+    const hoyF = nn.off === 0, personasOk = !ePer && !eFec;
+    const FRS = [{ id: 'Almuerzo', h: '12:00–15:00', zonas: ['Salón principal', 'Terraza'] }, { id: 'Cena', h: '19:00–22:00', zonas: ['Salón principal', 'Terraza', 'Barra'] }];
+    const dispo = (f) => f.id === 'Almuerzo' ? !hoyF : pV <= 6, soloP = (f) => hoyF && f.id === 'Cena';
+    const estDisp = !personasOk ? 'idle' : nn.disp;
+    const nDisp = FRS.filter(dispo).length;
+    const franjaEl = FRS.find(f => f.id === nn.franja && (estDisp !== 'listo' || dispo(f)));
+    const eFra = nn.franja && franjaEl ? '' : 'Elige una franja con disponibilidad.';
+    const zonaEl = franjaEl && franjaEl.zonas.includes(nn.zona) ? nn.zona : '';
+    const mesaPara = (z, p) => z === 'Terraza' ? (p <= 2 ? 8 : 7) : z === 'Barra' ? 10 : (p <= 2 ? 1 : 2);
+    const zonaMesa = zonaEl || 'Salón principal';
+    const nm = nn.intento ? eNom : '', nt = nn.intento ? eTel : '', npp = nn.intento ? ePer : '', nf = nn.intento ? eFec : '', no = nn.intento && !nn.origen ? 'Elige cómo llegó la reserva.' : '', nfr = nn.intento ? eFra : '';
+    const ORI = [['Telefono', 'Por llamada', 'El cliente llamó por teléfono.'], ['Presencial', 'En persona', 'El cliente está en el restaurante ahora.']];
+    const borrador = !!(nn.origen || nn.nombre || nn.tel || nn.franja || nn.off || nn.personas !== '2');
+    const iso = this.iso(fD), minD = this.iso(this.hoy()), maxDd = this.hoy(); maxDd.setDate(maxDd.getDate() + MAXD);
+    const reiniciar = (origen) => this.setState({ nn: Object.assign({}, DEFN, { origen }) });
+    const fechaLargaN = this.cap(fD.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+    const crearN = (e) => { if (e && e.preventDefault) e.preventDefault(); if (eNom || eTel || ePer || eFec || !nn.origen || eFra) { up({ intento: true }); return; } up({ creada: true, err: '' }); };
+    const CLI = [{ n: 'Pedro Almonte', t: '8495550119' }, { n: 'Rafael Tavárez', t: '8095550142' }, { n: 'Lucía Marte', t: '8295550177' }, { n: 'Joel Peña', t: '8295550188' }];
+    const NN = {
+      titulo: nn.creada ? 'Reserva creada' : 'Nueva reserva', descartando: nn.desc, seguir: () => up({ desc: false }), descartar: () => this.setState({ panel: 'none', nn: {} }),
+      creada: nn.creada, formulario: !nn.creada, codigo: '4820 1937', nombre: nn.creada ? nomT : nn.nombre, origenTxt: (ORI.find(o => o[0] === nn.origen) || ['', ''])[1], fechaLarga: fechaLargaN, franjaTxt: franjaEl ? franjaEl.id + ' · ' + franjaEl.h : '', zonaElegida: zonaEl, personas: nn.personas, mesaTxt: 'Mesa ' + mesaPara(zonaMesa, pV) + ' · ' + zonaMesa,
+      verEnAgenda: () => this.setState({ panel: 'none', nn: {}, off: nn.off, est: '', fr: '', q: '' }), crearOtra: () => reiniciar(nn.origen),
+      q: nn.q || '', setQ: (e) => up({ q: e.target.value }), hayClientes: (nn.q || '').length >= 3 && CLI.some(c => (c.n + ' ' + c.t).toLowerCase().indexOf(nn.q.toLowerCase()) >= 0), sinClientes: (nn.q || '').length >= 3 && !CLI.some(c => (c.n + ' ' + c.t).toLowerCase().indexOf(nn.q.toLowerCase()) >= 0),
+      clientes: (nn.q || '').length >= 3 ? CLI.filter(c => (c.n + ' ' + c.t).toLowerCase().indexOf(nn.q.toLowerCase()) >= 0).map(c => ({ nombre: c.n, tel: c.t, usar: () => up({ nombre: c.n, tel: c.t, q: '' }) })) : [],
+      origenes: ORI.map(([v, n, a]) => ({ nombre: n, ayuda: a, activo: nn.origen === v ? 'true' : 'false', pick: () => up({ origen: v }), radio: 'display:block;flex:0 0 16px;width:16px;height:16px;margin-top:2px;border-radius:50%;box-sizing:border-box;border:1.5px solid ' + (nn.origen === v ? '#0F172A' : '#B8BDC9') + ';' + (nn.origen === v ? 'background:#0F172A;box-shadow:inset 0 0 0 3px #F4F3EE;' : 'background:#FFFFFF;'), estilo: 'width:100%;align-items:flex-start;min-height:64px;padding:10px 14px;' + (nn.origen === v ? 'background:#F4F3EE;color:#0F172A;border:1.5px solid #0F172A;' : 'background:#FFFFFF;color:#0F172A;border:1px solid #DDDBD4;') })), eOrigen: no,
+      setNombre: (e) => up({ nombre: e.target.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’\- ]/g, '').slice(0, 60) }), nombreMal: nm ? 'true' : 'false', eNombre: nm,
+      setTel: (e) => up({ tel: e.target.value.replace(/\D/g, '').slice(0, 11) }), tel: nn.tel, telMal: nt ? 'true' : 'false', eTel: nt,
+      fechaIso: iso, min: minD, max: this.iso(maxDd), antOff: nn.off <= 0, sigOff: nn.off >= MAXD, diaMenos: () => up({ off: nn.off - 1 }), diaMas: () => up({ off: nn.off + 1 }),
+      setFecha: (e) => { if (e.target.value) { const [y, m, dd] = e.target.value.split('-').map(Number); up({ off: Math.round((new Date(y, m - 1, dd) - this.hoy()) / 86400000) }); } }, fechaMal: nf ? 'true' : 'false', eFecha: nf,
+      setPersonas: (e) => up({ personas: e.target.value }), personasMal: npp ? 'true' : 'false', ePersonas: npp,
+      mensajeDisp: estDisp === 'idle' ? 'Elige una fecha y las personas para ver la disponibilidad.' : estDisp === 'cargando' ? 'Consultando disponibilidad…' : estDisp === 'listo' && nDisp > 0 ? (nDisp === 1 ? '1 franja con disponibilidad' : nDisp + ' franjas con disponibilidad') : '',
+      dispError: estDisp === 'error', dispErrorTxt: MSG_GEN, reintentarDisp: () => up({ disp: 'listo' }),
+      sinDisp: estDisp === 'listo' && nDisp === 0, avisoSoloPersonal: estDisp === 'listo' && FRS.some(f => dispo(f) && soloP(f)),
+      mostrarFranjas: estDisp === 'listo' || estDisp === 'error',
+      franjas: FRS.map(f => { const off = estDisp === 'listo' && !dispo(f), act = franjaEl && franjaEl.id === f.id; return { nombre: f.id, horas: f.h, off, activo: act ? 'true' : 'false', pick: () => { if (!off) up({ franja: f.id }); },
+        estado: estDisp === 'error' ? 'Disponibilidad sin confirmar' : off ? 'Sin disponibilidad (llena o ya terminó)' : soloP(f) ? 'Disponible solo para el personal' : 'Disponible',
+        estilo: 'width:100%;align-items:flex-start;min-height:56px;padding:10px 14px;' + (off ? 'opacity:.6;cursor:not-allowed;' : '') + (act ? 'background:#F4F3EE;color:#0F172A;border:1.5px solid #0F172A;' : 'background:#FFFFFF;color:#0F172A;border:1px solid #DDDBD4;') }; }), eFranja: nfr,
+      hayZonas: !!franjaEl && franjaEl.zonas.length > 1, zonas: franjaEl ? [''].concat(franjaEl.zonas).map(z => ({ nombre: z || 'Sin preferencia', activo: zonaEl === z ? 'true' : 'false', pick: () => up({ zona: z }), estilo: zonaEl === z ? 'background:#F4F3EE;color:#0F172A;border:1.5px solid #0F172A;' : 'background:#FFFFFF;color:#0F172A;border:1px solid #DDDBD4;' })) : [],
+      hayErrorSrv: !!nn.err, errorSrv: nn.err, enviando: false, enviar: crearN
+    };
+
+    const DEFV = { personas: '2', mesa: '', fase: 'editar', perdida: '', err: '', mesasEst: 'listo' };
+    const PV = { 'visita-confirmar': { personas: '3', mesa: '5', fase: 'confirmar' }, 'visita-hecha': { personas: '3', mesa: '5', fase: 'hecho' }, 'visita-sin-mesas': { personas: '9' }, 'visita-mesas-cargando': { mesasEst: 'cargando' }, 'visita-mesas-error': { mesasEst: 'error' },
+      'visita-mesa-perdida': { personas: '4', perdida: 'La mesa 8 no alcanza para 4 personas.' }, 'visita-error': { personas: '3', mesa: '5', fase: 'confirmar', err: MSG_GEN }, 'visita-aviso-mesa': { personas: '3', mesa: '5', fase: 'confirmar', aviso: true } };
+    const CTX = { 'visita-cerrado-hoy': 'cerradoHoy', 'visita-cerrado-ahora': 'cerradoAhora', 'visita-sin-franjas': 'sinFranjas', 'visita-sin-empezar': 'sinEmpezar', 'visita-franjas-cargando': 'cargando', 'visita-franjas-error': 'error' }[vista] || 'ok';
+    const vv = Object.assign({}, DEFV, PV[vista] || {}, s.vv || {});
+    const MESAS = [[1, 'Salón principal', 2], [2, 'Salón principal', 4], [5, 'Salón principal', 4], [7, 'Terraza', 4], [8, 'Terraza', 2], [10, 'Barra', 2], [11, 'Barra', 2], [13, 'Barra', 2], [14, 'Barra', 2]];
+    const pvT = String(vv.personas).trim(), pvN = /^\d+$/.test(pvT) ? +pvT : 0;
+    const opcV = vv.mesasEst === 'listo' || vv.mesasEst === 'error' ? MESAS.filter(m => m[2] >= Math.max(1, pvN)).sort((a, b) => a[2] - b[2] || a[0] - b[0]) : [];
+    const mesaEl = opcV.find(m => String(m[0]) === String(vv.mesa)) || null;
+    const ePerV = !/^\d+$/.test(pvT) ? 'Escribe un número entero de personas.' : pvN < 1 ? 'Debe haber al menos 1 persona.' : mesaEl && pvN > mesaEl[2] ? 'La mesa admite como máximo ' + mesaEl[2] + ' personas.' : '';
+    const revisarOk = CTX === 'ok' && !ePerV && !!mesaEl && vv.mesasEst === 'listo';
+    const plural = (n) => n + (n === 1 ? ' persona' : ' personas');
+    const VV = {
+      cargandoFranjas: CTX === 'cargando', errorFranjas: CTX === 'error', sinFranjas: CTX === 'sinFranjas', sinEmpezar: CTX === 'sinEmpezar', cerrado: CTX === 'cerradoHoy' || CTX === 'cerradoAhora',
+      cerradoTxt: CTX === 'cerradoHoy' ? 'El restaurante está cerrado hoy. No se pueden registrar visitas sin reserva.' : 'El restaurante está cerrado ahora (horario de hoy: 12:00–22:00). No se pueden registrar visitas sin reserva fuera de horario.', reintentar: () => {},
+      hecho: CTX === 'ok' && vv.fase === 'hecho', confirmar: CTX === 'ok' && vv.fase === 'confirmar', editar: CTX === 'ok' && vv.fase === 'editar', resumen: plural(pvN || 3) + ' · Cena · Mesa ' + (vv.mesa || 5),
+      avisoMesa: !!vv.aviso, textoRegistrar: vv.aviso ? 'Registrar de todos modos' : 'Sí, registrar visita', textoVolver: vv.aviso ? 'Cancelar' : 'Volver', textoConfirmar: '¿Registrar visita de ' + plural(pvN) + ' en Mesa ' + (mesaEl ? mesaEl[0] : vv.mesa) + '? No se podrá editar ni borrar.', errorSrv: vv.err,
+      otra: () => this.setState({ vv: Object.assign({}, DEFV) }), volver: () => upv({ fase: 'editar' }),
+      registrar: () => { this.setState({ visExtra: [...s.visExtra, { mesa: +vv.mesa, personas: pvN, hora: '19:42' }], vv: Object.assign({}, vv, { fase: 'hecho', err: '' }) }); },
+      franjaTxt: 'Cena · 19:00–22:00', franjaEstado: 'En curso', personas: vv.personas, personasMal: ePerV ? 'true' : 'false', ePersonas: ePerV,
+      setPersonas: (e) => { const t = e.target.value, n = /^\d+$/.test(t.trim()) ? +t.trim() : 0, cur = MESAS.find(m => String(m[0]) === String(vv.mesa)); upv(cur && n > cur[2] ? { personas: t, mesa: '', perdida: 'La mesa ' + cur[0] + ' no alcanza para ' + plural(n) + '.' } : { personas: t }); },
+      mesasCargando: vv.mesasEst === 'cargando', mesaMal: !mesaEl ? 'true' : 'false', sinMesaElegida: !mesaEl,
+      opciones: opcV.map(m => ({ v: String(m[0]), sel: String(m[0]) === String(vv.mesa), t: 'Mesa ' + m[0] + ' · ' + m[1] + ' · capacidad ' + m[2] })), setMesa: (e) => upv({ mesa: e.target.value, perdida: '' }),
+      estadoMesas: vv.mesasEst === 'cargando' ? 'Consultando mesas libres…' : vv.mesasEst === 'listo' ? (opcV.length > 0 ? (opcV.length === 1 ? '1 mesa disponible' : opcV.length + ' mesas disponibles') : 'No hay mesas libres para ' + plural(Math.max(1, pvN)) + ' en esta franja') : '',
+      pideMesa: vv.mesasEst === 'listo' && opcV.length > 0 && !mesaEl, mesaPerdida: vv.perdida, mesasError: vv.mesasEst === 'error', mesasErrorTxt: MSG_GEN, actualizarMesas: () => upv({ mesasEst: 'listo', perdida: '' }),
+      revisar: (e) => { if (e && e.preventDefault) e.preventDefault(); if (revisarOk) upv({ fase: 'confirmar', err: '' }); }, revisarOff: !revisarOk
+    };
+
+    return {
+      franjasDia: ['Almuerzo', 'Cena'].map(f => { const rs = vigentes.filter(r => r.fr === f); return { nombre: f, horas: FR[f], cuenta: rs.length === 1 ? '1 reserva' : rs.length + ' reservas', personas: rs.reduce((a, r) => a + r.personas, 0) + ' personas' }; }),
+      fechaLarga: fechaLarga, kVigentes: vigentes.length, kConf: delDia.filter(r => r.estado === 'Confirmada').length, kPersonas: vigentes.reduce((a, r) => a + r.personas, 0), kOcupadas: delDia.filter(r => r.estado === 'EnCurso').length, kPct: Math.round(delDia.filter(r => r.estado === 'EnCurso').length / 14 * 100) + '%', kBarra: 'height:6px;border-radius:3px;background:#0F172A;width:' + Math.round(delDia.filter(r => r.estado === 'EnCurso').length / 14 * 100) + '%', kVisitas: visitasTodas.length, kProxima: (function () { const p = delDia.filter(r => r.estado === 'Confirmada').sort((a, b) => a.ini.localeCompare(b.ini))[0]; return p ? 'Próxima llegada a las ' + p.ini : 'Sin llegadas pendientes'; })(),
+       ...(() => { const sh = s.mes || 0, up = (t) => t.charAt(0).toUpperCase() + t.slice(1), h0 = this.hoy(), b = new Date(d.getFullYear(), d.getMonth() + sh, 1), lead = (b.getDay() + 6) % 7, dias = [];
+        for (let i = 0; i < 42; i++) { const c = new Date(b.getFullYear(), b.getMonth(), 1 - lead + i), fuera = c.getMonth() !== b.getMonth(), sel = this.iso(c) === this.iso(d), es = this.iso(c) === this.iso(h0);
+          dias.push({ n: c.getDate(), sel: sel ? 'true' : 'false', aria: up(c.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long' })), estilo: 'width:36px;height:36px;font-size:14px;font-weight:500;' + (sel ? 'background:#0F172A;color:#FFFFFF;font-weight:700;' : es ? 'border:1.5px solid #0F172A;' : '') + (fuera && !sel ? 'color:#A9AFBD;' : ''), pick: () => this.setState({ off: Math.round((c - h0) / 86400000), mes: 0 }) }); }
+        return { calTitulo: up(b.toLocaleDateString('es-DO', { month: 'long', year: 'numeric' })), calDias: dias, calPrev: () => this.setState({ mes: sh - 1 }), calNext: () => this.setState({ mes: sh + 1 }) }; })(),
+      fechaIso: this.iso(d),
+      diaMenos: () => this.setState({ off: off - 1 }), diaMas: () => this.setState({ off: off + 1 }), irHoy: () => this.setState({ off: 0 }),
+      setFecha: (e) => { if (e.target.value) { const [y, m, dd] = e.target.value.split('-').map(Number); const t = this.hoy(); this.setState({ off: Math.round((new Date(y, m-1, dd) - t) / 86400000) }); } },
+      setFranja: (e) => this.setState({ fr: e.target.value }), q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+      estados, total: lista.length === 1 ? '1 reserva' : lista.length + ' reservas', filas, hayFilas: filas.length > 0, sinFilas: filas.length === 0,
+      vacioTitulo: conFiltros ? 'Nada con esos filtros' : 'Sin reservas ese día',
+      vacioTexto: conFiltros ? 'Ninguna reserva coincide. Quita algún filtro o busca por otro código o teléfono.' : 'No hay reservas para el ' + d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Puedes crear una con «Nueva reserva».',
+      limpiar: () => this.setState({ est: '', fr: '', q: '' }),
+      personasEsperadas: vigentes.reduce((a, r) => a + r.personas, 0), totalDia: vigentes.length, resumen,
+      visitas: visitasTodas, hayVisitas: visitasTodas.length > 0, sinVisitas: visitasTodas.length === 0,
+      abrirNueva: () => this.setState({ panel: 'nueva', nn: Object.assign({}, DEFN) }),
+      abrirVisita: () => this.setState({ panel: 'visita', vv: Object.assign({}, DEFV) }),
+      panelTitulo: panel === 'detalle' ? (mdOn ? MD.titulo : 'Reserva ' + sel.codigo) : panel === 'nueva' ? NN.titulo : 'Registrar visita',
+      panelAbierto: panel !== 'none' && !(panel === 'detalle' && !raw), cerrar: () => { if (panel === 'nueva' && !nn.creada && borrador && !nn.desc) { up({ desc: true }); return; } if (mdOn && hayM && !md0.desc) { upm({ desc: true }); return; } this.setState({ panel: 'none', paso: '', nn: {}, vv: {}, md: null }); }, panelEyebrow: eyebrow,
+      nn: NN, vv: VV,
+      planas, enDetalle: panel === 'detalle' && !mdOn, enModificar: panel === 'detalle' && mdOn, md: MD, ag: AG, puedeModificar: raw && raw.estado === 'Confirmada', enNueva: panel === 'nueva', enVisita: panel === 'visita', sel,
+      mensajeOk: s.ok, sinPaso: !paso, enPaso: !!paso, paso: pasoInfo,
+      puedeCheckin: est === 'Confirmada', puedeCompletar: est === 'EnCurso', puedeNoAsistio: est === 'Confirmada', puedeCancelar: est === 'Confirmada', sinAcciones: est === 'Completada' || est === 'Cancelada' || est === 'NoAsistio',
+      pasoCheckin: setPaso('checkin'), pasoCompletar: setPaso('completar'), pasoNoAsistio: setPaso('noasistio'), pasoCancelar: setPaso('cancelar'), volverPaso: () => this.setState({ paso: '' }),
+      reales, menosR: () => this.setState({ reales: Math.max(1, reales - 1) }), masR: () => this.setState({ reales: Math.min(30, reales + 1) }),
+      motivo: s.motivo, setMotivo: (e) => this.setState({ motivo: e.target.value }), motivoAyuda: 'Obligatorio. Entre 1 y 500 caracteres. ' + s.motivo.length + '/500', confirmarOff,
+      confirmarPaso: () => { if (confirmarOff || !raw) return; const p = P[paso]; const c = { estado: p.nuevo }; if (paso === 'checkin') c.reales = reales;
+        this.setState({ cambios: Object.assign({}, s.cambios, { [raw.id]: c }), paso: '', ok: p.ok }); },
+      nv: { creada: !!nv.creada, formulario: !nv.creada, codigo: nv.creada ? this.fmtCod(nv.creada.codigo) : '', mesa: nv.creada ? nv.creada.mesa : '', personasTxt: nv.creada ? nv.creada.personas + ' personas' : '', franjaNombre: nv.creada ? nv.creada.fr : '',
+        origenes, origenAyuda: orig.find(o => o[0] === nv.origen)[2], nombre: nv.nombre, tel: nv.tel, personas: nv.personas, franjas: nvFr,
+        errNombre: eN, errNombreFlag: eN ? 'true' : 'false', errTel: eT, errTelFlag: eT ? 'true' : 'false', errFranja: errFr,
+        menos: () => upd({ personas: Math.max(1, nv.personas - 1) }), mas: () => upd({ personas: Math.min(12, nv.personas + 1), fr: nv.fr === 'Cena' && nv.personas + 1 >= 7 ? '' : nv.fr }) },
+      setNom: (e) => upd({ nombre: e.target.value, tN: true }), setTel: (e) => upd({ tel: e.target.value.replace(/\D/g, ''), tT: true }),
+      crear: (e) => { if (e && e.preventDefault) e.preventDefault();
+        if (!nv.nombre.trim() || this.errTel(nv.tel) || !nv.fr) { upd({ intento: true }); return; }
+        const id = 100 + s.extra.length; const codigo = String(10000000 + Math.floor(Math.random() * 89999999));
+        const f = frDef.find(x => x.id === nv.fr);
+        const fila = { id, ini: f.ini, fin: f.fin, fr: f.id, cliente: nv.nombre.trim(), tel: nv.tel, codigo, mesa: mesaAuto, zona: 'Salón principal', personas: nv.personas, estado: 'Confirmada', reales: null, origen: nv.origen === 'Telefono' ? 'Por llamada' : 'En persona' };
+        this.setState({ extra: [...s.extra, fila], nv: Object.assign({}, nv, { creada: { codigo, mesa: mesaAuto, personas: nv.personas, fr: f.id.toLowerCase() }, id }) }); },
+      verEnAgenda: () => this.setState({ panel: 'none', off: 0, est: '', fr: '', q: '' }),
+      otraNueva: () => this.setState({ nv: { origen: 'Telefono', nombre: '', tel: '', personas: 2, fr: '', tN: false, tT: false, intento: false, creada: null } }),
+      vs: { personas: vs.personas, mesas: mesasV, off: !vs.mesa,
+        menos: () => this.setState({ vs: Object.assign({}, vs, { personas: Math.max(1, vs.personas - 1) }) }), mas: () => this.setState({ vs: Object.assign({}, vs, { personas: Math.min(20, vs.personas + 1) }) }),
+        registrar: () => { if (!vs.mesa) return; this.setState({ visExtra: [...s.visExtra, { mesa: vs.mesa, personas: vs.personas, hora: '19:42' }], panel: 'none' }); } }
+    };
+  }
+}
+</script>
+
+</body>
+</html>
