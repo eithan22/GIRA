@@ -240,6 +240,9 @@
 .tabla-faltantes th:last-child, .tabla-faltantes td:last-child { border-right: 0; }
 .tabla-faltantes tbody tr:last-child td { border-bottom: 0; }
 .tabla-faltantes .numero { text-align: right; font-weight: 700; width: 1%; white-space: nowrap; }
+/* Ventana de faltantes: más ancha para que el nombre del puesto no se parta en dos líneas. */
+.modal-card.modal-wide:has(.tabla-faltantes) { width: min(100%, 700px); max-width: calc(100vw - 36px); }
+.tabla-faltantes td:first-child { min-width: 170px; }
 /* Línea de ayuda de la caja roja: mismo color que antes, con espacio a los lados y en negrita. */
 .aviso-faltantes-nota { padding: 0 12px; font-weight: 700; }
 /* «hay X de Y» en la misma línea que la cifra, más discreto. */
