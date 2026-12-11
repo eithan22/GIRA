@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../security/AuthContext.jsx';
 import Icon from '../../security/components/Icon.jsx';
 import Modal from '../../security/components/Modal.jsx';
-import PaginaInventario, { AvisoError, FilaEstado } from '../components/PaginaInventario.jsx';
+import PaginaInventario, { AvisoError, FilaEstado, Paginacion } from '../components/PaginaInventario.jsx';
 import { ROLES_GESTIONAR, aNumero, dinero, mensajeError, numero, soloDecimal, soloEntero, tieneRol } from '../inventarioFormato.js';
 import { inventarioService, todosLosInsumos } from '../inventarioService.js';
 import { useCarga } from '../useCarga.js';
+
+// Platos por página: el mismo tamaño que el Directorio de empleados.
+const TAMANO_PAGINA = 8;
 
 const VACIO = { nombre: '', categoriaPlatoId: '', precio: '', porcentajeDemanda: '', activo: true, requierePreparacion: true };
 
@@ -27,6 +30,26 @@ export default function Platos() {
   const [ocupado, setOcupado] = useState(false);
   const [errorModal, setErrorModal] = useState('');
   const { errorCarga, setErrorCarga, reintento, reintentar } = useCarga();
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroCategoria, setFiltroCategoria] = useState('');
+  const [filtroReceta, setFiltroReceta] = useState(''); // 'con', 'sin' o '' (todos)
+  const [filtroEstado, setFiltroEstado] = useState(''); // 'activo', 'inactivo' o '' (todos)
+  const [pagina, setPagina] = useState(1);
+
+  // Filtros y paginación en el navegador: la lista de platos llega completa desde el servidor.
+  const categoriasPlato = [...new Set(listado.items.map((p) => p.categoria).filter(Boolean))].sort();
+  const hayFiltros = Boolean(busqueda.trim() || filtroCategoria || filtroReceta || filtroEstado);
+  const filtrados = listado.items.filter((p) =>
+    (!busqueda.trim() || p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()))
+    && (!filtroCategoria || p.categoria === filtroCategoria)
+    && (!filtroReceta || (filtroReceta === 'con') === Boolean(p.lineasReceta))
+    && (!filtroEstado || (filtroEstado === 'activo') === Boolean(p.activo)));
+  const paginas = Math.max(1, Math.ceil(filtrados.length / TAMANO_PAGINA));
+  // Si la lista se achica (por un filtro o al guardar), no se queda en una página que ya no existe.
+  const paginaActual = Math.min(pagina, paginas);
+  const visibles = filtrados.slice((paginaActual - 1) * TAMANO_PAGINA, paginaActual * TAMANO_PAGINA);
+  // Cambiar el texto o un filtro vuelve a la primera página.
+  function alFiltrar(cambio) { cambio(); setPagina(1); }
 
   useEffect(() => {
     let activo = true;
@@ -129,13 +152,22 @@ export default function Platos() {
       </div>}
       <div className="panel">
         <div className="panel-heading"><div><h2>Platos</h2><p>Los activos primero. Un plato sin receta no cuenta para el consumo.</p></div><span className="count-badge inv-contados">{listado.items.length} platos</span></div>
+        <div className="filter-row inv-filtros">
+          <label className="inv-buscar"><span className="sr-only">Buscar por nombre</span><input type="search" value={busqueda} onChange={(e) => alFiltrar(() => setBusqueda(e.target.value))} placeholder="Buscar por nombre" /></label>
+          <label className="select-wrap"><span className="sr-only">Categoría</span><select value={filtroCategoria} onChange={(e) => alFiltrar(() => setFiltroCategoria(e.target.value))}><option value="">Todas las categorías</option>{categoriasPlato.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+          <label className="select-wrap"><span className="sr-only">Receta</span><select value={filtroReceta} onChange={(e) => alFiltrar(() => setFiltroReceta(e.target.value))}><option value="">Con y sin receta</option><option value="con">Con receta</option><option value="sin">Sin receta</option></select></label>
+          <label className="select-wrap"><span className="sr-only">Estado</span><select value={filtroEstado} onChange={(e) => alFiltrar(() => setFiltroEstado(e.target.value))}><option value="">Activos e inactivos</option><option value="activo">Activos</option><option value="inactivo">Inactivos</option></select></label>
+          {hayFiltros && <span className="field-hint">{filtrados.length} de {listado.items.length}</span>}
+        </div>
         <div className="table-scroll">
           <table className="data-table">
             <thead><tr><th>PLATO</th><th>CATEGORÍA</th><th>PRECIO</th><th>% DEMANDA</th><th>RECETA</th><th>ESTADO</th><th><span className="sr-only">Acciones</span></th></tr></thead>
             <tbody>
               {cargando || !listado.items.length
                 ? <FilaEstado columnas={7} cargando={cargando} vacio="Todavía no hay platos" />
-                : listado.items.map((p) => (
+                : !filtrados.length
+                  ? <FilaEstado columnas={7} cargando={false} vacio="No hay platos con esos filtros" />
+                  : visibles.map((p) => (
                   <tr key={p.id} className={p.activo ? undefined : 'inv-inactivo'}>
                     <td><strong className="inv-nombre">{p.nombre}</strong></td>
                     <td>{p.categoria}</td>
@@ -152,6 +184,7 @@ export default function Platos() {
             </tbody>
           </table>
         </div>
+        <Paginacion page={paginaActual} pageSize={TAMANO_PAGINA} total={filtrados.length} cargando={cargando} onCambiar={setPagina} />
       </div>
 
       {editando && (
