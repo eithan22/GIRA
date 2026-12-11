@@ -232,6 +232,8 @@
 .aviso-personal p { margin: 0 0 6px; }
 .aviso-personal ul { margin: 6px 0 0; padding-left: 18px; }
 .aviso-personal.aviso-falta { color: #a3313a; background: #fdeeee; }
+/* Aviso con botón de acción (Cargos): el botón va separado del texto. */
+.aviso-personal:has(> button) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 /* Faltantes por puesto y turno (prueba de tabla simple). */
 /* Ocupa todo el ancho de la caja roja y tiene esquinas redondeadas: por eso los bordes van separados (no colapsados). */
 .tabla-faltantes { width: 100%; margin-top: 10px; border-collapse: separate; border-spacing: 0; font-size: 12px; color: #5c1d24; background: #fff; border: 2px solid #e3b3b8; border-radius: 10px; overflow: hidden; }
@@ -327,3 +329,6 @@
 
 /* Buscador más chico en Equipo en vivo. */
 .buscador-personal.compacto input[type='search'] { width: 7.5rem; }
+
+/* Botones de Servido y Quitar en Mi atención: con separación entre uno y otro. */
+.row-actions.acciones-pendientes { gap: 10px; }

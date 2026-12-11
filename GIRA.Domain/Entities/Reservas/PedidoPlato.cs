@@ -63,8 +63,17 @@ public class PedidoPlato : BaseEntity
         return true;
     }
 
-    /// <summary>Cocina marca el plato como listo. Devuelve false si ya estaba listo o ya no está pendiente.</summary>
-    public bool MarcarListo(DateTime ahora)
+    /// <summary>
+    /// Usuario de cocina que marcó el plato como listo. Null si no pasó por cocina (bebidas y artículos sin preparación)
+    /// o mientras no esté listo.
+    /// </summary>
+    public Guid? ListoPorId { get; private set; }
+
+    /// <summary>
+    /// Cocina marca el plato como listo y deja registrado quién lo hizo. Pasa null al registrar un plato que no
+    /// requiere preparación. Devuelve false si ya estaba listo o ya no está pendiente.
+    /// </summary>
+    public bool MarcarListo(Guid? usuarioId, DateTime ahora)
     {
         if (Estado != EstadoPedidoPlato.Pendiente || FechaListo is not null)
         {
@@ -72,11 +81,21 @@ public class PedidoPlato : BaseEntity
         }
 
         FechaListo = ahora;
+        ListoPorId = usuarioId;
         return true;
     }
 
-    /// <summary>Quita la línea antes de que cocina la marque lista. Devuelve false si ya no estaba pendiente o ya estaba lista.</summary>
-    public bool Anular()
+    /// <summary>Usuario que canceló la línea (mesero o cocina). Null mientras no esté anulada.</summary>
+    public Guid? CanceladoPorId { get; private set; }
+
+    /// <summary>Momento en que se canceló la línea; null mientras no esté anulada.</summary>
+    public DateTime? FechaCancelado { get; private set; }
+
+    /// <summary>
+    /// Cancela la línea antes de que cocina la marque lista, y deja registrado quién la canceló.
+    /// Devuelve false si ya no estaba pendiente o ya estaba lista.
+    /// </summary>
+    public bool Anular(Guid usuarioId, DateTime ahora)
     {
         if (Estado != EstadoPedidoPlato.Pendiente || FechaListo is not null)
         {
@@ -84,6 +103,8 @@ public class PedidoPlato : BaseEntity
         }
 
         Estado = EstadoPedidoPlato.Anulado;
+        CanceladoPorId = usuarioId;
+        FechaCancelado = ahora;
         return true;
     }
 }

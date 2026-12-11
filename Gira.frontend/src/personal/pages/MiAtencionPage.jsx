@@ -10,6 +10,8 @@ import {
   horaCorta,
   MAX_CANTIDAD_PLATO,
   MAX_SOLICITANTE,
+  responsableDeLinea,
+  horaDeLinea,
   textoConfirmarTodos,
   textoMesa,
   validarRegistroAtencion,
@@ -272,7 +274,7 @@ export default function MiAtencionPage() {
                       <span className={grupo.listos === grupo.lineas ? 'status-pill active' : 'status-pill'}>{textoEstadoGrupo(grupo)}</span>
                     </td>
                     <td>{horaCorta(grupo.creadoEn)}</td>
-                    <td className="row-actions">
+                    <td className="row-actions acciones-pendientes">
                       <button
                         type="button"
                         className="button button-primary"
@@ -326,17 +328,20 @@ export default function MiAtencionPage() {
           <div className="table-scroll">
             <table className="data-table">
               <thead>
-                <tr><th>Fecha</th><th>Mesa</th><th>Pidió</th><th>Plato</th><th>Porciones</th><th>Estado</th></tr>
+                <tr><th>Fecha</th><th>Hora</th><th>Mesa</th><th>Pidió</th><th>Atendió</th><th>Plato</th><th>Porciones</th><th>Estado</th><th>Listo o cancelado por</th></tr>
               </thead>
               <tbody>
                 {agruparHistorial(historial).map((pedido) => (
-                  <tr key={`${pedido.fecha}|${pedido.mesaId}|${pedido.solicitadoPor}|${pedido.platoId}|${pedido.estado}`}>
+                  <tr key={`${pedido.fecha}|${pedido.mesaId}|${pedido.solicitadoPor}|${pedido.platoId}|${pedido.estado}|${pedido.atendidoPor ?? ''}|${pedido.listoPor ?? ''}|${pedido.canceladoPor ?? ''}|${horaDeLinea(pedido) ?? ''}`}>
                     <td>{fechaDiaCorta(pedido.fecha)}</td>
+                    <td>{horaCorta(horaDeLinea(pedido))}</td>
                     <td>{textoMesa(pedido.mesaNumero, pedido.zona)}</td>
                     <td>{pedido.solicitadoPor || '—'}</td>
+                    <td>{pedido.atendidoPor || '—'}</td>
                     <td>{pedido.platoNombre}</td>
                     <td>{pedido.cantidad}</td>
                     <td>{etiquetaEstadoPedido(pedido.estado)}</td>
+                    <td>{responsableDeLinea(pedido) || '—'}</td>
                   </tr>
                 ))}
               </tbody>

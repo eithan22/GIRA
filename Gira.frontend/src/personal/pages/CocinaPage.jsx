@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { atencionService } from '../atencionService.js';
 import { horaCorta, textoMesa } from '../atencionFormato.js';
 import { mensajeDeError } from '../personalFormato.js';
+import { inventarioService } from '../../inventario/inventarioService.js';
+import { numero } from '../../inventario/inventarioFormato.js';
+import Modal from '../../security/components/Modal.jsx';
 import PestanasModulo from '../../navegacion/PestanasModulo.jsx';
 import '../personal.css';
 
@@ -15,6 +18,10 @@ export default function CocinaPage() {
   const [cargado, setCargado] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  // Plato que se está por cancelar (abre la ventana de confirmación), o null.
+  const [cancelando, setCancelando] = useState(null);
+  // Receta que se está viendo: { nombre, receta } o null.
+  const [recetaVista, setRecetaVista] = useState(null);
 
   async function cargarPlatos() {
     try {
@@ -42,6 +49,32 @@ export default function CocinaPage() {
       await cargarPlatos();
     } catch (error) {
       setMensaje(mensajeDeError(error, 'No se pudo marcar el plato como listo.'));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function cancelar(plato) {
+    setOcupado(true);
+    try {
+      await atencionService.cancelarCocina(plato.id);
+      setMensaje(`${plato.platoNombre} cancelado. Queda en el historial de atención como cancelado.`);
+      setCancelando(null);
+      await cargarPlatos();
+    } catch (error) {
+      setMensaje(mensajeDeError(error, 'No se pudo cancelar el plato.'));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function verReceta(plato) {
+    setOcupado(true);
+    try {
+      const receta = await inventarioService.obtenerReceta(plato.platoId);
+      setRecetaVista({ nombre: plato.platoNombre, receta });
+    } catch (error) {
+      setMensaje(mensajeDeError(error, 'No se pudo abrir la receta.'));
     } finally {
       setOcupado(false);
     }
@@ -89,6 +122,12 @@ export default function CocinaPage() {
                       <button type="button" className="button button-primary" disabled={ocupado} onClick={() => marcarListo(plato)}>
                         Listo
                       </button>
+                      <button type="button" className="button button-secondary" disabled={ocupado} onClick={() => verReceta(plato)}>
+                        Receta
+                      </button>
+                      <button type="button" className="button button-secondary" disabled={ocupado} onClick={() => setCancelando(plato)}>
+                        Cancelar
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -97,6 +136,42 @@ export default function CocinaPage() {
           </div>
         )}
       </div>
+
+      {cancelando && (
+        <Modal title="Cancelar plato" eyebrow="COCINA" onClose={() => !ocupado && setCancelando(null)}>
+          <div className="personal-page">
+            <p className="modal-copy">
+              ¿Cancelar <strong>{cancelando.platoNombre}</strong> de {textoMesa(cancelando.mesaNumero, cancelando.zona)}?
+              Queda en el historial de atención como cancelado, con tu nombre.
+            </p>
+            <div className="modal-actions">
+              <button type="button" className="button button-secondary" disabled={ocupado} onClick={() => setCancelando(null)}>Volver</button>
+              <button type="button" className="button button-primary" disabled={ocupado} onClick={() => cancelar(cancelando)}>
+                {ocupado ? 'Cancelando…' : 'Sí, cancelar plato'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {recetaVista && (
+        <Modal title={`Receta: ${recetaVista.nombre}`} eyebrow="COCINA" onClose={() => setRecetaVista(null)} wide>
+          {/* Mismo contenedor que la página: así la tabla y los textos usan los colores y espacios de Personal. */}
+          <div className="personal-page">
+            {recetaVista.receta.lineas?.length ? (
+              <>
+                <p className="modal-copy">Rinde <strong>{recetaVista.receta.porciones}</strong> {recetaVista.receta.porciones === 1 ? 'porción' : 'porciones'}.</p>
+                <table className="data-table">
+                  <thead><tr><th>INSUMO</th><th>CANTIDAD</th></tr></thead>
+                  <tbody>{recetaVista.receta.lineas.map((l) => <tr key={l.insumoId}><td>{l.insumo}</td><td className="inv-num">{numero(l.cantidad)} {l.unidad}</td></tr>)}</tbody>
+                </table>
+                {recetaVista.receta.instrucciones && <p className="modal-copy">{recetaVista.receta.instrucciones}</p>}
+              </>
+            ) : <p className="modal-copy">Este plato todavía no tiene receta.</p>}
+            <div className="modal-actions"><button type="button" className="button button-primary" onClick={() => setRecetaVista(null)}>Cerrar</button></div>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

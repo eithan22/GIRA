@@ -1962,6 +1962,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CanceladoPorId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("Cantidad")
                         .HasColumnType("int");
 
@@ -1985,6 +1988,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
 
+                    b.Property<DateTime?>("FechaCancelado")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("FechaListo")
                         .HasColumnType("datetime2");
 
@@ -1993,6 +1999,9 @@ namespace GIRA.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
+
+                    b.Property<Guid?>("ListoPorId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("MesaId")
                         .HasColumnType("uniqueidentifier");

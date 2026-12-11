@@ -46,4 +46,9 @@ export const atencionService = {
   async marcarListo(pedidoId) {
     return (await api.post(`/api/cocina/pedidos/${pedidoId}/listo`)).data;
   },
+
+  // Cocina cancela un plato que todavía no está listo; queda en el historial con quién lo canceló.
+  async cancelarCocina(pedidoId) {
+    return (await api.post(`/api/cocina/pedidos/${pedidoId}/cancelar`)).data;
+  },
 };

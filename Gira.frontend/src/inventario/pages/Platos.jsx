@@ -215,8 +215,8 @@ export default function Platos() {
               {receta.lectura.porciones ? (
                 <>
                   <p className="modal-copy">Rinde <strong>{receta.lectura.porciones}</strong> {receta.lectura.porciones === 1 ? 'porción' : 'porciones'}.</p>
-                  <table className="data-table"><thead><tr><th>INSUMO</th><th>CANTIDAD</th><th>POR PORCIÓN</th></tr></thead>
-                    <tbody>{receta.lectura.lineas.map((l) => <tr key={l.insumoId}><td>{l.insumo}</td><td className="inv-num">{numero(l.cantidad)} {l.unidad}</td><td className="inv-num">{numero(l.cantidadPorPorcion)} {l.unidad}</td></tr>)}</tbody>
+                  <table className="data-table"><thead><tr><th>INSUMO</th><th>CANTIDAD</th></tr></thead>
+                    <tbody>{receta.lectura.lineas.map((l) => <tr key={l.insumoId}><td>{l.insumo}</td><td className="inv-num">{numero(l.cantidad)} {l.unidad}</td></tr>)}</tbody>
                   </table>
                   {receta.lectura.instrucciones && <p className="modal-copy inv-instrucciones">{receta.lectura.instrucciones}</p>}
                 </>

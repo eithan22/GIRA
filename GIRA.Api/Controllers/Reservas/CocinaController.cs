@@ -37,6 +37,27 @@ public class CocinaController : ControllerBase
     [ProducesResponseType<PedidoPlatoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> MarcarListo(Guid id, CancellationToken cancellationToken) =>
-        (await _atencion.MarcarListoAsync(id, cancellationToken)).ToActionResult();
+    public async Task<IActionResult> MarcarListo(Guid id, CancellationToken cancellationToken)
+    {
+        var usuarioId = User.ObtenerUsuarioId();
+        if (usuarioId is null) return Unauthorized();
+
+        return (await _atencion.MarcarListoAsync(id, usuarioId.Value, cancellationToken)).ToActionResult();
+    }
+
+    /// <summary>
+    /// Cancela un plato que aún no está listo. Queda en el historial como cancelado y con el nombre de quien lo canceló.
+    /// Una vez que cocina lo marca listo ya no se puede cancelar.
+    /// </summary>
+    [HttpPost("pedidos/{id:guid}/cancelar")]
+    [ProducesResponseType<PedidoPlatoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Cancelar(Guid id, CancellationToken cancellationToken)
+    {
+        var usuarioId = User.ObtenerUsuarioId();
+        if (usuarioId is null) return Unauthorized();
+
+        return (await _atencion.CancelarComoCocinaAsync(id, usuarioId.Value, cancellationToken)).ToActionResult();
+    }
 }
