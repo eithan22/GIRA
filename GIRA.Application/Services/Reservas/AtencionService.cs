@@ -132,7 +132,7 @@ public class AtencionService : IAtencionService
         {
             if (!menu[request.Platos[i].PlatoId].RequierePreparacion)
             {
-                nuevos[i].MarcarListo(ahora);
+                nuevos[i].MarcarListo(null, ahora);
             }
         }
 
@@ -221,9 +221,27 @@ public class AtencionService : IAtencionService
             return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
         }
 
-        if (!pedido.Anular())
+        return await AnularPedidoAsync(pedido, usuarioId, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<PedidoPlatoDto>> CancelarComoCocinaAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        var pedido = await _pedidos.BuscarPorIdAsync(pedidoId, cancellationToken);
+        if (pedido is null)
         {
-            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya no se puede quitar: está listo o servido.");
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
+        }
+
+        return await AnularPedidoAsync(pedido, usuarioId, cancellationToken);
+    }
+
+    /// <summary>Cancela la línea y guarda quién lo hizo. Solo se puede mientras esté pendiente y cocina no la haya marcado lista.</summary>
+    private async Task<OperationResult<PedidoPlatoDto>> AnularPedidoAsync(PedidoPlato pedido, Guid usuarioId, CancellationToken cancellationToken)
+    {
+        if (!pedido.Anular(usuarioId, _reloj.GetUtcNow().UtcDateTime))
+        {
+            return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya no se puede cancelar: cocina lo marcó listo o ya se sirvió.");
         }
 
         await _pedidos.GuardarCambiosAsync(cancellationToken);
@@ -256,7 +274,7 @@ public class AtencionService : IAtencionService
     }
 
     /// <inheritdoc />
-    public async Task<OperationResult<PedidoPlatoDto>> MarcarListoAsync(Guid pedidoId, CancellationToken cancellationToken)
+    public async Task<OperationResult<PedidoPlatoDto>> MarcarListoAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken)
     {
         var pedido = await _pedidos.BuscarPorIdAsync(pedidoId, cancellationToken);
         if (pedido is null)
@@ -264,7 +282,7 @@ public class AtencionService : IAtencionService
             return OperationResult.Failure<PedidoPlatoDto>(ErrorType.NotFound, "El plato no existe.");
         }
 
-        if (!pedido.MarcarListo(_reloj.GetUtcNow().UtcDateTime))
+        if (!pedido.MarcarListo(usuarioId, _reloj.GetUtcNow().UtcDateTime))
         {
             return OperationResult.Failure<PedidoPlatoDto>(ErrorType.Conflict, "El plato ya estaba listo o ya no está pendiente.");
         }
@@ -296,15 +314,32 @@ public class AtencionService : IAtencionService
         }
 
         var nombresZona = await _zonas.ObtenerNombresAsync(mesas.Values.Select(m => m.ZonaId).Distinct().ToList(), cancellationToken);
+
+        // Nombres de quien atendió (el mesero que registró) y de quien canceló, en una sola consulta.
+        var ids = lista.Select(p => p.UsuarioId)
+            .Concat(lista.Where(p => p.CanceladoPorId is not null).Select(p => p.CanceladoPorId!.Value))
+            .Concat(lista.Where(p => p.ListoPorId is not null).Select(p => p.ListoPorId!.Value))
+            .Distinct()
+            .ToList();
+        var nombresUsuarios = await _pedidos.ObtenerNombresUsuariosAsync(ids, cancellationToken);
+
         return lista
-            .Select(p => Mapear(p, mesas.GetValueOrDefault(p.MesaId), nombresZona))
+            .Select(p => Mapear(p, mesas.GetValueOrDefault(p.MesaId), nombresZona, nombresUsuarios))
             .ToList();
     }
 
-    private static PedidoPlatoDto Mapear(PedidoPlato p, Mesa? mesa, IReadOnlyDictionary<Guid, string> nombresZona) =>
+    private static PedidoPlatoDto Mapear(
+        PedidoPlato p, Mesa? mesa, IReadOnlyDictionary<Guid, string> nombresZona, IReadOnlyDictionary<Guid, string> nombresUsuarios) =>
         new(p.Id, p.Fecha, p.MesaId, mesa?.Numero ?? 0, mesa is null ? SinZona : NombreZona(mesa.ZonaId, nombresZona),
             p.UsuarioId, p.PlatoId, p.PlatoNombre, p.Cantidad, p.SolicitadoPor,
-            p.Estado.ToString(), p.FechaServicio, p.FechaListo, p.CreatedAt);
+            p.Estado.ToString(), p.FechaServicio, p.FechaListo, p.CreatedAt,
+            NombreUsuario(p.UsuarioId, nombresUsuarios),
+            p.FechaCancelado,
+            p.CanceladoPorId is { } canceladoPor ? NombreUsuario(canceladoPor, nombresUsuarios) : null,
+            p.ListoPorId is { } listoPor ? NombreUsuario(listoPor, nombresUsuarios) : null);
+
+    private static string NombreUsuario(Guid usuarioId, IReadOnlyDictionary<Guid, string> nombres) =>
+        nombres.TryGetValue(usuarioId, out var nombre) && !string.IsNullOrWhiteSpace(nombre) ? nombre : "Sin nombre";
 
     private static string NombreZona(Guid zonaId, IReadOnlyDictionary<Guid, string> nombresZona) =>
         nombresZona.TryGetValue(zonaId, out var nombre) ? nombre : SinZona;

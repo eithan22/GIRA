@@ -89,7 +89,7 @@ export default function CargosPage() {
       )}
 
       {verFaltantes && (
-        <Modal title={verFaltantes.nombre ? `Faltantes de ${verFaltantes.nombre}` : 'Faltantes por turno'} eyebrow="PERSONAL Y TURNOS" onClose={() => setVerFaltantes(null)}>
+        <Modal wide title={verFaltantes.nombre ? `Faltantes de ${verFaltantes.nombre}` : 'Faltantes por turno'} eyebrow="PERSONAL Y TURNOS" onClose={() => setVerFaltantes(null)}>
           <p className="field-hint aviso-faltantes-nota">En cada turno: cuántos faltan y cuántos hay de los que se necesitan.</p>
           {faltantesPorPuesto.length ? (
             <table className="tabla-faltantes">

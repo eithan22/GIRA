@@ -27,6 +27,11 @@ public interface IAtencionService
     /// <summary>Quita un plato pendiente antes de servirlo (404 si no es del usuario; 409 si ya no está pendiente).</summary>
     Task<OperationResult<PedidoPlatoDto>> AnularAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Cocina cancela un plato pendiente (todavía no marcado listo), de cualquier mesero. Queda registrado quién lo canceló.
+    /// </summary>
+    Task<OperationResult<PedidoPlatoDto>> CancelarComoCocinaAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken);
+
     /// <summary>Historial de atención. Con <paramref name="verTodos"/> false, solo lo del usuario.</summary>
     Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> HistorialAsync(ListarAtencionRequest request, Guid usuarioId, bool verTodos, CancellationToken cancellationToken);
 
@@ -34,5 +39,5 @@ public interface IAtencionService
     Task<OperationResult<IReadOnlyList<PedidoPlatoDto>>> ListarCocinaAsync(CancellationToken cancellationToken);
 
     /// <summary>Cocina marca un plato como listo: sale de su pantalla y avisa al mesero (404 si no existe; 409 si ya estaba listo o no está pendiente).</summary>
-    Task<OperationResult<PedidoPlatoDto>> MarcarListoAsync(Guid pedidoId, CancellationToken cancellationToken);
+    Task<OperationResult<PedidoPlatoDto>> MarcarListoAsync(Guid pedidoId, Guid usuarioId, CancellationToken cancellationToken);
 }

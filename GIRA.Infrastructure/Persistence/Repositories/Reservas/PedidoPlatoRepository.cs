@@ -52,5 +52,20 @@ public class PedidoPlatoRepository : IPedidoPlatoRepository
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, string>> ObtenerNombresUsuariosAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await _contexto.Users
+            .AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.NombreCompleto, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task GuardarCambiosAsync(CancellationToken cancellationToken) => _contexto.SaveChangesAsync(cancellationToken);
 }

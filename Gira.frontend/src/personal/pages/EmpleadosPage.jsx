@@ -460,7 +460,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
       </div>
 
       <ol className="pasos-contratar">
-        {pasos.map((p, i) => {
+        {PASOS_CONTRATAR.map((p, i) => {
           const contenido = <><b>PASO {i + 1}</b>{p}</>;
           return (
             <li key={p} className={i + 1 === paso ? 'actual' : i + 1 < paso ? 'hecho' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
@@ -471,7 +471,7 @@ function Contratar({ id, inicial, cargos, faltantes, zonas, alGuardar, alCancela
       </ol>
 
       <div className="panel">
-        <div className="panel-heading"><div><h2>{pasos[paso - 1]}</h2></div></div>
+        <div className="panel-heading"><div><h2>{PASOS_CONTRATAR[paso - 1]}</h2></div></div>
         <div className="personal-form">
           {paso === 1 && (
             <div className="form-grid">

@@ -7,6 +7,8 @@ import {
   estadoCocinaPedido,
   textoEstadoGrupo,
   etiquetaEstadoPedido,
+  responsableDeLinea,
+  horaDeLinea,
   fechaDiaCorta,
   horaCorta,
   MAX_CANTIDAD_PLATO,
@@ -133,4 +135,32 @@ test('el historial junta los platos iguales del mismo día y suma las porciones'
     ['Pollo', '2026-12-07', 1],
     ['La bandera', '2026-12-06', 1],
   ]);
+});
+
+test('el historial separa las filas por quien atendió, aunque sea el mismo plato y mesa', () => {
+  const filas = agruparHistorial([
+    { fecha: '2026-12-10', mesaId: 'm1', platoId: 'p1', cantidad: 1, estado: 'Servido', atendidoPor: 'Ana Perez' },
+    { fecha: '2026-12-10', mesaId: 'm1', platoId: 'p1', cantidad: 2, estado: 'Servido', atendidoPor: 'Ramon Liriano' },
+  ]);
+  assert.equal(filas.length, 2);
+  assert.deepEqual(filas.map((f) => [f.atendidoPor, f.cantidad]), [['Ana Perez', 1], ['Ramon Liriano', 2]]);
+});
+
+test('realizado por: quien canceló si está anulada, quien marcó listo si está lista, y nada en otro caso', () => {
+  assert.equal(responsableDeLinea({ estado: 'Anulado', canceladoPor: 'Dulce Mota', listoPor: null }), 'Dulce Mota');
+  assert.equal(responsableDeLinea({ estado: 'Servido', listoPor: 'Ana Perez' }), 'Ana Perez');
+  assert.equal(responsableDeLinea({ estado: 'Pendiente', listoPor: null }), null);
+  assert.equal(responsableDeLinea({ estado: 'Servido', listoPor: null }), null);
+  assert.equal(responsableDeLinea(null), null);
+});
+
+test('la hora de la acción es la de la cancelación o la de cocina, y las acciones en minutos distintos no se juntan', () => {
+  assert.equal(horaDeLinea({ estado: 'Anulado', fechaCancelado: '2026-12-11T17:07:12', fechaListo: null }), '2026-12-11T17:07:12');
+  assert.equal(horaDeLinea({ estado: 'Servido', fechaListo: '2026-12-11T16:40:05' }), '2026-12-11T16:40:05');
+  assert.equal(horaDeLinea({ estado: 'Pendiente' }), null);
+  const filas = agruparHistorial([
+    { fecha: '2026-12-11', mesaId: 'm1', platoId: 'p1', cantidad: 1, estado: 'Servido', listoPor: 'Ana', fechaListo: '2026-12-11T16:40:05' },
+    { fecha: '2026-12-11', mesaId: 'm1', platoId: 'p1', cantidad: 1, estado: 'Servido', listoPor: 'Ana', fechaListo: '2026-12-11T16:52:30' },
+  ]);
+  assert.equal(filas.length, 2);
 });

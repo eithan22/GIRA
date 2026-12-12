@@ -933,6 +933,8 @@
 .app-shell .personal-page .filtros-empleados { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-end; padding: 0; margin-bottom: 16px; }
 .app-shell .personal-page .filtros-empleados .buscador-personal { flex: 1 1 220px; flex-direction: column; align-items: stretch; gap: 6px; }
 .app-shell .personal-page .filtros-empleados .select-wrap { flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; }
+/* La flecha va anclada al selector (36px de alto, en la base), no a la etiqueta de arriba. */
+.app-shell .personal-page .filtros-empleados .select-wrap::after { top: auto; bottom: 15px; }
 .app-shell .personal-page .etiqueta-visible { color: #5a6275; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .app-shell .personal-page .filtros-empleados input[type="search"] { width: 100%; height: 36px; padding: 0 12px; color: #0f172a; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
 .app-shell .personal-page .filtros-empleados select { width: 100%; height: 36px; border: 1px solid #dddbd4; border-radius: 8px; font-size: 13px; }
@@ -950,3 +952,10 @@
 .app-shell .pill-cuenta.con { color: #1e3fa8; background: #e5edff; }
 .app-shell .pill-cuenta.sin { color: #8a5a00; background: #fbefd5; }
 .app-shell .personal-page .form-success { margin: 0 0 14px; padding: 11px 14px; color: #17663a; background: #e4f4ea; border: 0; border-left: 4px solid #17663a; border-radius: 10px; font-size: 13.5px; font-weight: 600; }
+
+/* Ventanas (modales) en blanco y negro: título, etiqueta y botón principal. Van al final para ganar a las demás
+   reglas, y no dependen de .app-shell, porque la ventana puede montarse fuera de él. */
+.modal-card .modal-content h2 { color: #0f172a; }
+.modal-card .eyebrow { color: #0f172a; }
+.modal-card .button-primary { color: #fff; background: #0f172a; border-color: #0f172a; box-shadow: none; }
+.modal-card .button-primary:hover:not(:disabled) { color: #fff; background: #1b2435; box-shadow: none; }

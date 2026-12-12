@@ -26,6 +26,8 @@ public class PedidoPlatoConfiguration : IEntityTypeConfiguration<PedidoPlato>
             .IsRequired();
 
         builder.HasIndex(p => new { p.Fecha, p.MesaId, p.UsuarioId, p.Estado });
+        builder.Property(p => p.FechaCancelado);
+        builder.Property(p => p.CanceladoPorId);
         builder.HasIndex(p => new { p.UsuarioId, p.Fecha });
     }
 }

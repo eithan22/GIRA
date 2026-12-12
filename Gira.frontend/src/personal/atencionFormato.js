@@ -46,6 +46,22 @@ export function etiquetaEstadoPedido(estado) {
 }
 
 /**
+ * Quién hizo la acción principal de la línea: quien la canceló si está anulada, o quien la marcó lista en cocina.
+ * Null si todavía no pasó por ninguno de los dos (o si es un plato sin preparación, que no tiene responsable).
+ */
+export function responsableDeLinea(pedido) {
+  if (pedido?.estado === 'Anulado') return pedido.canceladoPor || null;
+  return pedido?.listoPor || null;
+}
+
+/** Momento en que se hizo la acción de «Realizado por»: la cancelación si está anulada, o el momento en que cocina la marcó lista. */
+export function horaDeLinea(pedido) {
+  if (pedido?.estado === 'Anulado') return pedido.fechaCancelado || null;
+  return pedido?.fechaListo || null;
+}
+
+
+/**
  * Agrupa los pendientes del mesero por mesa, persona y plato, para verlos como una sola fila con la cantidad
  * total. Cada línea original se conserva en `idsListos` / `idsEnCocina`, porque cocina y el servicio siguen
  * trabajando línea por línea. Las filas salen en el orden en que se registraron (la más antigua primero).
@@ -93,7 +109,9 @@ export function agruparHistorial(pedidos) {
   const grupos = new Map();
   for (const pedido of pedidos ?? []) {
     const solicitadoPor = pedido.solicitadoPor ?? '';
-    const clave = `${pedido.fecha}|${pedido.mesaId}|${solicitadoPor}|${pedido.platoId}|${pedido.estado}`;
+    // Quien atendió, quien marcó listo y quien canceló forman parte de la clave: no se mezclan personas distintas.
+    const minuto = horaDeLinea(pedido)?.slice(0, 16) ?? '';
+    const clave = `${pedido.fecha}|${pedido.mesaId}|${solicitadoPor}|${pedido.platoId}|${pedido.estado}|${pedido.atendidoPor ?? ''}|${pedido.listoPor ?? ''}|${pedido.canceladoPor ?? ''}|${minuto}`;
     if (!grupos.has(clave)) {
       grupos.set(clave, { ...pedido, solicitadoPor, cantidad: 0 });
     }

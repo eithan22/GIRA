@@ -31,4 +31,8 @@ public sealed record PedidoPlatoDto(
     string Estado,
     DateTime? FechaServicio,
     DateTime? FechaListo,
-    DateTime CreadoEn);
+    DateTime CreadoEn,
+    string AtendidoPor,
+    DateTime? FechaCancelado,
+    string? CanceladoPor,
+    string? ListoPor);

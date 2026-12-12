@@ -22,6 +22,7 @@ public class AtencionServicioTests
     private static readonly Guid ZonaTerraza = Guid.NewGuid();
     private static readonly Guid ZonaSalon = Guid.NewGuid();
     private static readonly Guid MesaSalon = Guid.NewGuid();
+    private static readonly Guid Cocinero = Guid.NewGuid();
     private static readonly Guid Arroz = Guid.NewGuid();
     private static readonly Guid Pollo = Guid.NewGuid();
     private static readonly Guid Agua = Guid.NewGuid();
@@ -42,6 +43,8 @@ public class AtencionServicioTests
         public Task<IReadOnlyList<PedidoPlato>> ListarHistorialAsync(DateOnly desde, DateOnly hasta, Guid? usuarioId, Guid? mesaId, int limite, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PedidoPlato>>(Lista.Where(p => p.Fecha >= desde && p.Fecha <= hasta
                 && (usuarioId == null || p.UsuarioId == usuarioId) && (mesaId == null || p.MesaId == mesaId)).ToList());
+        public Task<IReadOnlyDictionary<Guid, string>> ObtenerNombresUsuariosAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
         public Task GuardarCambiosAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
@@ -142,7 +145,7 @@ public class AtencionServicioTests
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 2, "Juan")]), Mesero, default);
 
         var enCocina = await servicio.ListarCocinaAsync(default);
-        var listo = await servicio.MarcarListoAsync(Assert.Single(enCocina.Value!).Id, default);
+        var listo = await servicio.MarcarListoAsync(Assert.Single(enCocina.Value!).Id, Cocinero, default);
         var despues = await servicio.ListarCocinaAsync(default);
 
         Assert.True(listo.IsSuccess);
@@ -155,16 +158,31 @@ public class AtencionServicioTests
     }
 
     [Fact]
+    public async Task Marcar_Listo_Guarda_Quien_Lo_Hizo_Y_Lo_Que_No_Pasa_Por_Cocina_Queda_Sin_Responsable()
+    {
+        var (servicio, pedidos, _) = Crear();
+        await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 1, "Juan"), new PlatoPedidoItem(Agua, 1, "Juan")]), Mesero, default);
+        var pollo = pedidos.Lista.Single(p => p.PlatoId == Pollo);
+        var agua = pedidos.Lista.Single(p => p.PlatoId == Agua);
+
+        await servicio.MarcarListoAsync(pollo.Id, Cocinero, default);
+
+        Assert.Equal(Cocinero, pollo.ListoPorId);
+        Assert.Null(agua.ListoPorId);
+        Assert.NotNull(agua.FechaListo);
+    }
+
+    [Fact]
     public async Task Un_Plato_Ya_Listo_No_Se_Vuelve_A_Marcar_Ni_Se_Quita()
     {
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana")]), Mesero, default);
         var id = pedidos.Lista[0].Id;
 
-        await servicio.MarcarListoAsync(id, default);
-        var otraVez = await servicio.MarcarListoAsync(id, default);
+        await servicio.MarcarListoAsync(id, Cocinero, default);
+        var otraVez = await servicio.MarcarListoAsync(id, Cocinero, default);
         var anular = await servicio.AnularAsync(id, Mesero, default);
-        var noExiste = await servicio.MarcarListoAsync(Guid.NewGuid(), default);
+        var noExiste = await servicio.MarcarListoAsync(Guid.NewGuid(), Cocinero, default);
 
         Assert.Equal(ErrorType.Conflict, otraVez.Type);
         Assert.Equal(ErrorType.Conflict, anular.Type);
@@ -247,7 +265,7 @@ public class AtencionServicioTests
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 2, "Ana")]), Mesero, default);
         var id = pedidos.Lista[0].Id;
-        await servicio.MarcarListoAsync(id, default);
+        await servicio.MarcarListoAsync(id, Cocinero, default);
 
         var resultado = await servicio.ServirAsync(id, Mesero, default);
 
@@ -296,7 +314,7 @@ public class AtencionServicioTests
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Pollo, 1, "Ana")]), Mesero, default);
         var id = pedidos.Lista[0].Id;
-        await servicio.MarcarListoAsync(id, default);
+        await servicio.MarcarListoAsync(id, Cocinero, default);
         await servicio.ServirAsync(id, Mesero, default);
 
         var segunda = await servicio.ServirAsync(id, Mesero, default);
@@ -324,7 +342,7 @@ public class AtencionServicioTests
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana"), new PlatoPedidoItem(Pollo, 2, "Ana")]), Mesero, default);
         foreach (var pedido in pedidos.Lista)
         {
-            await servicio.MarcarListoAsync(pedido.Id, default);
+            await servicio.MarcarListoAsync(pedido.Id, Cocinero, default);
         }
 
         var resultado = await servicio.ServirMesaAsync(MesaId, Mesero, default);
@@ -341,7 +359,7 @@ public class AtencionServicioTests
         var (servicio, pedidos, publicador) = Crear();
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana"), new PlatoPedidoItem(Pollo, 2, "Ana")]), Mesero, default);
         var listo = pedidos.Lista[0].Id;
-        await servicio.MarcarListoAsync(listo, default);
+        await servicio.MarcarListoAsync(listo, Cocinero, default);
 
         var resultado = await servicio.ServirMesaAsync(MesaId, Mesero, default);
 
@@ -372,7 +390,7 @@ public class AtencionServicioTests
         await servicio.RegistrarAsync(new RegistrarPedidosRequest(MesaId, [new PlatoPedidoItem(Arroz, 1, "Ana"), new PlatoPedidoItem(Pollo, 1, "Ana")]), Mesero, default);
         var pendiente = pedidos.Lista[0].Id;
         var servido = pedidos.Lista[1].Id;
-        await servicio.MarcarListoAsync(servido, default);
+        await servicio.MarcarListoAsync(servido, Cocinero, default);
         await servicio.ServirAsync(servido, Mesero, default);
 
         var anulado = await servicio.AnularAsync(pendiente, Mesero, default);

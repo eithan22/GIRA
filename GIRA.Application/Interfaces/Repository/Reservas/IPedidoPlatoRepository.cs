@@ -20,6 +20,9 @@ public interface IPedidoPlatoRepository
     /// <summary>Historial en un rango de fechas (todas las líneas, incluidas las anuladas), con filtros opcionales.</summary>
     Task<IReadOnlyList<PedidoPlato>> ListarHistorialAsync(DateOnly desde, DateOnly hasta, Guid? usuarioId, Guid? mesaId, int limite, CancellationToken cancellationToken);
 
+    /// <summary>Nombre completo de cada usuario pedido (quien atendió o quien canceló). Los ids que no existen no vienen en el resultado.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> ObtenerNombresUsuariosAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>Guarda los cambios pendientes.</summary>
     Task GuardarCambiosAsync(CancellationToken cancellationToken);
 }

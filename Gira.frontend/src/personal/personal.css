@@ -232,6 +232,8 @@
 .aviso-personal p { margin: 0 0 6px; }
 .aviso-personal ul { margin: 6px 0 0; padding-left: 18px; }
 .aviso-personal.aviso-falta { color: #a3313a; background: #fdeeee; }
+/* Aviso con botón de acción (Cargos): el botón va separado del texto. */
+.aviso-personal:has(> button) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 /* Faltantes por puesto y turno (prueba de tabla simple). */
 /* Ocupa todo el ancho de la caja roja y tiene esquinas redondeadas: por eso los bordes van separados (no colapsados). */
 .tabla-faltantes { width: 100%; margin-top: 10px; border-collapse: separate; border-spacing: 0; font-size: 12px; color: #5c1d24; background: #fff; border: 2px solid #e3b3b8; border-radius: 10px; overflow: hidden; }
@@ -240,6 +242,9 @@
 .tabla-faltantes th:last-child, .tabla-faltantes td:last-child { border-right: 0; }
 .tabla-faltantes tbody tr:last-child td { border-bottom: 0; }
 .tabla-faltantes .numero { text-align: right; font-weight: 700; width: 1%; white-space: nowrap; }
+/* Ventana de faltantes: más ancha para que el nombre del puesto no se parta en dos líneas. */
+.modal-card.modal-wide:has(.tabla-faltantes) { width: min(100%, 700px); max-width: calc(100vw - 36px); }
+.tabla-faltantes td:first-child { min-width: 170px; }
 /* Línea de ayuda de la caja roja: mismo color que antes, con espacio a los lados y en negrita. */
 .aviso-faltantes-nota { padding: 0 12px; font-weight: 700; }
 /* «hay X de Y» en la misma línea que la cifra, más discreto. */
@@ -324,3 +329,6 @@
 
 /* Buscador más chico en Equipo en vivo. */
 .buscador-personal.compacto input[type='search'] { width: 7.5rem; }
+
+/* Botones de Servido y Quitar en Mi atención: con separación entre uno y otro. */
+.row-actions.acciones-pendientes { gap: 10px; }
