@@ -5,8 +5,9 @@ import { MENSAJE_ERROR_GENERICO } from '../reservasTextos.js';
 import MiReservaMarco from '../components/MiReservaMarco.jsx';
 import BuscarReserva from '../components/BuscarReserva.jsx';
 import DetalleReserva from '../components/DetalleReserva.jsx';
+import ListaReservas from '../components/ListaReservas.jsx';
 
-/** Ruta pública /mi-reserva: buscar por código+teléfono, y ver/cancelar el detalle. */
+/** Ruta pública /mi-reserva: buscar por teléfono (lista) o, llegando desde la confirmación, el detalle directo por código. */
 export default function MiReserva() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,6 +22,8 @@ export default function MiReserva() {
 
   const [fase, setFase] = useState('buscar');
   const [reserva, setReserva] = useState(null);
+  const [reservas, setReservas] = useState([]);
+  const [telefono, setTelefono] = useState('');
   const [credenciales, setCredenciales] = useState(credencialesIniciales);
   const [buscando, setBuscando] = useState(Boolean(credencialesIniciales));
   const [errorInicial, setErrorInicial] = useState('');
@@ -43,13 +46,12 @@ export default function MiReserva() {
     tituloRef.current?.focus();
   }, [fase]);
 
-  // location.state llega desde ReservaConfirmada ("Ver mi reserva"). Se limpia
-  // de inmediato con replace (las credenciales no deben quedar en el historial
-  // del navegador) y luego se intenta la consulta automática, con su propio
-  // try/catch: si falla, la pantalla se queda en 'buscar' con el código y el
-  // teléfono ya escritos y el mensaje de error visible, en vez de una promesa
-  // sin manejar. yaLeyoEstadoRef evita que el doble montaje de StrictMode
-  // repita la consulta.
+  // location.state llega desde ReservaConfirmada ("Ver mi reserva"): sigue abriendo el detalle
+  // directo por código, sin pasar por la lista. Se limpia de inmediato con replace (las credenciales
+  // no deben quedar en el historial del navegador) y luego se intenta la consulta automática, con su
+  // propio try/catch: si falla, la pantalla se queda en 'buscar' con el mensaje de error visible, en
+  // vez de una promesa sin manejar. yaLeyoEstadoRef evita que el doble montaje de StrictMode repita
+  // la consulta.
   useEffect(() => {
     if (yaLeyoEstadoRef.current) return;
     yaLeyoEstadoRef.current = true;
@@ -75,21 +77,34 @@ export default function MiReserva() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function buscar(datos) {
+  async function buscar({ telefono: telefonoBuscado }) {
     setBuscando(true);
     try {
-      const resultado = await reservasService.consultarPorCodigo(datos);
-      setReserva(resultado);
-      setCredenciales(datos);
-      setFase('detalle');
+      const resultado = await reservasService.consultarPorTelefono({ telefono: telefonoBuscado });
+      setReservas(resultado);
+      setTelefono(telefonoBuscado);
+      setFase('lista');
     } finally {
       setBuscando(false);
     }
   }
 
+  async function volverAConsultarLista() {
+    const resultado = await reservasService.consultarPorTelefono({ telefono });
+    setReservas(resultado);
+  }
+
   async function volverAConsultar() {
     const resultado = await reservasService.consultarPorCodigo(credenciales);
     setReserva(resultado);
+  }
+
+  function usarOtroTelefono() {
+    setReservas([]);
+    setTelefono('');
+    setErrorInicial('');
+    setBloqueadoInicial(false);
+    setFase('buscar');
   }
 
   function buscarOtra() {
@@ -105,13 +120,13 @@ export default function MiReserva() {
 
   return (
     <MiReservaMarco>
-      {fase === 'buscar' ? (
+      {fase === 'buscar' && (
         <div className="mrd-subir">
           <p className="mrd-etiqueta">Mi reserva</p>
           <h1 ref={tituloRef} tabIndex={-1} className="mrd-titulo">
             Consulta o<br /><span>cancela tu reserva.</span>
           </h1>
-          <p className="mrd-intro">Escribe el código de 8 dígitos que recibiste al reservar y el teléfono con el que reservaste.</p>
+          <p className="mrd-intro">Escribe el teléfono con el que reservaste y te mostramos tus reservas.</p>
           <BuscarReserva
             inicial={credenciales}
             errorInicial={errorInicial}
@@ -120,7 +135,18 @@ export default function MiReserva() {
             buscando={buscando}
           />
         </div>
-      ) : (
+      )}
+
+      {fase === 'lista' && (
+        <ListaReservas
+          reservas={reservas}
+          telefono={telefono}
+          onCancelada={volverAConsultarLista}
+          onUsarOtroTelefono={usarOtroTelefono}
+        />
+      )}
+
+      {fase === 'detalle' && (
         <DetalleReserva
           reserva={reserva}
           credenciales={credenciales}

@@ -359,4 +359,23 @@ public class ReservasController : ControllerBase
 
         return resultado.ToActionResult();
     }
+
+    /// <summary>
+    /// GI-184/185: lista las reservas vigentes (Confirmada o EnCurso) de hoy en adelante de un teléfono. A
+    /// diferencia de <see cref="ConsultarPorCodigo"/>, no exige el código: solo sirve para consultar, nunca
+    /// para cancelar (eso sigue pidiendo el código). Teléfono vacío, inválido o sin reservas: 200 con lista
+    /// vacía, sin distinguir el motivo. El teléfono va en el cuerpo, nunca en la URL, por la misma razón que
+    /// la consulta por código.
+    /// </summary>
+    [HttpPost("consultar-por-telefono")]
+    [AllowAnonymous]
+    [EnableRateLimiting(LimiteReservasExtensions.PoliticaConsultaPorTelefono)]
+    [ProducesResponseType<IReadOnlyList<ReservaResumenClienteDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ConsultarPorTelefono(ConsultarPorTelefonoRequest request, CancellationToken cancellationToken)
+    {
+        var resultado = await _reservaService.ConsultarPorTelefonoAsync(request, cancellationToken);
+
+        return resultado.ToActionResult();
+    }
 }

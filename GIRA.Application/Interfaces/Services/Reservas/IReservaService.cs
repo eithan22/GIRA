@@ -105,4 +105,12 @@ public interface IReservaService
     /// puede cancelar (estado o límite de anticipación).
     /// </summary>
     Task<OperationResult> CancelarPorCodigoAsync(string codigo, CancelarReservaRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lista las reservas vigentes (Confirmada o EnCurso) de hoy en adelante de un teléfono (GI-184/185). Sin
+    /// código, nombre ni datos internos: solo para consultar, nunca para cancelar. Teléfono vacío o con
+    /// formato inválido devuelve lista vacía, igual que un teléfono sin reservas, sin tocar la base de datos.
+    /// </summary>
+    Task<OperationResult<IReadOnlyList<ReservaResumenClienteDto>>> ConsultarPorTelefonoAsync(
+        ConsultarPorTelefonoRequest request, CancellationToken cancellationToken);
 }

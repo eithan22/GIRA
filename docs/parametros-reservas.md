@@ -25,6 +25,10 @@ ve, sin autenticarse, solo lo necesario para reservar (`GET /api/reservas/politi
   vez que la franja empezó. La tolerancia debe ser **menor que la duración de la franja activa más corta**: si no, el
   servidor responde 409 nombrando esa franja. Por el mismo motivo, al crear, acortar o reactivar una franja activa su
   duración debe superar la tolerancia vigente (409 con la duración y la tolerancia en el mensaje).
+  Desde GI-226 (ampliación de hora de llegada) la tolerancia también se publica en `GET /api/reservas/politicas`
+  (`toleranciaNoShowMinutos`), **solo para que el cliente vea su hora límite de llegada**: el frontend nunca le habla
+  de «franjas»; `/reservar`, la confirmación y «Mi reserva» muestran «Llega antes de las HH:mm» / «Hora de llegada:
+  antes de las HH:mm», calculada igual que el proceso automático (`PlazoLlegada`, única regla compartida).
 - **Teléfono de contacto**: se entrega **vacío** (no hay número de ejemplo). Mientras no se configure, el endpoint
   público lo devuelve como `null`. Un valor en blanco se guarda como vacío, no como cadena vacía.
 - **«Restablecer valores recomendados»** carga los valores por defecto en el formulario **sin guardarlos**; solo se

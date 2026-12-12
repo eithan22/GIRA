@@ -27,15 +27,13 @@ export default function MiReservaMarco({ children }) {
           <img src={fotoCocina} alt="Las manos de un cocinero sirven con una cuchara mientras sube vapor de una olla." />
           <div className="mrd-foto-velo" aria-hidden="true" />
           <div className="mrd-como">
-            <span className="mrd-como-etiqueta">CÓMO FUNCIONA</span>
-            <h2>Tu código es tu llave</h2>
+            <span className="mrd-como-etiqueta">TE AYUDAMOS</span>
+            <h2>Encuentra tu reserva</h2>
             <ol>
-              <li><span aria-hidden="true">01</span><span><strong>Escribe tus datos.</strong> El código de 8 dígitos y el teléfono de tu reserva.</span></li>
-              <li><span aria-hidden="true">02</span><span><strong>Revisa tu reserva.</strong> Fecha, franja, personas y estado.</span></li>
-              <li><span aria-hidden="true">03</span><span><strong>Cancela si lo necesitas.</strong> Hasta 2 horas antes de la franja.</span></li>
+              <li><span aria-hidden="true">01</span><span><strong>Escribe tu teléfono.</strong> Verás tus reservas, cada una con su día y su hora.</span></li>
+              <li><span aria-hidden="true">02</span><span><strong>Revisa tu reserva.</strong> Fecha, hora de llegada, personas y estado.</span></li>
+              <li><span aria-hidden="true">03</span><span><strong>Cancela si lo necesitas.</strong> Desde tu reserva, con un toque.</span></li>
             </ol>
-            <div className="mrd-como-linea" aria-hidden="true" />
-            <p>Por seguridad, si algún dato no coincide no te diremos cuál de los dos falló.</p>
           </div>
         </aside>
       </div>

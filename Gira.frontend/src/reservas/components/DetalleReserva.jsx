@@ -7,12 +7,10 @@ import {
   ESTADO_DESCONOCIDO,
   ETIQUETA_ZONA,
   MENSAJE_ERROR_GENERICO,
-  textoLimiteCancelacion,
   TEXTO_RESERVA_CANCELADA,
   TEXTO_DIALOGO_CANCELAR_TITULO,
   TEXTO_DIALOGO_CANCELAR_CUERPO,
 } from '../reservasTextos.js';
-import { usePoliticasReserva } from '../hooks/usePoliticasReserva.js';
 
 const DURACION_BLOQUEO_429_MS = 10_000;
 
@@ -28,7 +26,6 @@ const TIPOS_409_CON_VOLVER_A_CONSULTAR = ['409-concurrencia', '409-ya-no-confirm
 
 /** Fase "detalle" de /mi-reserva: datos de la reserva y su cancelación. */
 export default function DetalleReserva({ reserva, credenciales, onCancelada, onVolverAConsultar, onNueva }) {
-  const { politicas } = usePoliticasReserva();
   const navigate = useNavigate();
   const [estadoLocal, setEstadoLocal] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
@@ -147,7 +144,7 @@ export default function DetalleReserva({ reserva, credenciales, onCancelada, onV
   const filas = [
     ['A nombre de', reserva.nombreCliente],
     ['Fecha', formatearFechaCorta(reserva.fecha)],
-    ['Franja', `${reserva.franjaNombre} · ${formatearHora(reserva.franjaHoraInicio)} – ${formatearHora(reserva.franjaHoraFin)}`],
+    ['Hora de llegada', `Antes de las ${formatearHora(reserva.horaLimiteLlegada)}`],
     ['Personas', reserva.personas === 1 ? '1 persona' : `${reserva.personas} personas`],
     ...(reserva.zonaNombre ? [[ETIQUETA_ZONA, reserva.zonaNombre]] : []),
   ];
@@ -191,7 +188,7 @@ export default function DetalleReserva({ reserva, credenciales, onCancelada, onV
 
       {info.puedeCancelar && !confirmando && (
         <div className="mrd-cancelar-fila">
-          <span className="mrd-cancelar-texto"><strong>{textoLimiteCancelacion(politicas)}</strong></span>
+          <span className="mrd-cancelar-texto">¿Quieres cancelar?</span>
           <button ref={botonCancelarRef} type="button" className="mrd-boton mrd-boton--peligro" onClick={abrirDialogo}>
             Cancelar reserva
           </button>

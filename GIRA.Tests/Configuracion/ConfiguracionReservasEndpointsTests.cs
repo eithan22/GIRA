@@ -334,7 +334,7 @@ public class ConfiguracionReservasEndpointsTests : IAsyncLifetime
     // --- Políticas públicas ---
 
     [Fact]
-    public async Task Politicas_SinToken_Responde200ConSoloLosSieteCamposPublicos()
+    public async Task Politicas_SinToken_Responde200ConSoloLosOchoCamposPublicos()
     {
         var respuesta = await _cliente.GetAsync("/api/reservas/politicas");
 
@@ -342,13 +342,28 @@ public class ConfiguracionReservasEndpointsTests : IAsyncLifetime
         var json = await JsonAsync(respuesta);
         Assert.Equal(
             ["antelacionMinimaMinutos", "antelacionMaximaDias", "limiteCancelacionMinutos", "maxPersonas",
-             "maxReservasVigentesPorTelefono", "telefonoContacto", "diasCerrados"],
+             "maxReservasVigentesPorTelefono", "telefonoContacto", "diasCerrados", "toleranciaNoShowMinutos"],
             json.EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal(4, json.GetProperty("maxPersonas").GetInt32()); // min(8 configurado, mesa de 4)
         Assert.Equal(30, json.GetProperty("antelacionMaximaDias").GetInt32());
         Assert.Equal(2, json.GetProperty("maxReservasVigentesPorTelefono").GetInt32()); // valor por defecto
-        // El seeder no pone ningún teléfono de ejemplo; la tolerancia de no-show no se expone al cliente.
+        Assert.Equal(15, json.GetProperty("toleranciaNoShowMinutos").GetInt32()); // valor por defecto
+        // El seeder no pone ningún teléfono de ejemplo.
         Assert.Equal(JsonValueKind.Null, json.GetProperty("telefonoContacto").ValueKind);
+    }
+
+    [Fact]
+    public async Task Politicas_DespuesDeCambiarLaTolerancia_LaExponeActualizada()
+    {
+        Como(Roles.Gerente);
+        Assert.Equal(
+            HttpStatusCode.OK,
+            (await _cliente.PutAsJsonAsync(Base + "/parametros", Parametros(toleranciaNoShow: 30))).StatusCode);
+        _cliente.DefaultRequestHeaders.Authorization = null;
+
+        var json = await JsonAsync(await _cliente.GetAsync("/api/reservas/politicas"));
+
+        Assert.Equal(30, json.GetProperty("toleranciaNoShowMinutos").GetInt32());
     }
 
     [Fact]
@@ -426,5 +441,79 @@ public class ConfiguracionReservasEndpointsTests : IAsyncLifetime
             .GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName;
 
         Assert.NotEqual(disponibilidad, politicas);
+    }
+
+    // --- Consultar por teléfono (GI-184/185) ---
+
+    [Fact]
+    public void ConsultarPorTelefono_EsAnonimoYTieneSuPropiaPoliticaDeLimitePorIp()
+    {
+        var metodo = typeof(ReservasController).GetMethod(nameof(ReservasController.ConsultarPorTelefono))!;
+
+        Assert.NotNull(metodo.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>());
+        Assert.Equal(
+            LimiteReservasExtensions.PoliticaConsultaPorTelefono,
+            metodo.GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName);
+    }
+
+    [Fact]
+    public void ConsultarPorTelefono_TieneUnaPoliticaDeLimiteDistintaDeLaDeConsultarPorCodigo()
+    {
+        var porTelefono = typeof(ReservasController).GetMethod(nameof(ReservasController.ConsultarPorTelefono))!
+            .GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName;
+        var porCodigo = typeof(ReservasController).GetMethod(nameof(ReservasController.ConsultarPorCodigo))!
+            .GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName;
+
+        Assert.NotEqual(porCodigo, porTelefono);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefono_SobrePasandoElLimite_Devuelve429ConMensajeNeutro()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            await _cliente.PostAsJsonAsync("/api/reservas/consultar-por-telefono", new { telefono = "8095551234" });
+        }
+
+        var respuesta = await _cliente.PostAsJsonAsync("/api/reservas/consultar-por-telefono", new { telefono = "8095551234" });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, respuesta.StatusCode);
+        Assert.Equal(
+            "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.",
+            (await JsonAsync(respuesta)).GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefono_SinReservas_Responde200ConListaVacia()
+    {
+        var respuesta = await _cliente.PostAsJsonAsync("/api/reservas/consultar-por-telefono", new { telefono = "8095559999" });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Empty((await JsonAsync(respuesta)).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefono_FormatoInvalido_Responde200ConListaVaciaSinError()
+    {
+        var respuesta = await _cliente.PostAsJsonAsync("/api/reservas/consultar-por-telefono", new { telefono = "123" });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Empty((await JsonAsync(respuesta)).EnumerateArray());
+    }
+
+    [Fact]
+    public void CancelarPorCodigo_EsLaUnicaRutaAnonimaQueCancela_YExigeElCodigoEnLaRuta()
+    {
+        // GI-184/185: cancelar sigue exigiendo código. Entre las rutas públicas (AllowAnonymous), la
+        // única que cancela es la de código+teléfono; no hay ninguna de "solo teléfono".
+        var rutasAnonimasDeCancelar = typeof(ReservasController).GetMethods()
+            .Where(m => m.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>() is not null)
+            .SelectMany(m => m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPatchAttribute), false)
+                .Cast<Microsoft.AspNetCore.Mvc.HttpPatchAttribute>()
+                .Where(a => a.Template != null && a.Template.Contains("cancelar")))
+            .ToList();
+
+        var ruta = Assert.Single(rutasAnonimasDeCancelar);
+        Assert.Contains("{codigo}", ruta.Template);
     }
 }

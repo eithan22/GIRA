@@ -243,7 +243,8 @@ public class ReservaService : IReservaService
 
         return OperationResult.Success(new ReservaCreadaDto(
             reserva.Codigo, cliente.Nombre, reserva.Fecha, franja.Nombre, franja.HoraInicio, franja.HoraFin,
-            reserva.Personas, zonaNombreMesa));
+            reserva.Personas, zonaNombreMesa,
+            PlazoLlegada.HoraLimiteLlegada(reserva.Fecha, franja.HoraInicio, reserva.CreatedAt, reserva.UpdatedAt, parametros.ToleranciaNoShow)));
     }
 
     /// <inheritdoc />
@@ -856,10 +857,12 @@ public class ReservaService : IReservaService
             ?? throw new InvalidOperationException($"La reserva {reserva.Codigo} referencia una franja que no existe.");
         // La zona de la mesa ACTUAL de la reserva: si el personal la movió, aquí ya se ve la zona nueva.
         var zonaNombre = await ObtenerZonaNombrePorMesaAsync(reserva.MesaId, cancellationToken);
+        var tolerancia = (await _parametros.ObtenerAsync(cancellationToken)).ToleranciaNoShow;
 
         return OperationResult.Success(new ReservaConsultadaDto(
             reserva.Codigo, cliente.Nombre, reserva.Fecha, franja.Nombre, franja.HoraInicio, franja.HoraFin,
-            reserva.Personas, reserva.Estado.ToString(), zonaNombre));
+            reserva.Personas, reserva.Estado.ToString(), zonaNombre,
+            PlazoLlegada.HoraLimiteLlegada(reserva.Fecha, franja.HoraInicio, reserva.CreatedAt, reserva.UpdatedAt, tolerancia)));
     }
 
     // Zona de una mesa por su id, para los DTOs públicos (ReservaCreadaDto/ReservaConsultadaDto) que muestran
@@ -934,5 +937,47 @@ public class ReservaService : IReservaService
             cancellationToken);
 
         return OperationResult.Success();
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<IReadOnlyList<ReservaResumenClienteDto>>> ConsultarPorTelefonoAsync(
+        ConsultarPorTelefonoRequest request, CancellationToken cancellationToken)
+    {
+        // Teléfono vacío o con formato inválido: misma respuesta que un teléfono sin reservas (200, lista
+        // vacía), sin tocar la base ni distinguir el motivo (igual criterio que ConsultarPorCodigoAsync, que
+        // tampoco distingue cuál dato falló).
+        if (request is null || string.IsNullOrWhiteSpace(request.Telefono))
+        {
+            return OperationResult.Success<IReadOnlyList<ReservaResumenClienteDto>>([]);
+        }
+
+        var telefono = TelefonoRd.Normalizar(request.Telefono);
+        if (!TelefonoRd.EsValido(telefono))
+        {
+            return OperationResult.Success<IReadOnlyList<ReservaResumenClienteDto>>([]);
+        }
+
+        var ahoraLocal = _timeProvider.AhoraLocal();
+        var parametros = await _parametros.ObtenerAsync(cancellationToken);
+        var filas = await _reservaRepository.ListarVigentesPorTelefonoAsync(
+            telefono, DateOnly.FromDateTime(ahoraLocal), cancellationToken);
+
+        // Misma regla que CancelarPorCodigoAsync antes de permitir cancelar: Confirmada y dentro del límite
+        // de cancelación (inicio de franja menos ahora, al menos el límite configurado).
+        var items = filas.Select(x =>
+        {
+            var inicioFranjaLocal = x.Reserva.Fecha.ToDateTime(x.HoraInicio);
+            var puedeCancelar = x.Reserva.Estado == EstadoReserva.Confirmada
+                && inicioFranjaLocal - ahoraLocal >= parametros.LimiteCancelacion;
+
+            return new ReservaResumenClienteDto(
+                x.Reserva.Fecha, x.FranjaNombre, x.HoraInicio, x.HoraFin, x.Reserva.Personas,
+                x.Reserva.Estado.ToString(), x.ZonaNombre,
+                PlazoLlegada.HoraLimiteLlegada(
+                    x.Reserva.Fecha, x.HoraInicio, x.Reserva.CreatedAt, x.Reserva.UpdatedAt, parametros.ToleranciaNoShow),
+                puedeCancelar);
+        }).ToList();
+
+        return OperationResult.Success<IReadOnlyList<ReservaResumenClienteDto>>(items);
     }
 }

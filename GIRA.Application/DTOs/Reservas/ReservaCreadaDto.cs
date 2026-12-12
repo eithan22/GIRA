@@ -12,4 +12,5 @@ public record ReservaCreadaDto(
     TimeOnly FranjaHoraInicio,
     TimeOnly FranjaHoraFin,
     int Personas,
-    string ZonaNombre);
+    string ZonaNombre,
+    TimeOnly HoraLimiteLlegada);

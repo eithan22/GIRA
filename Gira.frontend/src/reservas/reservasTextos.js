@@ -1,4 +1,4 @@
-import { formatearDuracionMinutos } from './reservasFormato.js';
+import { formatearDuracionMinutos, telefonoEnmascarado } from './reservasFormato.js';
 
 // El teléfono del restaurante NO vive aquí: llega en las políticas del servidor
 // (politicas.telefonoContacto, GET /api/reservas/politicas) y puede no estar
@@ -35,6 +35,13 @@ export const textoMasDePersonas = (politicas) =>
     ? `¿Más de ${politicas.maxPersonas}? Llama al ${politicas.telefonoContacto}.`
     : `¿Más de ${politicas.maxPersonas}? ${TEXTO_CONTACTAR_RESTAURANTE}`);
 
+// Nota bajo "Personas" en el Paso 1 (reemplaza a textoVentanaReserva + textoMasDePersonas ahí: el cliente no
+// necesita saber la ventana de reserva, solo el máximo de personas y a dónde llamar si son más).
+export const textoHastaPersonas = (politicas) =>
+  (politicas.telefonoContacto
+    ? `Hasta ${politicas.maxPersonas} personas. Para más, llama al ${politicas.telefonoContacto}.`
+    : `Hasta ${politicas.maxPersonas} personas. Para más, llama al restaurante.`);
+
 // Mismo texto que el servidor ("Para grupos de más de N personas, llama al restaurante.") más el teléfono cuando
 // está configurado. Sin teléfono se queda solo con el texto del servidor: ya dice que hay que llamar al
 // restaurante, así que repetir «Contacta directamente al restaurante.» sobraría.
@@ -54,12 +61,12 @@ export const textoMensajeConTelefono = (mensaje, politicas) =>
 // cancelar no tiene costo en ningún caso, así que no hace falta decirlo; lo relevante es el plazo.
 export const textoLimiteCancelacion = (politicas) => {
   if (politicas.limiteCancelacionMinutos === 0) {
-    return 'Puedes cancelar hasta el inicio de la franja. Para cambiar algo, cancela y vuelve a reservar.';
+    return 'Puedes cancelar hasta la hora de tu reserva. Para cambiar algo, cancela y vuelve a reservar.';
   }
   const despues = politicas.telefonoContacto
     ? `llama al ${politicas.telefonoContacto}.`
     : 'contacta directamente al restaurante.';
-  return `Puedes cancelar hasta ${formatearDuracionMinutos(politicas.limiteCancelacionMinutos)} antes de tu franja. Después, ${despues}`;
+  return `Puedes cancelar hasta ${formatearDuracionMinutos(politicas.limiteCancelacionMinutos)} antes de la hora de tu reserva. Después, ${despues}`;
 };
 
 // Límite de reservas vigentes por teléfono: el número sale de las políticas públicas (maxReservasVigentesPorTelefono),
@@ -82,6 +89,27 @@ export const ERROR_PERSONAS_MINIMO = 'Debe haber al menos 1 persona.';
 // Aviso de éxito tras cancelar, como en Detalle.dc.html.
 export const TEXTO_RESERVA_CANCELADA =
   'Tu reserva fue cancelada. La mesa quedó libre. Puedes reservar de nuevo cuando quieras.';
+
+// --- Mi reserva · buscar por teléfono (GI-184/185) ---
+
+export const textoDudasLlamaAlRestaurante = (politicas) =>
+  (politicas.telefonoContacto ? `¿Dudas? Llama al restaurante: ${politicas.telefonoContacto}` : '¿Dudas? Contacta directamente al restaurante.');
+
+// --- Lista de reservas por teléfono (GI-184/185) ---
+
+export const textoReservasDelTelefono = (cantidad, telefono) => {
+  const numero = cantidad === 1 ? '1 reserva' : `${cantidad} reservas`;
+  return `${numero} con el teléfono ${telefonoEnmascarado(telefono)}`;
+};
+
+export const TEXTO_SIN_RESERVAS_POR_TELEFONO = 'No encontramos reservas con ese teléfono.';
+
+export const textoLlamaAlRestaurante = (politicas) =>
+  (politicas.telefonoContacto ? `Llama al restaurante: ${politicas.telefonoContacto}` : TEXTO_CONTACTAR_RESTAURANTE);
+
+export const TEXTO_CODIGO_NO_CORRESPONDE = 'Ese código no corresponde a esta reserva.';
+export const ETIQUETA_CODIGO_DE_ESTA_RESERVA = 'Código de esta reserva';
+export const AYUDA_CODIGO_DE_ESTA_RESERVA = 'Son los 8 dígitos que recibiste al reservar.';
 
 // --- Ayuda de campos ---
 
@@ -130,7 +158,7 @@ export const TEXTO_DIALOGO_CANCELAR_CUERPO =
 // Separado en título/cuerpo para que el componente pueda poner el título en negrita.
 export const AVISO_SIN_CORREO_TITULO = 'No te enviamos correo.';
 export const AVISO_SIN_CORREO_CUERPO =
-  'Toma una captura o anota el código; sin él no podremos recuperar tu reserva. Para consultarla o cancelarla necesitarás el código y tu teléfono.';
+  'Toma una captura o anota el código; sin él no podremos recuperar tu reserva. Para consultarla necesitas tu teléfono; para cancelarla, este código.';
 
 // --- Mapa de estados (Mi reserva · Detalle) ---
 //
@@ -192,7 +220,7 @@ export const ETIQUETA_ZONA = 'Zona';
 export const TITULO_SELECTOR_ZONA = '¿Dónde prefieres sentarte?';
 export const ETIQUETA_SIN_PREFERENCIA = 'Sin preferencia';
 export const AYUDA_SELECTOR_ZONA =
-  'Solo mostramos las zonas con mesa libre en esa franja. Si se llena antes de confirmar, te avisamos y eliges de nuevo.';
+  'Solo mostramos las zonas con mesa libre a esa hora. Si se llena antes de confirmar, te avisamos y eliges de nuevo.';
 export const TEXTO_TICKET_SIN_ZONA = 'Te asignaremos una mesa en la zona disponible.';
 // Resumen del ticket: la zona elegida, o el aviso de que se asigna en la zona disponible. Nunca el número de mesa.
 export const textoZonaTicket = (zonaNombre) =>

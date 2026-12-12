@@ -108,7 +108,7 @@ export default function Reservar() {
           <h1 ref={tituloRef} tabIndex={-1} className="mrd-titulo">
             Tu mesa lista,<br /><span>sin hacer una llamada.</span>
           </h1>
-          <p className="mrd-intro">Elige el día, cuántos son y tu franja. Recibes un código al instante, sin crear cuenta.</p>
+          <p className="mrd-intro">Elige el día, cuántos son y a qué hora quieres tu mesa. Recibes un código al instante, sin crear cuenta.</p>
           <PasoFecha
             valor={{ fecha: valor.fecha, personas: valor.personas, franja: valor.franja, zonaId: valor.zonaId }}
             aviso={avisoPaso1}

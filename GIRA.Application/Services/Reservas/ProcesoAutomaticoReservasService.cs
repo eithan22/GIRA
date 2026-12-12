@@ -1,4 +1,5 @@
 using GIRA.Application.Common;
+using GIRA.Application.Common.Reservas;
 using GIRA.Application.Events.Reservas;
 using GIRA.Application.Interfaces.Repository.Reservas;
 using GIRA.Application.Interfaces.Services.Reservas;
@@ -116,25 +117,9 @@ public class ProcesoAutomaticoReservasService : IProcesoAutomaticoReservasServic
             noAsistidas, omitidas, fallos, TopeAlcanzado: vencidas.Count >= TopePorCiclo, TopePorCiclo);
     }
 
-    // Desde cuándo corre la tolerancia del no-show: el mayor entre el inicio de la franja y el último
-    // registro de la reserva (creación o modificación), en hora local. Así una reserva que el personal
-    // crea (o mueve) con la franja ya empezada tiene su plazo completo y no se marca de inmediato. Para las
-    // reservas hechas antes del inicio, el último registro es anterior y el plazo sigue siendo el inicio.
-    private static DateTime InicioDelPlazo(Domain.Entities.Reservas.Reserva reserva, TimeOnly horaInicio)
-    {
-        var inicio = reserva.Fecha.ToDateTime(horaInicio);
-        var ultimoRegistro = reserva.UpdatedAt is { } modificada && modificada > reserva.CreatedAt
-            ? modificada
-            : reserva.CreatedAt;
-        if (ultimoRegistro == default)
-        {
-            return inicio; // fila sin auditoría: el plazo corre desde el inicio de la franja
-        }
-
-        var registroLocal = TimeZoneInfo.ConvertTimeFromUtc(
-            DateTime.SpecifyKind(ultimoRegistro, DateTimeKind.Utc), HoraLocalGira.ZonaHoraria);
-        return registroLocal > inicio ? registroLocal : inicio;
-    }
+    // Una sola regla, compartida con los DTOs que muestran la hora límite de llegada al cliente (GI-226).
+    private static DateTime InicioDelPlazo(Domain.Entities.Reservas.Reserva reserva, TimeOnly horaInicio) =>
+        PlazoLlegada.InicioDelPlazo(reserva.Fecha, horaInicio, reserva.CreatedAt, reserva.UpdatedAt);
 
     /// <inheritdoc />
     public async Task<ResultadoProcesoReservas> CompletarVencidasAsync(CancellationToken cancellationToken)

@@ -1,14 +1,14 @@
-import { formatearFechaLarga, formatearHora } from '../reservasFormato.js';
-import { textoLimiteCancelacion, textoLimiteVigentesTicket, textoZonaTicket } from '../reservasTextos.js';
+import { formatearFechaLarga, horaLimiteLlegada } from '../reservasFormato.js';
 import { usePoliticasReserva } from '../hooks/usePoliticasReserva.js';
 
 /**
- * Tarjeta oscura "Tu reserva" que va sobre la foto de /reservar (diseño nuevo): fecha, personas y franja elegidas y
- * las notas de zona, límite de reservas y cancelación. Las páginas la pasan al marco como `ticket`.
+ * Tarjeta oscura "Tu reserva" que va sobre la foto de /reservar (diseño nuevo): fecha, personas y, una vez
+ * elegida la hora, la hora límite de llegada y la zona. Las páginas la pasan al marco como `ticket`.
  */
 export default function TicketResumen({ fecha, franja, personas, zonaNombre, onCambiar }) {
   const { politicas } = usePoliticasReserva();
   const hayFranja = Boolean(franja);
+  const personasTexto = personas === 1 ? '1 persona' : `${personas} personas`;
 
   return (
     <div className="mrd-como">
@@ -19,18 +19,22 @@ export default function TicketResumen({ fecha, franja, personas, zonaNombre, onC
 
       <h2 className="mrd-ticket-titulo">{fecha ? formatearFechaLarga(fecha) : '—'}</h2>
       <p className="mrd-ticket-resumen">
-        {personas === 1 ? '1 persona' : `${personas} personas`} ·{' '}
         {hayFranja
-          ? `${franja.nombre} · ${formatearHora(franja.horaInicio)} – ${formatearHora(franja.horaFin)}`
-          : <span className="mrd-ticket-pendiente">Elige una franja</span>}
+          ? personasTexto
+          : <>{personasTexto} · <span className="mrd-ticket-pendiente">Elige la hora de tu mesa</span></>}
       </p>
 
       <div className="mrd-como-linea" aria-hidden="true" />
 
       <ul className="mrd-ticket-notas">
-        <li>{textoZonaTicket(zonaNombre)}</li>
-        <li>{textoLimiteVigentesTicket(politicas)}</li>
-        <li>{textoLimiteCancelacion(politicas)}</li>
+        {hayFranja && (
+          <li>
+            <strong>Llega antes de las {horaLimiteLlegada(franja.horaInicio, politicas.toleranciaNoShowMinutos)}.</strong>
+            {' '}Pasado ese tiempo, tu mesa se libera.
+          </li>
+        )}
+        {zonaNombre && <li>Zona: {zonaNombre}. La mesa exacta la asignamos nosotros.</li>}
+        <li>Al confirmar recibirás tu código de reserva.</li>
       </ul>
     </div>
   );

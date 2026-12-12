@@ -41,6 +41,24 @@ export function formatearHora(horaIso) {
 }
 
 /**
+ * Hora límite de llegada: hora de inicio de franja + minutos de tolerancia, en "HH:mm". Si el resultado
+ * cruza la medianoche, se limita a "23:59" (mismo criterio que PlazoLlegada.HoraLimiteLlegada del backend).
+ * Cuando la reserva ya existe (creada o consultada), el servidor manda su propia `horaLimiteLlegada`
+ * (calculada con el registro real de la reserva, GI-404): se usa esa en vez de esta función, que solo
+ * sirve para estimarla ANTES de confirmar (sin reserva todavía).
+ */
+export function horaLimiteLlegada(horaInicioIso, minutosTolerancia) {
+  const [hora, minuto] = horaInicioIso.split(':').map(Number);
+  const totalMinutos = hora * 60 + minuto + minutosTolerancia;
+  if (totalMinutos >= 24 * 60) {
+    return '23:59';
+  }
+  const horaFinal = Math.floor(totalMinutos / 60);
+  const minutoFinal = totalMinutos % 60;
+  return `${String(horaFinal).padStart(2, '0')}:${String(minutoFinal).padStart(2, '0')}`;
+}
+
+/**
  * Código de reserva tal como lo escribe o pega el cliente -> solo los dígitos, máximo 8. Acepta "4827 1936" y
  * "4827-1936" (el formato con el que se muestra), así que el input no puede usar maxLength: contaría espacios y
  * guiones y cortaría el texto pegado antes de limpiarlo.
@@ -57,6 +75,13 @@ export function formatearCodigoVisual(codigo) {
 /** "Ana Pérez" -> "Ana", para el saludo de la confirmación. */
 export function primerNombre(nombreCompleto) {
   return nombreCompleto.trim().split(/\s+/)[0] || nombreCompleto;
+}
+
+/** "8095551234" -> "•••••• 1234": solo los últimos 4 dígitos visibles (lista de reservas por teléfono). */
+export function telefonoEnmascarado(telefono) {
+  const digitos = String(telefono ?? '').replace(/\D/g, '');
+  if (digitos.length <= 4) return digitos;
+  return `${'•'.repeat(digitos.length - 4)} ${digitos.slice(-4)}`;
 }
 
 // getFullYear/getMonth/getDate del navegador ya son locales (no UTC), así que

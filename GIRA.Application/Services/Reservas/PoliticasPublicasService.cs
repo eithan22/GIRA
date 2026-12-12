@@ -45,6 +45,7 @@ public class PoliticasPublicasService : IPoliticasPublicasService
             maxPersonas,
             parametros.MaxReservasVigentesPorTelefono,
             parametros.TelefonoContacto,
-            diasCerrados);
+            diasCerrados,
+            (int)parametros.ToleranciaNoShow.TotalMinutes);
     }
 }

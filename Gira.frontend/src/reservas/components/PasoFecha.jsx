@@ -22,10 +22,9 @@ import {
   MENSAJE_ERROR_GENERICO,
   textoAyudaPersonas,
   textoGrupoGrande,
-  textoMasDePersonas,
+  textoHastaPersonas,
   textoMensajeConTelefono,
   textoSinDisponibilidad,
-  textoVentanaReserva,
 } from '../reservasTextos.js';
 import { zonaSigueDisponible } from '../zonasReserva.js';
 import Aviso from './Aviso.jsx';
@@ -277,14 +276,11 @@ export default function PasoFecha({ valor, aviso, onCambiar, onContinuar }) {
             >+</button>
           </div>
         )}
-        <p className="mrd-nota">
-          {textoVentanaReserva(politicas)}
-          {!campoNumerico && ` ${textoMasDePersonas(politicas)}`}
-        </p>
+        <p className="mrd-nota">{textoHastaPersonas(politicas)}</p>
       </div>
 
       <div className="mrd-seccion">
-        <h2 id="reservas-h-franja" className="mrd-seccion-titulo">03 · Franja</h2>
+        <h2 id="reservas-h-franja" className="mrd-seccion-titulo">03 · Hora de tu mesa</h2>
 
         {vista === 'cargando' && (
           <div className="mrd-cargando" role="status" aria-live="polite">{TEXTO_CARGANDO_DISPONIBILIDAD}…</div>

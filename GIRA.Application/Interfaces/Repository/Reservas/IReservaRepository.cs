@@ -40,6 +40,17 @@ public interface IReservaRepository
         int page, int pageSize, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reservas vigentes (Confirmada o EnCurso) de ese teléfono (ya normalizado), de <paramref name="desde"/> en
+    /// adelante, con el nombre de su franja y de su zona (GI-184/185). Sin seguimiento de cambios (solo lectura).
+    /// Orden: fecha y hora de inicio de franja. Cuerpo por defecto vacío (igual criterio que
+    /// <see cref="BloquearCreacionPorTelefonoAsync"/>): los fakes de pruebas que no ejercitan esta consulta no
+    /// necesitan implementarla.
+    /// </summary>
+    Task<IReadOnlyList<ReservaVigenteConDetalle>> ListarVigentesPorTelefonoAsync(
+        string telefono, DateOnly desde, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReservaVigenteConDetalle>>(Array.Empty<ReservaVigenteConDetalle>());
+
+    /// <summary>
     /// Busca la reserva por id, con seguimiento de cambios, para modificarla (GI-165). Null si
     /// no existe. Los cambios se guardan con <see cref="GuardarCambiosAsync"/>.
     /// </summary>

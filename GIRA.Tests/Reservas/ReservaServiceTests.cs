@@ -633,6 +633,124 @@ public class ReservaServiceTests
         Assert.Empty(publisher.Publicados);
     }
 
+    // --- ConsultarPorTelefonoAsync (GI-184/185): lista por teléfono, sin código, nombre ni ids ---
+
+    [Fact]
+    public void ReservaResumenClienteDto_NoExponeCodigoNombreTelefonoNiIds()
+    {
+        var propiedades = typeof(ReservaResumenClienteDto).GetProperties().Select(p => p.Name).ToArray();
+
+        Assert.DoesNotContain("Codigo", propiedades);
+        Assert.DoesNotContain("NombreCliente", propiedades);
+        Assert.DoesNotContain("Telefono", propiedades);
+        Assert.DoesNotContain("ReservaId", propiedades);
+        Assert.DoesNotContain("MesaId", propiedades);
+        Assert.DoesNotContain("ClienteId", propiedades);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefonoAsync_TelefonoVacio_DevuelveListaVaciaSinTocarElRepositorio()
+    {
+        var reservaRepo = new ReservaRepositoryFake();
+        var servicio = CrearServicio(reservaRepo: reservaRepo);
+
+        var resultado = await servicio.ConsultarPorTelefonoAsync(new ConsultarPorTelefonoRequest("   "), default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Empty(resultado.Value!);
+        Assert.Null(reservaRepo.UltimoTelefonoListado);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefonoAsync_FormatoInvalido_DevuelveListaVaciaSinTocarElRepositorio()
+    {
+        var reservaRepo = new ReservaRepositoryFake();
+        var servicio = CrearServicio(reservaRepo: reservaRepo);
+
+        var resultado = await servicio.ConsultarPorTelefonoAsync(new ConsultarPorTelefonoRequest("123"), default);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Empty(resultado.Value!);
+        Assert.Null(reservaRepo.UltimoTelefonoListado);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefonoAsync_NormalizaElTelefonoConGuionesAntesDeConsultar()
+    {
+        var reservaRepo = new ReservaRepositoryFake();
+        var servicio = CrearServicio(reservaRepo: reservaRepo);
+
+        await servicio.ConsultarPorTelefonoAsync(new ConsultarPorTelefonoRequest("809-555-1234"), default);
+
+        Assert.Equal("8095551234", reservaRepo.UltimoTelefonoListado);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefonoAsync_Mapea_HoraLimiteLlegada_Y_PuedeCancelar()
+    {
+        var reserva = new Reserva
+        {
+            Id = Guid.NewGuid(), Codigo = "12345678", ClienteId = Guid.NewGuid(),
+            FranjaHorariaId = Almuerzo.Id, Fecha = Fecha, Personas = 3,
+            CreatedAt = Fecha.AddDays(-2).ToDateTime(new TimeOnly(8, 0))
+        };
+        var reservaRepo = new ReservaRepositoryFake
+        {
+            VigentesPorTelefonoConDetalle = [new ReservaVigenteConDetalle(reserva, Almuerzo.Nombre, Almuerzo.HoraInicio, Almuerzo.HoraFin, "Salón")]
+        };
+        // Franja empieza 12:00 local; "ahora" 10:00 local: dentro del límite de 2h (puede cancelar).
+        var servicio = CrearServicio(reservaRepo: reservaRepo, ahoraUtc: LocalRd(10, 0));
+
+        var resultado = await servicio.ConsultarPorTelefonoAsync(new ConsultarPorTelefonoRequest("8095551234"), default);
+
+        var item = Assert.Single(resultado.Value!);
+        Assert.Equal(new TimeOnly(12, 15), item.HoraLimiteLlegada); // 12:00 + 15 min de tolerancia por defecto
+        Assert.True(item.PuedeCancelar);
+        Assert.Equal("Salón", item.ZonaNombre);
+        Assert.Equal("Almuerzo", item.FranjaNombre);
+        Assert.Equal("Confirmada", item.Estado);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefonoAsync_FueraDelLimiteDeCancelacion_PuedeCancelarEsFalso()
+    {
+        var reserva = new Reserva
+        {
+            Id = Guid.NewGuid(), Codigo = "12345678", ClienteId = Guid.NewGuid(),
+            FranjaHorariaId = Almuerzo.Id, Fecha = Fecha, Personas = 3
+        };
+        var reservaRepo = new ReservaRepositoryFake
+        {
+            VigentesPorTelefonoConDetalle = [new ReservaVigenteConDetalle(reserva, Almuerzo.Nombre, Almuerzo.HoraInicio, Almuerzo.HoraFin, "Salón")]
+        };
+        // Un minuto después del límite de 2h: ya no se puede cancelar.
+        var servicio = CrearServicio(reservaRepo: reservaRepo, ahoraUtc: LocalRd(10, 1));
+
+        var resultado = await servicio.ConsultarPorTelefonoAsync(new ConsultarPorTelefonoRequest("8095551234"), default);
+
+        Assert.False(Assert.Single(resultado.Value!).PuedeCancelar);
+    }
+
+    [Fact]
+    public async Task ConsultarPorTelefonoAsync_ReservaNoConfirmada_PuedeCancelarEsFalso()
+    {
+        var reserva = new Reserva
+        {
+            Id = Guid.NewGuid(), Codigo = "12345678", ClienteId = Guid.NewGuid(),
+            FranjaHorariaId = Almuerzo.Id, Fecha = Fecha, Personas = 3
+        };
+        reserva.HacerCheckIn(3, DateTime.UtcNow); // EnCurso: ya no se puede cancelar por este canal
+        var reservaRepo = new ReservaRepositoryFake
+        {
+            VigentesPorTelefonoConDetalle = [new ReservaVigenteConDetalle(reserva, Almuerzo.Nombre, Almuerzo.HoraInicio, Almuerzo.HoraFin, "Salón")]
+        };
+        var servicio = CrearServicio(reservaRepo: reservaRepo, ahoraUtc: LocalRd(10, 0));
+
+        var resultado = await servicio.ConsultarPorTelefonoAsync(new ConsultarPorTelefonoRequest("8095551234"), default);
+
+        Assert.False(Assert.Single(resultado.Value!).PuedeCancelar);
+    }
+
     [Theory]
     [InlineData(OrigenReserva.Web)]
     [InlineData((OrigenReserva)99)]
@@ -965,6 +1083,18 @@ class ReservaRepositoryFake : IReservaRepository
 
     public Task<PagedResult<ReservaListadoDto>> ListarAsync(DateOnly? fecha, EstadoReserva? estado, Guid? franjaId, string? telefono, int page, int pageSize, CancellationToken cancellationToken) =>
         throw new NotImplementedException();
+
+    public IReadOnlyList<ReservaVigenteConDetalle> VigentesPorTelefonoConDetalle { get; set; } = [];
+    public string? UltimoTelefonoListado { get; private set; }
+    public DateOnly? UltimaDesdeListado { get; private set; }
+
+    public Task<IReadOnlyList<ReservaVigenteConDetalle>> ListarVigentesPorTelefonoAsync(
+        string telefono, DateOnly desde, CancellationToken cancellationToken)
+    {
+        UltimoTelefonoListado = telefono;
+        UltimaDesdeListado = desde;
+        return Task.FromResult(VigentesPorTelefonoConDetalle);
+    }
 
     public Task<ReservaDetalleDto?> ObtenerDetalleAsync(Guid id, CancellationToken cancellationToken) =>
         throw new NotImplementedException();
