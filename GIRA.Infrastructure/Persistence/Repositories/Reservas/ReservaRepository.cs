@@ -196,6 +196,24 @@ public class ReservaRepository : IReservaRepository
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<ReservaVigenteConDetalle>> ListarVigentesPorTelefonoAsync(
+        string telefono, DateOnly desde, CancellationToken cancellationToken)
+    {
+        var filas = await ConsultaCompleta()
+            .Where(x => x.Cliente.Telefono == telefono
+                && x.Reserva.Fecha >= desde
+                && (x.Reserva.Estado == EstadoReserva.Confirmada || x.Reserva.Estado == EstadoReserva.EnCurso))
+            .OrderBy(x => x.Reserva.Fecha)
+            .ThenBy(x => x.Franja.HoraInicio)
+            .Select(x => new { x.Reserva, FranjaNombre = x.Franja.Nombre, x.Franja.HoraInicio, x.Franja.HoraFin, ZonaNombre = x.Zona.Nombre })
+            .ToListAsync(cancellationToken);
+
+        return filas
+            .Select(x => new ReservaVigenteConDetalle(x.Reserva, x.FranjaNombre, x.HoraInicio, x.HoraFin, x.ZonaNombre))
+            .ToList();
+    }
+
+    /// <inheritdoc />
     public Task<Reserva?> BuscarPorIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return _contexto.Reservas.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);

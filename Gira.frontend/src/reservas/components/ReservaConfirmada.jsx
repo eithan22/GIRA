@@ -48,7 +48,7 @@ export default function ReservaConfirmada({ reserva, telefono, onNueva }) {
   const filas = [
     ['A nombre de', reserva.nombreCliente],
     ['Fecha', formatearFechaCorta(reserva.fecha)],
-    ['Franja', `${reserva.franjaNombre} · ${formatearHora(reserva.franjaHoraInicio)} – ${formatearHora(reserva.franjaHoraFin)}`],
+    ['Hora de llegada', `Antes de las ${formatearHora(reserva.horaLimiteLlegada)}`],
     ['Personas', reserva.personas === 1 ? '1 persona' : `${reserva.personas} personas`],
     ...(reserva.zonaNombre ? [[ETIQUETA_ZONA, reserva.zonaNombre]] : []),
   ];

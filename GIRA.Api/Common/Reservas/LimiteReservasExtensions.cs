@@ -21,6 +21,9 @@ public static class LimiteReservasExtensions
     /// <summary>Nombre de la política de consulta por código (POST /api/reservas/consultar) para <c>[EnableRateLimiting]</c>.</summary>
     public const string PoliticaConsultaCodigo = "reservas-consulta-codigo";
 
+    /// <summary>Nombre de la política de consulta por teléfono (POST /api/reservas/consultar-por-telefono) para <c>[EnableRateLimiting]</c>.</summary>
+    public const string PoliticaConsultaPorTelefono = "reservas-consulta-por-telefono";
+
     /// <summary>Nombre de la política de cancelación (PATCH /api/reservas/codigo/{codigo}/cancelar) para <c>[EnableRateLimiting]</c>.</summary>
     public const string PoliticaCancelacion = "reservas-cancelacion";
 
@@ -42,6 +45,7 @@ public static class LimiteReservasExtensions
             options.AddPolicy<string, LimiteReservasConsultaPoliticasPolicy>(PoliticaConsultaPoliticas);
             options.AddPolicy<string, LimiteReservasCreacionPolicy>(PoliticaCreacion);
             options.AddPolicy<string, LimiteReservasConsultaCodigoPolicy>(PoliticaConsultaCodigo);
+            options.AddPolicy<string, LimiteReservasConsultaPorTelefonoPolicy>(PoliticaConsultaPorTelefono);
             options.AddPolicy<string, LimiteReservasCancelacionPolicy>(PoliticaCancelacion);
             options.AddPolicy<string, LimiteReservasBusquedaCodigoPolicy>(PoliticaBusquedaCodigo);
         });
@@ -146,6 +150,32 @@ public sealed class LimiteReservasCreacionPolicy : IRateLimiterPolicy<string>
 /// este endpoint funciona como una autenticación por código+teléfono.
 /// </summary>
 public sealed class LimiteReservasConsultaCodigoPolicy : IRateLimiterPolicy<string>
+{
+    /// <summary>Responde 429 con un ProblemDetails y el mensaje neutro compartido.</summary>
+    public Func<OnRejectedContext, CancellationToken, ValueTask>? OnRejected =>
+        (context, _) => new ValueTask(Results.Problem(
+            statusCode: StatusCodes.Status429TooManyRequests,
+            detail: MensajesRateLimiting.Neutro)
+            .ExecuteAsync(context.HttpContext));
+
+    /// <summary>Agrupa por IP de origen; 10 solicitudes por minuto, sin cola.</summary>
+    public RateLimitPartition<string> GetPartition(HttpContext httpContext) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+}
+
+/// <summary>
+/// Política de ventana fija por IP para <c>POST /api/reservas/consultar-por-telefono</c> (GI-184/185). Mismo
+/// tope que la consulta por código: el teléfono normalizado tiene pocos formatos posibles y esta ruta
+/// devuelve fecha, hora y personas de todas las reservas vigentes de ese teléfono.
+/// </summary>
+public sealed class LimiteReservasConsultaPorTelefonoPolicy : IRateLimiterPolicy<string>
 {
     /// <summary>Responde 429 con un ProblemDetails y el mensaje neutro compartido.</summary>
     public Func<OnRejectedContext, CancellationToken, ValueTask>? OnRejected =>

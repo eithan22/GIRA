@@ -52,6 +52,12 @@ export const reservasService = {
     return response.data;
   },
 
+  // Solo para consultar (lista de reservas vigentes); cancelar sigue exigiendo el código.
+  async consultarPorTelefono({ telefono }) {
+    const response = await api.post('/api/reservas/consultar-por-telefono', { telefono });
+    return response.data;
+  },
+
   // El teléfono va en el body, nunca en la URL.
   async cancelarPorCodigo(codigo, telefono) {
     await api.patch(`/api/reservas/codigo/${encodeURIComponent(codigo)}/cancelar`, { telefono });

@@ -18,4 +18,5 @@ public record ReservaConsultadaDto(
     TimeOnly FranjaHoraFin,
     int Personas,
     string Estado,
-    string ZonaNombre);
+    string ZonaNombre,
+    TimeOnly HoraLimiteLlegada);

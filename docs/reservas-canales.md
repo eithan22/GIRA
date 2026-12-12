@@ -153,6 +153,43 @@ hacer. Un error sin código asignado sigue funcionando igual que antes (el front
 final, pero el backend **no los devuelve**: quedan reservados para las mejoras futuras (ver más abajo). No se quitan
 ni se usan.
 
+## Consultar reservas por teléfono (GI-184/185)
+
+Hasta ahora «Mi reserva» solo podía mostrar **una** reserva, por código + teléfono. `POST
+/api/reservas/consultar-por-telefono` agrega una segunda forma de **consultar** (nunca de cancelar) con **solo el
+teléfono**, pensada para el cliente que perdió el código pero recuerda su número.
+
+- **Cuerpo:** `{ "telefono": "..." }` (en el cuerpo, nunca en la URL, igual que el resto de los endpoints públicos
+  de Reservas). Teléfono vacío, con formato inválido o que no tiene reservas: **200 con lista vacía** en los tres
+  casos, sin distinguir el motivo (mismo criterio que el 404 neutro de `/consultar`). Nunca toca la base de datos
+  si el teléfono está vacío o mal formado.
+- **Qué devuelve:** las reservas **vigentes** (Confirmada o EnCurso) de **hoy en adelante** de ese teléfono,
+  ordenadas por fecha y hora de inicio de franja. Cada una trae `fecha`, `franjaNombre`, `franjaHoraInicio`,
+  `franjaHoraFin`, `personas`, `estado`, `zonaNombre`, `horaLimiteLlegada` (ver «Hora límite de llegada» abajo) y
+  `puedeCancelar` (misma regla que ya aplica `CancelarPorCodigoAsync`: Confirmada y dentro del límite de
+  cancelación configurado).
+- **Qué NO devuelve, nunca:** código, nombre del cliente, teléfono, ids internos (reserva, cliente, mesa) ni
+  motivo de cancelación. Ver una reserva en esta lista no alcanza para cancelarla.
+- **Límite de tasa:** 10 solicitudes por minuto por IP (`LimiteReservasConsultaPorTelefonoPolicy`), el mismo tope
+  que `/consultar` y con el mismo mensaje neutro de 429.
+- **Riesgo aceptado.** Quien conozca (o adivine) un teléfono de 10 dígitos puede ver la fecha, la hora y la
+  cantidad de personas de las reservas vigentes de ese número — no puede cancelarlas (eso sigue exigiendo el
+  código) ni ver el nombre del cliente. Es el mismo trade-off de exposición por teléfono que ya existía en el
+  límite de reservas vigentes (GI-159) y en la agenda del personal; se acepta porque el teléfono no es un dato
+  secreto (es el que el propio cliente dio al reservar) y el límite de tasa dificulta un barrido masivo.
+- **Cancelar sigue exigiendo el código.** `PATCH /api/reservas/codigo/{codigo}/cancelar` no cambió: no existe, y no
+  se va a agregar, ninguna ruta que cancele con solo el teléfono.
+
+### Hora límite de llegada
+
+GI-226 agrega `toleranciaNoShowMinutos` a `GET /api/reservas/politicas` (antes se ocultaba) y `horaLimiteLlegada`
+a `ReservaCreadaDto`, `ReservaConsultadaDto` y a cada reserva de la lista por teléfono: la hora, en hora local, a
+partir de la cual el sistema libera la mesa (GI-404). Se calcula con la misma regla que usa el proceso automático
+de no-show —`PlazoLlegada`, extraída a `GIRA.Application/Common/Reservas` para que exista una sola implementación—
+y se limita a `23:59` si el cálculo cruza la medianoche. El frontend nunca le habla al cliente de «franjas»: le
+muestra directamente «Llega antes de las HH:mm» (al reservar) o «Hora de llegada: antes de las HH:mm» (confirmación,
+detalle y lista por teléfono).
+
 ## Zona opcional en la reserva web
 
 En `/reservar` el cliente puede elegir **una zona** (por ejemplo Salón o Terraza) o dejar «Sin preferencia».
@@ -250,9 +287,10 @@ lo que resultaba poco útil en la práctica.
 ## Texto de cancelación
 
 El texto que repiten Confirmación y «Mi reserva · Detalle» **ya no usa la palabra «gratis»**: cancelar no tiene costo en
-ningún caso, así que solo se indica el plazo («Puedes cancelar hasta 2 horas antes de tu franja. Después, llama al … /
-contacta directamente al restaurante.»; con límite 0: «Puedes cancelar hasta el inicio de la franja…»). Sale del
-parámetro de límite de cancelación y del teléfono de contacto configurados.
+ningún caso, así que solo se indica el plazo («Puedes cancelar hasta 2 horas antes de la hora de tu reserva. Después,
+llama al … / contacta directamente al restaurante.»; con límite 0: «Puedes cancelar hasta la hora de tu reserva…»).
+Sale del parámetro de límite de cancelación y del teléfono de contacto configurados. Tampoco dice «franja» (GI-226):
+el cliente nunca ve ese término, solo fechas y horas.
 
 ## Limitaciones conocidas
 

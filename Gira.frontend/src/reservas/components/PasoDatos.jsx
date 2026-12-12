@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CODIGOS_ERROR, codigoDeError, extraerMensajeError } from '../reservasService.js';
-import {
-  AYUDA_TELEFONO_FORMATO,
-  MENSAJE_ERROR_GENERICO,
-  textoLimiteVigentesDatos,
-} from '../reservasTextos.js';
+import { AYUDA_TELEFONO_FORMATO, MENSAJE_ERROR_GENERICO } from '../reservasTextos.js';
 import {
   MAXIMO_NOMBRE_CLIENTE,
   limpiarNombreCliente,
@@ -13,7 +9,6 @@ import {
   validarNombreCliente,
   validarTelefonoCliente,
 } from '../camposCliente.js';
-import { usePoliticasReserva } from '../hooks/usePoliticasReserva.js';
 import Aviso from './Aviso.jsx';
 
 // Nombre y teléfono se validan con el módulo compartido camposCliente.js: la misma regla, la misma limpieza
@@ -34,7 +29,6 @@ function validarTelefono(telefono) {
 /** Paso 2 del wizard de /reservar: nombre y teléfono, y el envío final. */
 export default function PasoDatos({ valor, onCambiar, onAtras, onConfirmar, enviando }) {
   const { nombre, telefono } = valor;
-  const { politicas } = usePoliticasReserva();
   const [tocado, setTocado] = useState({ nombre: false, telefono: false });
   const [enviandoLocal, setEnviandoLocal] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState(null);
@@ -140,7 +134,7 @@ export default function PasoDatos({ valor, onCambiar, onAtras, onConfirmar, envi
           <rect x="4" y="11" width="16" height="9" rx="2" />
           <path d="M8 11V8a4 4 0 0 1 8 0v3" />
         </svg>
-        <span><strong>Tu teléfono es tu llave.</strong> Lo usamos solo para identificar tu reserva y no lo mostramos en ningún enlace. {textoLimiteVigentesDatos(politicas)}</span>
+        <span><strong>Tu teléfono es tu llave.</strong> Lo usamos solo para identificar tu reserva y no lo mostramos en ningún enlace.</span>
       </p>
 
       {errorEnvio?.tipo === '409-limite' && (

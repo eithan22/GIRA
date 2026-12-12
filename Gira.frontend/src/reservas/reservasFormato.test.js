@@ -18,8 +18,10 @@ import {
   formatearDuracionMinutos,
   franjaSigueDisponible,
   generarDiasChip,
+  horaLimiteLlegada,
   normalizarPoliticas,
   obtenerLimiteFechas,
+  telefonoEnmascarado,
   usaCampoNumericoPersonas,
   validarPersonasCliente,
 } from './reservasFormato.js';
@@ -118,21 +120,21 @@ test('los textos usan los valores de las políticas, no 30 días / 2 horas / 8 p
   const politicas = { ...POLITICAS_POR_DEFECTO, antelacionMaximaDias: 45, antelacionMinimaMinutos: 90, limiteCancelacionMinutos: 180, maxPersonas: 20 };
 
   assert.equal(textoVentanaReserva(politicas), 'Reservamos desde hoy hasta 45 días adelante y con al menos 90 minutos de anticipación.');
-  assert.match(textoLimiteCancelacion(politicas), /^Puedes cancelar hasta 3 horas antes de tu franja\./);
+  assert.match(textoLimiteCancelacion(politicas), /^Puedes cancelar hasta 3 horas antes de la hora de tu reserva\./);
   assert.match(textoMasDePersonas(politicas), /^¿Más de 20\?/);
   assert.match(textoGrupoGrande(politicas), /^Para grupos de más de 20 personas, llama al restaurante\./);
 });
 
 test('los textos con los valores por defecto dicen lo mismo que decían antes', () => {
   assert.equal(textoVentanaReserva(POLITICAS_POR_DEFECTO), 'Reservamos desde hoy hasta 30 días adelante y con al menos 2 horas de anticipación.');
-  assert.match(textoLimiteCancelacion(POLITICAS_POR_DEFECTO), /^Puedes cancelar hasta 2 horas antes de tu franja\./);
+  assert.match(textoLimiteCancelacion(POLITICAS_POR_DEFECTO), /^Puedes cancelar hasta 2 horas antes de la hora de tu reserva\./);
   assert.match(textoMasDePersonas(POLITICAS_POR_DEFECTO), /^¿Más de 8\?/);
 });
 
 test('textoLimiteCancelacion sin "gratis": con teléfono invita a llamar, sin teléfono remite al restaurante', () => {
   const conTelefono = { ...POLITICAS_POR_DEFECTO, telefonoContacto: '809 555 0199' };
-  assert.equal(textoLimiteCancelacion(conTelefono), 'Puedes cancelar hasta 2 horas antes de tu franja. Después, llama al 809 555 0199.');
-  assert.equal(textoLimiteCancelacion(POLITICAS_POR_DEFECTO), 'Puedes cancelar hasta 2 horas antes de tu franja. Después, contacta directamente al restaurante.');
+  assert.equal(textoLimiteCancelacion(conTelefono), 'Puedes cancelar hasta 2 horas antes de la hora de tu reserva. Después, llama al 809 555 0199.');
+  assert.equal(textoLimiteCancelacion(POLITICAS_POR_DEFECTO), 'Puedes cancelar hasta 2 horas antes de la hora de tu reserva. Después, contacta directamente al restaurante.');
   for (const texto of [textoLimiteCancelacion(conTelefono), textoLimiteCancelacion(POLITICAS_POR_DEFECTO)]) {
     assert.doesNotMatch(texto, /gratis|gratuita|sin costo/i);
   }
@@ -157,9 +159,9 @@ test('sin teléfono configurado ningún texto deja un hueco: se remite al restau
   }
 });
 
-test('textoVentanaReserva usa el singular con 1 día; textoLimiteCancelacion con 0 minutos habla del inicio de la franja', () => {
+test('textoVentanaReserva usa el singular con 1 día; textoLimiteCancelacion con 0 minutos habla de la hora de la reserva', () => {
   assert.match(textoVentanaReserva({ ...POLITICAS_POR_DEFECTO, antelacionMaximaDias: 1 }), /hasta 1 día adelante/);
-  assert.match(textoLimiteCancelacion({ ...POLITICAS_POR_DEFECTO, limiteCancelacionMinutos: 0 }), /^Puedes cancelar hasta el inicio de la franja\./);
+  assert.match(textoLimiteCancelacion({ ...POLITICAS_POR_DEFECTO, limiteCancelacionMinutos: 0 }), /^Puedes cancelar hasta la hora de tu reserva\./);
 });
 
 // --- Fechas: el tope sale de la antelación máxima ---
@@ -246,4 +248,30 @@ test("normalizarCodigoReserva: quita lo que no es dígito, recorta a 8 y tolera 
   assert.equal(normalizarCodigoReserva(""), "");
   assert.equal(normalizarCodigoReserva(null), "");
   assert.equal(normalizarCodigoReserva(undefined), "");
+});
+
+// --- horaLimiteLlegada (GI-226/GI-404): hora de inicio + tolerancia, con vuelta de medianoche ---
+
+test('horaLimiteLlegada: suma la tolerancia a la hora de inicio (15, 30 y 0 minutos)', () => {
+  assert.equal(horaLimiteLlegada('12:00:00', 15), '12:15');
+  assert.equal(horaLimiteLlegada('12:00:00', 30), '12:30');
+  assert.equal(horaLimiteLlegada('12:00:00', 0), '12:00');
+});
+
+test('horaLimiteLlegada: cruza la medianoche y se limita a 23:59', () => {
+  assert.equal(horaLimiteLlegada('23:00:00', 120), '23:59');
+  assert.equal(horaLimiteLlegada('23:59:00', 1), '23:59');
+  // Justo en el límite: 23:00 + 59 min = 23:59, todavía el mismo día (sin recorte).
+  assert.equal(horaLimiteLlegada('23:00:00', 59), '23:59');
+  // Un minuto más ya cruza: 23:00 + 60 min sería 00:00 del día siguiente; se limita a 23:59.
+  assert.equal(horaLimiteLlegada('23:00:00', 60), '23:59');
+});
+
+// --- telefonoEnmascarado (GI-184/185): solo los últimos 4 dígitos visibles ---
+
+test('telefonoEnmascarado: oculta todo menos los últimos 4 dígitos', () => {
+  assert.equal(telefonoEnmascarado('8095551234'), '•••••• 1234');
+  assert.equal(telefonoEnmascarado('809-555-1234'), '•••••• 1234');
+  assert.equal(telefonoEnmascarado('1234'), '1234');
+  assert.equal(telefonoEnmascarado(''), '');
 });
